@@ -1012,9 +1012,32 @@ function phasePct(ts){
   ts.forEach(function(t){var c=num(t.cost);var ww=c>0?c:1;w+=ww;sum+=ww*taskPct(t)});
   return w?Math.round(sum/w):0;
 }
-function projectPct(pid){
+function itemPct(it){
+  var q=num(it.qty),d=num(it.doneQty);
+  if(it.unit==='مقطوعية')return (num(it.done)||d>0)?100:0;
+  if(!(q>0))return null;
+  return Math.max(0,Math.min(100,d*100/q));
+}
+function itemsPct(pid){
+  var its=itemsOf(pid),w=0,sum=0,usable=0,missing=0;
+  its.forEach(function(it){
+    var q=num(it.qty),val=itemTotal(it);
+    var pc=itemPct(it);
+    if(!(q>0)||!(val>0)||pc===null){missing++;return}
+    usable++;w+=val;sum+=val*pc;
+  });
+  if(!usable||w<=0)return null;
+  return {pct:Math.round(sum/w),missing:missing,usable:usable};
+}
+function pctInfo(pid){
+  var r=itemsPct(pid);
+  if(r)return {pct:r.pct,src:'items',missing:r.missing};
   var ts=tasksOf(pid);
-  return ts.length?phasePct(ts):0;
+  return {pct:ts.length?phasePct(ts):0,src:ts.length?'phases':'none',missing:0};
+}
+function projectPct(pid){
+  var i=pctInfo(pid);
+  return i.pct;
 }
 function duesOf(pid){
   return S.dues.filter(function(x){return x.projectId===pid})
@@ -1567,7 +1590,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ١٢:١٥ ص';
+var BUILD_STAMP='٣١/١٢ — ١٢:٢٥ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -1705,6 +1728,9 @@ function tabItems(p){
   var total=its.reduce(function(a,b){return a+itemTotal(b)},0);
   var hidden=its.filter(function(x){return !x.showClient}).reduce(function(a,b){return a+itemTotal(b)},0);
   var h=head('البنود','إضافة بند','add-item');
+  var pi=pctInfo(p.id);
+  if(pi.src==='items'&&pi.missing>0)h+='<div class="callout">فيه '+pi.missing+' بند من غير كمية أو سعر — نسبة الإنجاز محسوبة من باقي البنود. كمّل الكمية والسعر عشان النسبة تبقى مظبوطة.</div>';
+  if(pi.src!=='items')h+='<div class="callout">نسبة الإنجاز محسوبة من المراحل، لأن البنود لسه من غير كميات. اكتب «الكمية المنفذة» في البنود وتتحسب من الشغل نفسه.</div>';
   if(!its.length){
     h+='<div class="card">'+emptyBox('مفيش بنود','البنود هي اللي بتكوّن قيمة العقد')+'</div>';
   }else{
@@ -1713,6 +1739,7 @@ function tabItems(p){
       return '<div class="row" data-act="edit-item" data-id="'+it.id+'">'+
         '<div class="row-main"><div class="row-title">'+esc(it.name)+'</div>'+
         '<div class="row-sub">'+(it.unit==='مقطوعية'?'مقطوعية':'<b>'+num(it.qty)+'</b> '+esc(it.unit)+' × '+fmt(it.price)+' ج.م')+'</div>'+
+        '<div class="row-sub tiny">المنفذ '+(it.unit==='مقطوعية'?(num(it.doneQty)>0?'خلص':'لسه'):(num(it.doneQty)+' من '+num(it.qty)))+((itemPct(it)!==null)?' · '+Math.round(itemPct(it))+'%':'')+'</div>'+
         (num(it.wprice)>0?'<div class="row-sub tiny">الشركة '+fmt(it.price)+' · الصنايعي '+fmt(it.wprice)+' · فرق الوحدة '+fmt(num(it.price)-num(it.wprice))+' ج.م</div>':'' )+
         (it.showClient?'':'<div class="row-tags"><span class="chip gray">مش ظاهر للعميل</span></div>')+
         '</div><div class="row-end"><div class="amt">'+fmt(t)+' <small>ج.م</small></div></div></div>';
@@ -2777,6 +2804,7 @@ function dailyText(p,rec){
   L.push('تقرير يومي');
   L.push('المشروع: '+String(p.name||''));
   L.push('التاريخ: '+fmtDateFull(rec.date));
+  L.push('نسبة الإنجاز: '+projectPct(p.id)+'%');
   L.push('');
   L.push('مين اشتغل النهاردة:');
   if(d.lab.length){
@@ -2942,7 +2970,7 @@ function dailyPrintHTML(p,rec){
   var d=dailyLines(rec);
   var h='<div class="p-doc">';
   h+='<div class="p-head"><div class="p-h1">'+esc(p.name)+'</div>'+
-     '<div class="p-h2">تقرير يومي لصاحب المكتب — '+fmtDateFull(rec.date)+(p.city?' · '+esc(p.city):'')+'</div></div>';
+     '<div class="p-h2">تقرير يومي لصاحب المكتب — '+fmtDateFull(rec.date)+(p.city?' · '+esc(p.city):'')+' · نسبة الإنجاز '+projectPct(p.id)+'%</div></div>';
   h+='<div class="p-sec"><h3>١. مين اشتغل النهاردة</h3>';
   if(d.lab.length){
     h+='<table class="p-tbl"><thead><tr><th style="width:40%">الاسم</th><th style="width:32%">الصنعة</th><th style="width:28%">السعر</th></tr></thead><tbody>'+
@@ -3100,6 +3128,7 @@ function recSummary(p,r){
   if(grpTotal(r,'thaw')>0)L.push('تشوين '+money(grpTotal(r,'thaw')));
   if(work)L.push(work+' سطور أعمال');
   if(ph)L.push(ph+' صور');
+  if(typeof r.pct==='number')L.push('نسبة '+r.pct+'%');
   if(r.clientSnap)L.push('فيه تقرير عميل');
   return L.join(' · ');
 }
@@ -3129,6 +3158,7 @@ function tabLog(p){
       '<div><div class="ml">إجمالي التشوين</div><div class="mv amber">'+money(t.thaw)+'</div></div>'+
       '<div><div class="ml">أيام الشغل</div><div class="mv brand">'+t.days+'</div></div>'+
     '</div></div>';
+  h+='<div class="tiny muted" style="margin:-4px 4px 8px">نسبة الإنجاز دلوقتي: <b class="brand">'+projectPct(p.id)+'%</b></div>';
   h+='<div class="sec-head"><h2>سجل التقارير</h2><span class="sh-sub">'+t.recs.length+' يوم مسجّل</span></div>';
   if(!t.recs.length){
     h+='<div class="card">'+emptyBox('مفيش تقارير لسه','افتح «تقرير يومي» واكتب شغل اليوم، وهيتحفظ هنا بتاريخه')+'</div>';
@@ -3168,6 +3198,7 @@ function tabDaily(p){
   if(DR.pid!==p.id)DR.pid=p.id;
   if(!DR.date)DR.date=todayISO();
   var date=DR.date,rec=dailyGet(p.id,date),d=dailyLines(rec);
+  try{if(rec){var _pp=projectPct(p.id);if(rec.pct!==_pp){rec.pct=_pp;save()}}}catch(e){}
   var h='<div class="card" style="padding:12px 14px">'+
       '<div class="tiny muted" style="margin-bottom:5px">التاريخ</div>'+
       '<input id="dy-date" type="date" value="'+esc(date)+'">'+
@@ -3415,11 +3446,15 @@ function itemForm(pid,it){
     fld('الوحدة','<select id="f-unit">'+opts(UNITS,it.unit)+'</select>')+
     '<div class="grid2">'+
       fld('الكمية','<input id="f-qty" type="number" step="any" inputmode="decimal" value="'+num(it.qty)+'"'+(it.unit==='مقطوعية'?' disabled':'')+'>')+
+      fld('الكمية المنفذة','<input id="f-done" type="number" step="any" inputmode="decimal" value="'+num(it.doneQty)+'">','اللي اتعمل فعلاً — منها بتتحسب نسبة الإنجاز')+
+    '</div>'+
+    '<div class="grid2">'+
       fld('سعر الشركة للوحدة (ج.م)','<input id="f-price" type="number" step="any" inputmode="decimal" value="'+num(it.price)+'">','ده اللي بتتحاسب بيه العميل')+
+      fld('نوع البند','<select id="f-kind">'+opts(['مصنعية + خامة','مصنعية','خامة'],it.kind||'مصنعية + خامة')+'</select>','الهالك بيتحسب على أي بند فيه خامة')+
     '</div>'+
     '<div class="grid2">'+
       fld('سعر الصنايعي للوحدة (ج.م)','<input id="f-wprice" type="number" step="any" inputmode="decimal" value="'+num(it.wprice)+'">','ده اللي بتدفعه إنت — داخلي')+
-      fld('نوع البند','<select id="f-kind">'+opts(['مصنعية + خامة','مصنعية','خامة'],it.kind||'مصنعية + خامة')+'</select>','الهالك بيتحسب على أي بند فيه خامة')+
+      '<div></div>'+
     '</div>'+
     '<div class="card" style="box-shadow:none;background:#f4f8fa;padding:10px 12px;margin:0 0 11px;display:flex;justify-content:space-between;align-items:center"><span class="tiny muted">إجمالي البند</span><b id="f-total" class="brand">0 ج.م</b></div>'+
     switchRow('f-show','يظهر للعميل','البند يظهر في تقرير العميل بالكمية فقط',it.showClient!==false)+
@@ -3430,7 +3465,8 @@ function itemForm(pid,it){
     var unit=val('f-unit');
     var qty=unit==='مقطوعية'?1:num(val('f-qty'));
     var price=num(val('f-price'));
-    var rec={name:name,unit:unit,qty:qty,price:price,wprice:num(val('f-wprice')),kind:val('f-kind')||'مصنعية + خامة',showClient:chk('f-show')};
+    var doneQ=unit==='مقطوعية'?((num(val('f-done'))>0)?1:0):num(val('f-done'));
+    var rec={name:name,unit:unit,qty:qty,doneQty:doneQ,price:price,wprice:num(val('f-wprice')),kind:val('f-kind')||'مصنعية + خامة',showClient:chk('f-show')};
     if(isNew){rec.id=uid('i');rec.projectId=pid;S.items.push(rec);toast('تم إضافة البند')}
     else{for(var k in rec)it[k]=rec[k];toast('تم الحفظ')}
     save();render(false);
