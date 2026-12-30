@@ -4519,7 +4519,7 @@ document.addEventListener('click',function(e){
   if(act==='pick-done'){pickDone();return}
   if(act==='pick-back'){PK.P=null;go('#/projects');return}
   if(act==='tpl-open'){TPLV.k=t.getAttribute('data-k')||'villa';closeSheet();go('#/tpl/'+TPLV.k);return}
-  if(act==='tpl-type'){TPLV.k=t.getAttribute('data-k')||'villa';TPLV.open={};render(true);return}
+  if(act==='tpl-type'){TPLV.k=t.getAttribute('data-k')||'villa';TPLV.open={};go('#/tpl/'+TPLV.k);return}
   if(act==='tpl-toggle'){TPLV.open[id]=TPLV.open[id]?0:1;render(false);return}
   if(act==='tpl-add-sec'){tplSecSheet();return}
   if(act==='tpl-add-main'){tplMainSheet(+t.getAttribute('data-sec'));return}
