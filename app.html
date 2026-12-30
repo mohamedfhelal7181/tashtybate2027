@@ -377,7 +377,7 @@ body.cmode{padding-bottom:10px}
 
 /* ============ ثوابت ============ */
 var PHASES=['التعديلات المعمارية','المحارة: بؤج وأوتار','تأسيسات السباكة','تأسيسات الكهرباء','استكمال المحارة','الجيبسم بورد والتكييفات','الأرضيات','النقاشة','التشطيبات النهائية','الفرش'];
-var UNITS=['م²','متر طولي','نقطة','وحدة','مقطوعية'];
+var UNITS=['م²','متر طولي','نقطة','عدد','م³','طن','لفة','وحدة','مقطوعية'];
 var FLOORS=['بدروم','أرضي','أول','ثاني','رووف'];
 var PLAN_KINDS=['معماري','سباكة','كهرباء','جبسم بورد','فرش','تكييفات','أرضيات','أخرى'];
 var FORMATS=['PDF','DWG'];
@@ -481,7 +481,7 @@ function byId(arr,id){for(var i=0;i<arr.length;i++)if(arr[i].id===id)return arr[
 var S=null;
 
 function emptyState(){
-  return {v:1,projects:[],items:[],tasks:[],payments:[],expenses:[],plans:[],points:[],dues:[],photos:[],daily:[],prices:[]};
+  return {v:1,projects:[],items:[],tasks:[],payments:[],expenses:[],plans:[],points:[],dues:[],photos:[],daily:[],prices:[],tpl:{}};
 }
 
 function demoState(){
@@ -637,6 +637,7 @@ function normalize(d){
   ['projects','items','tasks','payments','expenses','plans','points','dues','photos','daily','prices'].forEach(function(k){
     s[k]=Array.isArray(d[k])?d[k]:[];
   });
+  s.tpl=(d&&d.tpl&&typeof d.tpl==='object'&&!Array.isArray(d.tpl))?d.tpl:{};
   return s;
 }
 function takeInitialState(){
@@ -778,6 +779,7 @@ function parseHashStr(str){
   var p=h.split('/').filter(Boolean);
   if(p[0]==='p'&&p[1])return {screen:'project',id:p[1],tab:p[2]||'items'};
   if(p[0]==='client'&&p[1])return {screen:'client',id:p[1]};
+  if(p[0]==='tpl')return {screen:'tpl',k:p[1]||''};
   if(['summary','report','settings'].indexOf(p[0])>=0)return {screen:p[0]};
   return {screen:'projects'};
 }
@@ -805,6 +807,7 @@ function render(resetScroll){
   }else if(r.screen==='summary'){html=viewSummary()}
   else if(r.screen==='report'){html=viewReport()}
   else if(r.screen==='settings'){html=viewSettings()}
+  else if(r.screen==='tpl'){if(r.k)TPLV.k=r.k;html=viewTpl()}
   else if(r.screen==='client'){
     var pc=byId(S.projects,r.id);
     if(!pc){ROUTE={screen:'projects'};render(true);return}
@@ -1600,7 +1603,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣٠/١٢ — ١١:٥٠ م';
+var BUILD_STAMP='٣١/١٢ — ١٢:٠٥ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3389,6 +3392,9 @@ function viewSettings(){
         '<div class="tiny muted">المتصفح مش بيسمح بالتخزين هنا، فالتطبيق شغال في الذاكرة: مفيش PIN، والبيانات بتضيع لما تقفل الصفحة. افتح الملف من التحميلات عشان يبقى فيه تخزين وقفل.</div></div>'+
       '</div>';
   }
+  h+='<div class="sec-head"><h2>قايمة بنود الأنواع</h2></div>';
+  h+='<button class="btn ghost" data-act="tpl-open" data-k="villa">'+IC.edit+' قايمة البنود الجاهزة (لكل نوع)</button>';
+  h+='<div class="tiny muted" style="margin:7px 2px 11px">اللي بتتقترح لما تعمل مشروع جديد. تعدّل فيها براحتك، وأي بند تضيفه بنفسك في مشروع بيدخلها أوتوماتيك.</div>';
   h+='<div class="sec-head"><h2>النسخ الاحتياطي</h2></div>';
   h+='<button class="btn" data-act="export-full">'+IC.dl+' نسخة كاملة (البيانات + الصور)</button>';
   h+='<div class="tiny muted" style="margin:7px 2px 11px">ملف واحد فيه كل حاجة: المشاريع والبنود والتقارير والصور. '+(ENV.quickLock?'بيفتح بالـ PIN أو كود الاسترجاع بتاعك بس، وينفع تبعته لنفسك على واتساب أو تحفظه في الدرايف.':'')+'</div>';
@@ -3456,28 +3462,195 @@ function delBtn(act,id,label){
   return '<button class="del-link" data-act="'+act+'" data-id="'+id+'">'+esc(label||'حذف')+'</button>';
 }
 
+
+/* ============ v2.2: قايمة بنود جاهزة لكل نوع مشروع ============ */
+var TPL_TYPES=[
+  {k:'apt',n:'شقة',ch:'ش',floors:false},
+  {k:'villa',n:'فيلا',ch:'ف',floors:true},
+  {k:'duplex',n:'دوبلكس',ch:'د',floors:true},
+  {k:'shop',n:'محل',ch:'م',floors:false},
+  {k:'bld',n:'عمارة',ch:'ع',floors:true},
+  {k:'land',n:'أرض أو لاندسكيب',ch:'أ',floors:false}
+];
+var TPL_DEF=[
+ {s:'أعمال ابتدائية',items:[
+   ['هدم وإزالة','م²'],['تكسير بلاط أو سيراميك قديم','م²'],['مخلفات وردم','م³'],['توريد ردم','م³'],
+   ['مباني طوب','م²'],['محارة داخلية','م²'],['محارة خارجية','م²'],['بياض أسمنتي','م²'],
+   ['عزل أسطح','م²'],['عزل حمامات','م²'],['عزل قواعد وأساسات','م²']]},
+ {s:'كهرباء',items:[
+   ['تأسيس كهرباء','نقطة'],['مواسير وخراطيم','متر طولي'],['لوحات كهرباء','عدد'],['كابلات','متر طولي'],
+   ['نقاط إضاءة','نقطة'],['نقاط تكييف','نقطة'],['تليفونات وداتا','نقطة'],['انتركم','عدد'],
+   ['كاميرات مراقبة','عدد'],['مقطوعية كهرباء','مقطوعية']]},
+ {s:'سباكة',items:[
+   ['تأسيس تغذية','نقطة'],['تأسيس صرف','نقطة'],['حمام كامل (طقم)','عدد'],['مطبخ (طقم)','عدد'],
+   ['خلاطات','عدد'],['سخانات','عدد'],['مواسير غاز','متر طولي'],['محابس وعدادات','عدد'],
+   ['مقطوعية سباكة','مقطوعية']]},
+ {s:'بلاط وأرضيات',items:[
+   ['سيراميك أرضيات داخلي','م²'],['سيراميك حوائط','م²'],['بورسلين','م²'],['رخام','م²'],['جرانيت','م²'],
+   ['باركيه','م²'],['وزرات','متر طولي'],['درج رخام أو جرانيت','متر طولي'],['بلاط خارجي','م²']]},
+ {s:'نجارة وأعمال خشب',items:[
+   ['أبواب داخلية','عدد'],['باب خارجي (شقة)','عدد'],['مطابخ خشب','متر طولي'],['غرف نوم ودواليب','عدد'],
+   ['حلوق وبراويز','متر طولي'],['شبابيك خشب','عدد'],['أرضيات خشب','م²']]},
+ {s:'ألوميتال وزجاج',items:[
+   ['شبابيك ألوميتال','م²'],['أبواب ألوميتال','عدد'],['بلكونات وشبك','م²'],['حمايات','متر طولي'],
+   ['سلك منخل','م²'],['سلم زجاج','عدد'],['قواطع زجاج','م²'],['درابزين زجاج','متر طولي'],['زجاج سيكوريت','م²']]},
+ {s:'جبس بورد وأسقف',items:[
+   ['أسقف جبس بورد','م²'],['كرانيش','متر طولي'],['ديكورات جبس','متر طولي'],['فتحات إضاءة (سبوت)','عدد']]},
+ {s:'دهانات',items:[
+   ['معجون','م²'],['أساس (سيلر)','م²'],['بلاستيك','م²'],['دهان ديكوري','م²'],['واجهات','م²'],['لاكيه خشب','م²']]},
+ {s:'أعمال أخرى',items:[
+   ['تكييفات','عدد'],['سنترال وتليفونات','عدد'],['مصاعد','عدد'],['حدادة وسلالم','متر طولي'],['حجر وواجهات','م²']]},
+ {s:'لاندسكيب',items:[
+   ['حمام سباحة','مقطوعية'],['شلال','مقطوعية'],['نباتات وتنسيق','م²'],['شبكة ري','متر طولي'],
+   ['إنارة خارجية','نقطة'],['برجولات','عدد'],['مشايات','م²']]}
+];
+var TPL_RULES={
+  apt:{secs:['أعمال ابتدائية','كهرباء','سباكة','بلاط وأرضيات','نجارة وأعمال خشب','ألوميتال وزجاج','جبس بورد وأسقف','دهانات','أعمال أخرى'],
+       drop:['عزل أسطح','مصاعد','حدادة وسلالم']},
+  villa:{secs:null,drop:[]},
+  duplex:{secs:null,drop:['مصاعد']},
+  shop:{secs:['أعمال ابتدائية','كهرباء','سباكة','بلاط وأرضيات','نجارة وأعمال خشب','ألوميتال وزجاج','جبس بورد وأسقف','دهانات','أعمال أخرى'],
+        drop:['مصاعد','حدادة وسلالم','غرف نوم ودواليب','مطابخ خشب','حلوق وبراويز','شبابيك خشب','أرضيات خشب','أبواب داخلية','عزل أسطح']},
+  bld:{secs:null,drop:['مطابخ خشب','غرف نوم ودواليب']},
+  land:{secs:['أعمال ابتدائية','لاندسكيب','كهرباء','أعمال أخرى'],
+        drop:['محارة داخلية','محارة خارجية','بياض أسمنتي','مباني طوب','تكسير بلاط أو سيراميك قديم','مصاعد','حدادة وسلالم','حجر وواجهات']}
+};
+function tplTypeOf(name){var t=TPL_TYPES.filter(function(x){return x.n===name})[0];return t?t.k:'apt'}
+function tplName(k){var t=TPL_TYPES.filter(function(x){return x.k===k})[0];return t?t.n:'شقة'}
+function tplBuild(k){
+  var r=TPL_RULES[k]||TPL_RULES.apt,drop=r.drop||[];
+  var secs=r.secs||TPL_DEF.map(function(x){return x.s});
+  var out=[];
+  TPL_DEF.forEach(function(sec){
+    if(secs.indexOf(sec.s)<0)return;
+    var items=sec.items.filter(function(it){return drop.indexOf(it[0])<0}).map(function(it){return {n:it[0],u:it[1]}});
+    if(items.length)out.push({s:sec.s,items:items});
+  });
+  return out;
+}
+function tplOf(k){
+  if(!S.tpl||typeof S.tpl!=='object'||Array.isArray(S.tpl))S.tpl={};
+  if(!S.tpl[k]||!Array.isArray(S.tpl[k])||!S.tpl[k].length)S.tpl[k]=tplBuild(k);
+  return S.tpl[k];
+}
+function tplCount(k){var n=0;tplOf(k).forEach(function(s){n+=s.items.length});return n}
+/* البند اللي بيتضاف بإيد محمد بيدخل القايمة الأصلية للنوع أوتوماتيك */
+function tplAdd(k,name,unit){
+  var t=tplOf(k),hit=null;
+  t.forEach(function(s){s.items.forEach(function(it){if(it.n===name){hit=it;it.u=unit}})});
+  if(hit)return false;
+  var sec=t.filter(function(s){return s.s==='أعمال أخرى'})[0];
+  if(!sec){sec={s:'أعمال أخرى',items:[]};t.push(sec)}
+  sec.items.push({n:name,u:unit});
+  return true;
+}
+function addTemplateItemsToProject(p){
+  var t=tplOf(p.tplKey||tplTypeOf(p.type)),n=0;
+  t.forEach(function(sec){
+    sec.items.forEach(function(it){
+      S.items.push({id:uid('it'),projectId:p.id,name:it.n,unit:it.u,qty:0,price:0,wprice:0,
+        kind:'مصنعية + خامة',showClient:true,tpl:true,sec:sec.s});
+      n++;
+    });
+  });
+  return n;
+}
+var TPLV={k:'villa'};
+function viewTpl(){
+  var k=TPLV.k,t=tplOf(k);
+  var h=topbar('قايمة بنود النوع','اللي بتتقترح في أي مشروع جديد',{back:true});
+  h+='<main class="main">';
+  h+='<div class="card" style="padding:11px 12px">'+
+     '<div class="tiny muted" style="margin-bottom:9px;line-height:1.9">التعديل هنا بيمشي على أي مشروع جديد من النوع ده. المشاريع القديمة مش بتتأثر.</div>'+
+     '<div style="display:flex;flex-wrap:wrap;gap:7px">'+TPL_TYPES.map(function(x){
+        return '<button class="btn sm '+(x.k===k?'':'ghost')+'" data-act="tpl-type" data-k="'+x.k+'" style="flex:0 0 auto;padding:8px 13px;font-size:13px">'+esc(x.n)+'</button>';
+     }).join('')+'</div></div>';
+  h+='<div class="card" style="display:flex;align-items:center;gap:10px">'+
+     '<div style="flex:1;min-width:0"><b style="font-size:15px">'+esc(tplName(k))+'</b>'+
+     '<div class="tiny muted">'+tplCount(k)+' بند في '+t.length+' أقسام</div></div>'+
+     '<button class="btn sm" data-act="tpl-add" style="flex:0 0 auto;padding:9px 14px">+ بند</button></div>';
+  t.forEach(function(sec,si){
+    h+='<div class="sec-head"><h2>'+esc(sec.s)+'</h2><span class="sh-sub">'+sec.items.length+' بند</span></div>';
+    h+='<div class="card" style="padding:2px 12px">'+sec.items.map(function(it,ii){
+      return '<div class="row" data-act="tpl-edit" data-id="'+si+':'+ii+'">'+
+        '<div class="row-main"><div class="row-title">'+esc(it.n)+'</div><div class="row-sub">'+esc(it.u)+'</div></div>'+
+        '<div class="row-end"><button class="icon-btn" data-act="tpl-del" data-id="'+si+':'+ii+'" aria-label="حذف">'+IC.trash+'</button></div></div>';
+    }).join('')+'</div>';
+  });
+  h+='</main>';
+  return h;
+}
+function tplItemSheet(si,ii){
+  var k=TPLV.k,t=tplOf(k),editing=(si!=null&&si!==undefined);
+  var it=editing?t[si].items[ii]:{n:'',u:'م²'};
+  var secs=t.map(function(s){return s.s});
+  var body=fld('اسم البند','<input id="t-name" type="text" value="'+esc(it.n)+'" placeholder="مثال: سلم زجاج">')+
+    '<div class="grid2">'+
+      fld('الوحدة','<select id="t-unit">'+opts(UNITS,it.u)+'</select>')+
+      fld('القسم','<select id="t-sec">'+opts(secs,editing?t[si].s:(secs[secs.length-1]||'أعمال أخرى'))+'</select>')+
+    '</div>'+
+    '<div class="tiny muted" style="line-height:1.9">البند ده بيظهر في أي مشروع جديد من نوع «'+esc(tplName(k))+'» — من غير سعر ومن غير كمية.</div>';
+  openSheet(editing?'تعديل بند في القايمة':'بند جديد في القايمة',body,function(){
+    var name=val('t-name'),unit=val('t-unit'),secName=val('t-sec');
+    if(!name){toast('اكتب اسم البند');return false}
+    var dst=null;
+    if(editing){
+      it.n=name;it.u=unit;
+      if(secName!==t[si].s){
+        t[si].items.splice(ii,1);
+        dst=t.filter(function(x){return x.s===secName})[0];
+        if(!dst){dst={s:secName,items:[]};t.push(dst)}
+        dst.items.push(it);
+        if(!t[si]||!t[si].items.length){var j=t.indexOf(t[si]);if(j>-1&&t[j]&&!t[j].items.length)t.splice(j,1)}
+      }
+    }else{
+      dst=t.filter(function(x){return x.s===secName})[0];
+      if(!dst){dst={s:secName,items:[]};t.push(dst)}
+      dst.items.push({n:name,u:unit});
+    }
+    save();toast('اتحفظ في القايمة');render(true);
+  },'حفظ');
+}
 /* --- مشروع --- */
 function projectForm(p){
   var isNew=!p;
   p=p||{};
+  var tk=p.tplKey||tplTypeOf(p.type||'شقة');
+  var tinfo=TPL_TYPES.filter(function(x){return x.k===tk})[0]||TPL_TYPES[0];
   var body=
     fld('اسم المشروع','<input id="f-name" type="text" value="'+esc(p.name||'')+'" placeholder="مثال: فيلا 98A — La Vista City">')+
     fld('العميل','<input id="f-client" type="text" value="'+esc(p.client||'')+'" placeholder="اسم العميل">')+
     fld('موبايل العميل (واتساب)','<input id="f-phone" type="tel" dir="ltr" value="'+esc(p.phone||'')+'" placeholder="01xxxxxxxxx">','عشان زرار «أرسل للعميل» يفتح واتساب على رقمه على طول')+
-    '<div class="grid2">'+
-      fld('النوع','<select id="f-type">'+opts(PROJ_TYPES,p.type||'شقة')+'</select>')+
-      fld('المكان','<input id="f-city" type="text" value="'+esc(p.city||'')+'" placeholder="الحي / المدينة">')+
+    '<div class="lbl" style="font-size:12.5px;font-weight:700;color:#5b6b68;margin:2px 2px 7px">نوع المشروع — هو اللي بيحدد القايمة</div>'+
+    '<div id="tpl-chips" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px">'+
+      TPL_TYPES.map(function(x){
+        return '<button type="button" class="btn sm'+(x.k===tk?'':' ghost')+'" data-act="pick-type" data-k="'+x.k+'" style="flex:0 0 auto;padding:8px 12px;font-size:13px">'+esc(x.n)+'</button>';
+      }).join('')+'</div>'+
+    '<input type="hidden" id="f-type" value="'+esc(tk)+'">'+
+    '<div id="f-floors-wrap" style="display:'+(tinfo.floors?'block':'none')+'">'+
+      fld('عدد الأدوار','<input id="f-floors" type="text" value="'+esc(p.floors||'')+'" placeholder="دورين / ٣ / ٤ — اللي إنت عايزه">','ده بيغيّر الاقتراح بس، مش بيمنع حاجة')+
     '</div>'+
+    (isNew?'<label class="switch" for="f-withtpl"><div class="sw-txt"><b>ابدأ بقايمة بنود جاهزة</b><small id="f-withtpl-hint">'+tplCount(tk)+' بند لـ '+esc(tplName(tk))+' — تشيل اللي مش موجود وتكتب الكميات</small></div><span class="sw"><input type="checkbox" id="f-withtpl" checked><i></i></span></label>':'')+
+    fld('المكان','<input id="f-city" type="text" value="'+esc(p.city||'')+'" placeholder="الحي / المدينة">')+
     fld('ملاحظات','<textarea id="f-note" placeholder="أي تفاصيل تحب تفتكرها">'+esc(p.note||'')+'</textarea>')+
+    (isNew?'':'<button type="button" class="btn ghost" data-act="tpl-open" data-k="'+esc(tk)+'" style="margin-bottom:11px">تعديل قايمة بنود النوع</button>')+
     (isNew?'':delBtn('del-project',p.id,'حذف المشروع وكل بياناته'));
   openSheet(isNew?'مشروع جديد':'تعديل المشروع',body,function(){
     var name=val('f-name');
     if(!name){toast('اكتب اسم المشروع');return false}
+    var k=val('f-type')||'apt';
     if(isNew){
-      S.projects.push({id:uid('p'),name:name,client:val('f-client'),phone:val('f-phone'),type:val('f-type'),city:val('f-city'),note:val('f-note'),demo:false,created:todayISO(),wastePct:5,markupPct:0});
-      save();toast('تم إضافة المشروع');
+      var np={id:uid('p'),name:name,client:val('f-client'),phone:val('f-phone'),type:tplName(k),tplKey:k,
+        floors:val('f-floors'),city:val('f-city'),note:val('f-note'),demo:false,created:todayISO(),wastePct:5,markupPct:0};
+      S.projects.push(np);
+      var added=chk('f-withtpl')?addTemplateItemsToProject(np):0;
+      save();
+      go('#/p/'+np.id+'/items');
+      toast(added?('اتضافت '+added+' بند — اكتب الكميات'):'تم إضافة المشروع');
+      return true;
     }else{
-      p.name=name;p.client=val('f-client');p.phone=val('f-phone');p.type=val('f-type');p.city=val('f-city');p.note=val('f-note');
+      p.name=name;p.client=val('f-client');p.phone=val('f-phone');p.type=tplName(k);p.tplKey=k;
+      p.floors=val('f-floors');p.city=val('f-city');p.note=val('f-note');
       save();toast('تم الحفظ');
     }
     render(false);
@@ -3513,7 +3686,12 @@ function itemForm(pid,it){
     var qty=unit==='مقطوعية'?1:num(val('f-qty'));
     var price=num(val('f-price'));
     var rec={name:name,unit:unit,qty:qty,price:price,wprice:num(val('f-wprice')),kind:val('f-kind')||'مصنعية + خامة',showClient:chk('f-show')};
-    if(isNew){rec.id=uid('i');rec.projectId=pid;S.items.push(rec);toast('تم إضافة البند')}
+    if(isNew){
+      rec.id=uid('i');rec.projectId=pid;S.items.push(rec);
+      var pr=byId(S.projects,pid);
+      var tnew=pr?tplAdd(pr.tplKey||tplTypeOf(pr.type),name,unit):false;
+      toast(tnew?'اتضاف البند + دخل قايمة النوع':'تم إضافة البند');
+    }
     else{for(var k in rec)it[k]=rec[k];toast('تم الحفظ')}
     save();render(false);
   });
@@ -4211,6 +4389,38 @@ document.addEventListener('click',function(e){
     var p2=byId(S.projects,reportPid),txt=reportText(p2);
     if(navigator.share){navigator.share({text:txt}).catch(function(){})}
     else copyText(txt,'تم نسخ التقرير');
+    return;
+  }
+  if(act==='pick-type'){
+    var kk=t.getAttribute('data-k')||'apt';
+    var hid=el('f-type');if(hid)hid.value=kk;
+    var wrap=el('tpl-chips');
+    if(wrap){[].slice.call(wrap.children).forEach(function(b){
+      var on=b.getAttribute('data-k')===kk;
+      b.className='btn sm'+(on?'':' ghost');
+    })}
+    var ti=TPL_TYPES.filter(function(x){return x.k===kk})[0];
+    var fw=el('f-floors-wrap');if(fw)fw.style.display=(ti&&ti.floors)?'block':'none';
+    var hh=el('f-withtpl-hint');if(hh)hh.textContent=tplCount(kk)+' بند لـ '+tplName(kk)+' — تشيل اللي مش موجود وتكتب الكميات';
+    return;
+  }
+  if(act==='tpl-open'){TPLV.k=t.getAttribute('data-k')||'villa';closeSheet();go('#/tpl/'+TPLV.k);return}
+  if(act==='tpl-type'){TPLV.k=t.getAttribute('data-k')||'villa';render(true);return}
+  if(act==='tpl-add'){tplItemSheet(null);return}
+  if(act==='tpl-edit'){var pi=String(id||'').split(':');tplItemSheet(+pi[0],+pi[1]);return}
+  if(act==='tpl-del'){
+    var pj=String(id||'').split(':'),sI=+pj[0],iI=+pj[1];
+    var tt=tplOf(TPLV.k);
+    if(!tt[sI]||!tt[sI].items[iI])return;
+    var nm=tt[sI].items[iI].n;
+    openSheet('حذف من القايمة',
+      '<div class="tiny muted" style="line-height:1.9">هتشيل بند «'+esc(nm)+'» من قايمة «'+esc(tplName(TPLV.k))+'». المشاريع القديمة مش هتتأثر.</div>',
+      function(){
+        var cur=tplOf(TPLV.k);
+        cur[sI].items.splice(iI,1);
+        if(!cur[sI].items.length)cur.splice(sI,1);
+        save();toast('اتشال من القايمة');render(true);return true;
+      },'نعم، امسح','لا');
     return;
   }
   if(act==='export-full'){exportFull();return}
