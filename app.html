@@ -1567,7 +1567,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ١٢:٠٥ ص';
+var BUILD_STAMP='٣١/١٢ — ١٢:١٠ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3976,7 +3976,7 @@ document.addEventListener('click',function(e){
     if(pl&&pl.file)openPlanFile(pl.file);
     return;
   }
-  if(act==='download-client'){downloadClientPage(byId(S.projects,id||reportPid));return}
+  if(act==='download-client'){var _pd=byId(S.projects,id||reportPid);freezeClientSnap(_pd);downloadClientPage(_pd);return}
   if(act==='save-pricing'){
     var pp=byId(S.projects,id);
     if(pp){pp.wastePct=num(val('pr-waste'));pp.markupPct=num(val('pr-markup'));save();render(false);toast('اتحفظت النسب')}
