@@ -1320,6 +1320,18 @@ function clientShortText(p){
   L.push('التقرير التفصيلي بالصور في ملف PDF مرفق.');
   return L.join('\n');
 }
+function clientListenText(p){
+  var s=clientSnapshot(p),L=[];
+  L.push('تقرير مشروع: '+s.name);
+  if(s.client)L.push('العميل: '+s.client);
+  L.push('التاريخ: '+fmtDateFull(s.date));
+  L.push('نسبة الإنجاز: '+s.pct+'%');
+  L.push('قيمة المشروع: '+fmt(s.money.contract)+' ج.م — المدفوع: '+fmt(s.money.paid)+' — الباقي: '+fmt(s.money.remaining));
+  if(s.nextDue)L.push('الدفعة الجاية: '+fmt(s.nextDue.amount)+' ج.م'+(s.nextDue.date?' — مستحقة '+fmtDateFull(s.nextDue.date):''));
+  if(s.phases.length){L.push('');L.push('المراحل:');s.phases.forEach(function(ph,i){L.push((i+1)+'. '+ph.name+' — '+ph.status)})}
+  if(s.nextPhase)L.push('الخطوة الجاية: '+s.nextPhase);
+  return L.join('\n');
+}
 function b64uFromBytes(u8){var s='';for(var i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function packListenURL(txt){
   var bytes=new TextEncoder().encode(String(txt||''));
@@ -1346,7 +1358,7 @@ function listenBlockHTML(url){
 function clientPrintHTML(p){
   var s=clientSnapshot(p);
   return Promise.all(s.photos.map(function(x){return phDataURL(x.id).then(function(u){x.url=u})}))
-  .then(function(){ return packListenURL(clientText(p)).then(function(listenURL){
+  .then(function(){ return packListenURL(clientListenText(p)).then(function(listenURL){
     var stCls=function(st){return st==='خلصت'?'done':(st==='جارية'?'run':'')};
     var h='<div class="p-doc">';
     h+='<div class="p-head"><div class="p-h1">'+esc(s.name)+'</div>'+
@@ -1555,7 +1567,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣٠/١٢ — ١١:٥٠ م';
+var BUILD_STAMP='٣٠/١٢ — ١١:٥٥ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
