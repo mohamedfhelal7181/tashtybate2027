@@ -1567,7 +1567,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ١٢:١٠ ص';
+var BUILD_STAMP='٣١/١٢ — ١٢:١٥ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -2751,10 +2751,11 @@ function clientTextModel(m){
   if(m.client)L.push('العميل: '+m.client);
   L.push('التاريخ: '+fmtDateFull(m.date));
   L.push('');
+  var _mc=(m.money?num(m.money.contract):num(m.contract)),_mp=(m.money?num(m.money.paid):num(m.paid)),_mr=(m.money?num(m.money.remaining):Math.max(0,_mc-_mp));
   L.push('نسبة الإنجاز: '+Math.max(0,Math.min(100,Math.round(num(m.pct))))+'%');
-  L.push('قيمة المشروع: '+fmt(m.contract)+' ج.م');
-  L.push('المدفوع: '+fmt(m.paid)+' ج.م');
-  L.push('الباقي: '+fmt(Math.max(0,num(m.contract)-num(m.paid)))+' ج.م');
+  L.push('قيمة المشروع: '+fmt(_mc)+' ج.م');
+  L.push('المدفوع: '+fmt(_mp)+' ج.م');
+  L.push('الباقي: '+fmt(Math.max(0,_mr))+' ج.م');
   if(m.nextDue)L.push('الدفعة الجاية: '+fmt(m.nextDue.amount)+' ج.م'+(m.nextDue.date?' — مستحقة '+fmtDateFull(m.nextDue.date):''));
   L.push('');
   if(m.items&&m.items.length){
