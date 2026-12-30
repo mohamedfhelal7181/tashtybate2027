@@ -1526,7 +1526,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣٠/١٢ — ١١:٢٠ م';
+var BUILD_STAMP='٣٠/١٢ — ١١:٢٥ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -2621,7 +2621,7 @@ function capText(pid,m,grp){
   if(!(num(pr.price)>0))return 'المادة في القايمة من غير سعر — اكتب السعر بنفسك';
   var s=(pr.unit||'وحدة')+' بـ '+fmt(pr.price)+' ج.م';
   if(matHasSub(pr))s+=' · '+pr.sub+' بـ '+m2(priceSmall(pr))+' ج.م';
-  if(num(pr.per)===1000)s='الألف بـ '+fmt(pr.price)+' ج.م · الطوبة بـ '+m2(priceSmall(pr))+' ج.م — اكتب العدد بالطوبة';
+  if(matHasSub(pr))s=(pr.unit||'')+' بـ '+fmt(pr.price)+' ج.م · '+pr.sub+' بـ '+m2(priceSmall(pr))+' ج.م — اكتب العدد بال'+pr.sub;
   if(m.manual)s+=' — السعر متعدل في السطر ده';
   return s;
 }
@@ -2928,14 +2928,11 @@ function grpRowsHTML(p,rec,grp){
   out+='<datalist id="dl-'+(grp==='thaw'?'thaw':'mats')+'">'+pricesOf(p.id,grp).map(function(x){return '<option value="'+esc(x.name)+'">'}).join('')+'</datalist>';
   out+='<div class="card tight">'+arr.map(function(x){
     var pr=priceOf(p.id,x.name,grp),hasSub=matHasSub(pr);
-    var perK=!!(pr&&num(pr.per)===1000);
-    var cntAll=num(x.qb)*1000+num(x.qs);
-    var qtyHTML=perK
-      ? '<input class="dqty" data-dk="matqs" data-did="'+esc(x.id)+'" type="number" step="1" inputmode="numeric" value="'+(cntAll||'')+'" placeholder="العدد بالطوبة — مثال: 1000">'
-      : (hasSub
-      ? '<input class="dqty" data-dk="matqb" data-did="'+esc(x.id)+'" type="number" step="any" inputmode="decimal" value="'+(num(x.qb)||'')+'" placeholder="'+esc(pr.unit||'طن')+'">'+
-        '<input class="dqty" data-dk="matqs" data-did="'+esc(x.id)+'" type="number" step="any" inputmode="decimal" value="'+(num(x.qs)||'')+'" placeholder="'+esc(pr.sub)+'">'
-      : '<input class="dqty" data-dk="'+(dk==='thaw'?'thawqty':'matqty')+'" data-did="'+esc(x.id)+'" type="text" inputmode="'+(halfAllowed(pr)?'decimal':'numeric')+'" value="'+esc(x.qty||'')+'" placeholder="'+esc(qtyHint(pr))+'">');
+    var cntAll=hasSub?(num(x.qb)*num(pr.per)+num(x.qs)):0;
+    var cntPh='العدد بال'+((pr&&pr.sub)?pr.sub:'وحدة')+' — مثال: '+(num(pr&&pr.per)===1000?'1000':'30');
+    var qtyHTML=hasSub
+      ? '<input class="dqty" data-dk="matqs" data-did="'+esc(x.id)+'" type="number" step="any" inputmode="numeric" value="'+(cntAll||'')+'" placeholder="'+esc(cntPh)+'">'
+      : '<input class="dqty" data-dk="'+(dk==='thaw'?'thawqty':'matqty')+'" data-did="'+esc(x.id)+'" type="text" inputmode="'+(halfAllowed(pr)?'decimal':'numeric')+'" value="'+esc(x.qty||'')+'" placeholder="'+esc(qtyHint(pr))+'">';
     var ddOpen=!!(DR.dd&&DR.dd.grp===grp&&DR.dd.id===x.id);
     var ddHTML='';
     if(ddOpen){
@@ -3837,7 +3834,7 @@ document.addEventListener('input',function(e){
     var mb=dailyFind(inThaw?r.thaw:r.mats,did);
     if(mb){
       if(dk==='matqb')mb.qb=num(t.value); else mb.qs=num(t.value);
-      if(dk==='matqs'){var pp2=priceOf(DR.pid,mb.name,grp2);if(pp2&&num(pp2.per)===1000)mb.qb=0}
+      if(dk==='matqs'){var pp2=priceOf(DR.pid,mb.name,grp2);if(pp2&&matHasSub(pp2))mb.qb=0}
       autoPrice(DR.pid,mb,grp2,did);save();dailyRefresh();
     }
   }
