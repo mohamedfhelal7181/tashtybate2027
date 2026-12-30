@@ -780,6 +780,7 @@ function parseHashStr(str){
   if(p[0]==='p'&&p[1])return {screen:'project',id:p[1],tab:p[2]||'items'};
   if(p[0]==='client'&&p[1])return {screen:'client',id:p[1]};
   if(p[0]==='tpl')return {screen:'tpl',k:p[1]||''};
+  if(p[0]==='pick')return {screen:'pick',k:p[1]||''};
   if(['summary','report','settings'].indexOf(p[0])>=0)return {screen:p[0]};
   return {screen:'projects'};
 }
@@ -808,6 +809,7 @@ function render(resetScroll){
   else if(r.screen==='report'){html=viewReport()}
   else if(r.screen==='settings'){html=viewSettings()}
   else if(r.screen==='tpl'){if(r.k)TPLV.k=r.k;html=viewTpl()}
+  else if(r.screen==='pick'){if(r.k)PK.k=r.k;html=viewPick()}
   else if(r.screen==='client'){
     var pc=byId(S.projects,r.id);
     if(!pc){ROUTE={screen:'projects'};render(true);return}
@@ -1603,7 +1605,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ١٢:٠٥ ص';
+var BUILD_STAMP='٣١/١٢ — ١٢:١٠ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3490,7 +3492,7 @@ var TPL_DEF=[
    ['باركيه','م²'],['وزرات','متر طولي'],['درج رخام أو جرانيت','متر طولي'],['بلاط خارجي','م²']]},
  {s:'نجارة وأعمال خشب',items:[
    ['أبواب داخلية','عدد'],['باب خارجي (شقة)','عدد'],['مطابخ خشب','متر طولي'],['غرف نوم ودواليب','عدد'],
-   ['حلوق وبراويز','متر طولي'],['شبابيك خشب','عدد'],['أرضيات خشب','م²']]},
+   ['حلوق وبراويز','متر طولي'],['شبابيك خشب','عدد'],['أرضيات خشب','م²'],['سلم خشب','متر طولي']]},
  {s:'ألوميتال وزجاج',items:[
    ['شبابيك ألوميتال','م²'],['أبواب ألوميتال','عدد'],['بلكونات وشبك','م²'],['حمايات','متر طولي'],
    ['سلك منخل','م²'],['سلم زجاج','عدد'],['قواطع زجاج','م²'],['درابزين زجاج','متر طولي'],['زجاج سيكوريت','م²']]},
@@ -3498,22 +3500,25 @@ var TPL_DEF=[
    ['أسقف جبس بورد','م²'],['كرانيش','متر طولي'],['ديكورات جبس','متر طولي'],['فتحات إضاءة (سبوت)','عدد']]},
  {s:'دهانات',items:[
    ['معجون','م²'],['أساس (سيلر)','م²'],['بلاستيك','م²'],['دهان ديكوري','م²'],['واجهات','م²'],['لاكيه خشب','م²']]},
+ {s:'أعمال حديد وحدادة',items:[
+   ['باب حدائق','عدد'],['باب حديد','عدد'],['سلم حديد','عدد'],['درابزين حديد','متر طولي'],
+   ['شبك وسلك','م²'],['كريتال ومشغولات','متر طولي']]},
  {s:'أعمال أخرى',items:[
-   ['تكييفات','عدد'],['سنترال وتليفونات','عدد'],['مصاعد','عدد'],['حدادة وسلالم','متر طولي'],['حجر وواجهات','م²']]},
+   ['تكييفات','عدد'],['سنترال وتليفونات','عدد'],['مصاعد','عدد'],['حجر وواجهات','م²'],['سمارت هوم','مقطوعية']]},
  {s:'لاندسكيب',items:[
    ['حمام سباحة','مقطوعية'],['شلال','مقطوعية'],['نباتات وتنسيق','م²'],['شبكة ري','متر طولي'],
    ['إنارة خارجية','نقطة'],['برجولات','عدد'],['مشايات','م²']]}
 ];
 var TPL_RULES={
   apt:{secs:['أعمال ابتدائية','كهرباء','سباكة','بلاط وأرضيات','نجارة وأعمال خشب','ألوميتال وزجاج','جبس بورد وأسقف','دهانات','أعمال أخرى'],
-       drop:['عزل أسطح','مصاعد','حدادة وسلالم']},
+       drop:['عزل أسطح','مصاعد']},
   villa:{secs:null,drop:[]},
   duplex:{secs:null,drop:['مصاعد']},
   shop:{secs:['أعمال ابتدائية','كهرباء','سباكة','بلاط وأرضيات','نجارة وأعمال خشب','ألوميتال وزجاج','جبس بورد وأسقف','دهانات','أعمال أخرى'],
-        drop:['مصاعد','حدادة وسلالم','غرف نوم ودواليب','مطابخ خشب','حلوق وبراويز','شبابيك خشب','أرضيات خشب','أبواب داخلية','عزل أسطح']},
+        drop:['مصاعد','غرف نوم ودواليب','مطابخ خشب','حلوق وبراويز','شبابيك خشب','أرضيات خشب','أبواب داخلية','عزل أسطح']},
   bld:{secs:null,drop:['مطابخ خشب','غرف نوم ودواليب']},
-  land:{secs:['أعمال ابتدائية','لاندسكيب','كهرباء','أعمال أخرى'],
-        drop:['محارة داخلية','محارة خارجية','بياض أسمنتي','مباني طوب','تكسير بلاط أو سيراميك قديم','مصاعد','حدادة وسلالم','حجر وواجهات']}
+  land:{secs:['أعمال ابتدائية','لاندسكيب','كهرباء','أعمال حديد وحدادة','أعمال أخرى'],
+        drop:['محارة داخلية','محارة خارجية','بياض أسمنتي','مباني طوب','تكسير بلاط أو سيراميك قديم','مصاعد','حجر وواجهات']}
 };
 function tplTypeOf(name){var t=TPL_TYPES.filter(function(x){return x.n===name})[0];return t?t.k:'apt'}
 function tplName(k){var t=TPL_TYPES.filter(function(x){return x.k===k})[0];return t?t.n:'شقة'}
@@ -3611,6 +3616,61 @@ function tplItemSheet(si,ii){
     save();toast('اتحفظ في القايمة');render(true);
   },'حفظ');
 }
+/* اختيار البنود وقت إنشاء المشروع: كل بند بيتشال بضغطة، والقايمة الأصلية مش بتتأثر */
+var PK={k:'villa',sel:{},P:null};
+function pickOpen(k,P){
+  PK.k=k;PK.P=P;PK.sel={};
+  tplOf(k).forEach(function(sec,si){sec.items.forEach(function(it,ii){PK.sel[si+':'+ii]=1})});
+  go('#/pick/'+k);
+}
+function pickCount(){
+  var n=0;
+  tplOf(PK.k).forEach(function(sec,si){sec.items.forEach(function(it,ii){if(PK.sel[si+':'+ii])n++})});
+  return n;
+}
+function viewPick(){
+  var k=PK.k,t=tplOf(k),n=pickCount(),tot=tplCount(k);
+  var h=topbar('القايمة المقترحة — '+tplName(k),n+' بند مختار من '+tot,{back:true});
+  h+='<main class="main">';
+  h+='<div class="tiny muted" style="margin:0 2px 10px;line-height:1.9">شيل علامة ✓ من أي بند مش موجود عند العميل ده — مش كل عميل إمكانياته تسمح بكل حاجة. اللي تشيله مش هيدخل المشروع، والقايمة الأصلية زي ما هي.</div>';
+  h+='<div style="display:flex;gap:8px;margin-bottom:10px">'+
+     '<button class="btn sm ghost" data-act="pick-all" style="flex:1">حدد الكل</button>'+
+     '<button class="btn sm ghost" data-act="pick-none" style="flex:1">شيل الكل</button></div>';
+  t.forEach(function(sec,si){
+    h+='<div class="sec-head"><h2>'+esc(sec.s)+'</h2><span class="sh-sub">'+sec.items.length+' بند</span></div>';
+    h+='<div class="card" style="padding:2px 12px">'+sec.items.map(function(it,ii){
+      var on=!!PK.sel[si+':'+ii];
+      return '<div class="row" data-act="pick-tog" data-id="'+si+':'+ii+'" style="cursor:pointer">'+
+        '<div style="width:22px;height:22px;border-radius:7px;flex:0 0 auto;display:grid;place-items:center;font-size:13px;font-weight:800;'+
+          (on?'background:#17695e;border:2px solid #17695e;color:#fff':'background:#fff;border:2px solid #c3d0cd;color:transparent')+'">✓</div>'+
+        '<div class="row-main"><div class="row-title" style="'+(on?'':'opacity:.45')+'">'+esc(it.n)+'</div><div class="row-sub">'+esc(it.u)+'</div></div>'+
+      '</div>';
+    }).join('')+'</div>';
+  });
+  h+='<div style="height:14px"></div>';
+  h+='<button class="btn" data-act="pick-done">تمام، اعمل المشروع ('+n+' بند)</button>';
+  h+='<div style="height:9px"></div>';
+  h+='<button class="btn ghost" data-act="pick-back">رجوع</button>';
+  h+='<div style="height:18px"></div></main>';
+  return h;
+}
+function pickDone(){
+  if(!PK.P){go('#/projects');return}
+  var p=PK.P,t=tplOf(PK.k),n=0;
+  S.projects.push(p);
+  t.forEach(function(sec,si){
+    sec.items.forEach(function(it,ii){
+      if(!PK.sel[si+':'+ii])return;
+      S.items.push({id:uid('it'),projectId:p.id,name:it.n,unit:it.u,qty:0,price:0,wprice:0,
+        kind:'مصنعية + خامة',showClient:true,tpl:true,sec:sec.s});
+      n++;
+    });
+  });
+  save();
+  PK.P=null;
+  go('#/p/'+p.id+'/items');
+  toast(n?('اتضافت '+n+' بند — اكتب الكميات'):'المشروع اتعمل من غير بنود');
+}
 /* --- مشروع --- */
 function projectForm(p){
   var isNew=!p;
@@ -3642,11 +3702,10 @@ function projectForm(p){
     if(isNew){
       var np={id:uid('p'),name:name,client:val('f-client'),phone:val('f-phone'),type:tplName(k),tplKey:k,
         floors:val('f-floors'),city:val('f-city'),note:val('f-note'),demo:false,created:todayISO(),wastePct:5,markupPct:0};
-      S.projects.push(np);
-      var added=chk('f-withtpl')?addTemplateItemsToProject(np):0;
-      save();
+      if(chk('f-withtpl')){pickOpen(k,np);return true}
+      S.projects.push(np);save();
       go('#/p/'+np.id+'/items');
-      toast(added?('اتضافت '+added+' بند — اكتب الكميات'):'تم إضافة المشروع');
+      toast('تم إضافة المشروع');
       return true;
     }else{
       p.name=name;p.client=val('f-client');p.phone=val('f-phone');p.type=tplName(k);p.tplKey=k;
@@ -4404,6 +4463,20 @@ document.addEventListener('click',function(e){
     var hh=el('f-withtpl-hint');if(hh)hh.textContent=tplCount(kk)+' بند لـ '+tplName(kk)+' — تشيل اللي مش موجود وتكتب الكميات';
     return;
   }
+  if(act==='pick-tog'){
+    var pk=String(id||'');PK.sel[pk]=PK.sel[pk]?0:1;
+    var on=!!PK.sel[pk];
+    var box=t.firstElementChild;
+    if(box){box.style.background=on?'#17695e':'#fff';box.style.borderColor=on?'#17695e':'#c3d0cd';box.style.color=on?'#fff':'transparent'}
+    var ttl=t.querySelector('.row-title');if(ttl)ttl.style.opacity=on?'1':'.45';
+    var btn=document.querySelector('[data-act=pick-done]');
+    if(btn)btn.textContent='تمام، اعمل المشروع ('+pickCount()+' بند)';
+    return;
+  }
+  if(act==='pick-all'){tplOf(PK.k).forEach(function(sc,si){sc.items.forEach(function(it,ii){PK.sel[si+':'+ii]=1})});render(false);return}
+  if(act==='pick-none'){PK.sel={};render(false);return}
+  if(act==='pick-done'){pickDone();return}
+  if(act==='pick-back'){PK.P=null;go('#/projects');return}
   if(act==='tpl-open'){TPLV.k=t.getAttribute('data-k')||'villa';closeSheet();go('#/tpl/'+TPLV.k);return}
   if(act==='tpl-type'){TPLV.k=t.getAttribute('data-k')||'villa';render(true);return}
   if(act==='tpl-add'){tplItemSheet(null);return}
