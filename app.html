@@ -1526,7 +1526,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣٠/١٢ — ١١:٤٠ م';
+var BUILD_STAMP='٣٠/١٢ — ١١:٤٥ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -2126,7 +2126,7 @@ function clientHTML(d0){
          '</div>';
     });
   }
-  h+='<div style="margin-top:12px"><button class="btn ghost" data-act="speak" data-key="cmode">🔊 اسمع التقرير</button></div>';
+  h+='<div style="margin-top:12px"><button class="btn ghost" data-act="speak" data-key="cmode" data-read=".main">🔊 اسمع التقرير</button></div>';
   h+='<div class="tiny muted center" style="margin:14px 0 4px">تقرير من تطبيق تشطيباتي — بيتحدّث لما المقاول يبعتلك لينك جديد</div>';
   h+='</main>';
   return h;
@@ -2410,7 +2410,7 @@ function viewReport(){
   h+='<div style="height:8px"></div>';
   h+='<button class="btn soft" data-act="copy-report">'+IC.copy+' انسخ التقرير الكامل (نص)</button>';
   h+='<div style="height:8px"></div>';
-  h+='<button class="btn ghost" data-act="speak" data-key="client" data-id="'+p.id+'">🔊 اسمع التقرير</button>';
+  h+='<button class="btn ghost" data-act="speak" data-key="client" data-read="#report-text" data-id="'+p.id+'">🔊 اسمع التقرير</button>';
   h+='<div class="tiny muted center" style="margin-top:10px">كل اللي فوق بيتكتب من بيانات مسموحة للعميل بس: كميات، مراحل، مواعيد، دفعات، صور. مفيش تكاليف ولا أرباح ولا أسماء صنايعية ولا مشاريع تانية.</div>';
   h+='</main>'+nav('report');
   return h;
@@ -3116,7 +3116,7 @@ function tabDaily(p){
   h+='<div style="height:8px"></div>';
   h+='<button class="btn soft" data-act="daily-copy" data-id="'+p.id+'">'+IC.copy+' انسخ النص</button>';
   h+='<div style="height:8px"></div>';
-  h+='<button class="btn ghost" data-act="speak" data-key="daily" data-id="'+p.id+'">🔊 اسمع التقرير</button>';
+  h+='<button class="btn ghost" data-act="speak" data-key="daily" data-read="#dy-prev" data-id="'+p.id+'">🔊 اسمع التقرير</button>';
   h+='<div class="sec-head"><h2>النص اللي هيتبعت</h2><span class="sh-sub">ده اللي المكتب هيقراه</span></div>';
   h+='<div class="card"><div class="dprev" id="dy-prev">'+esc(dailyText(p,rec))+'</div></div>';
   return h;
@@ -3670,9 +3670,13 @@ document.addEventListener('click',function(e){
   if(act==='daily-add'){dailyAdd(t.getAttribute('data-kind')||'mats');return}
   if(act==='speak'){
     var sk=t.getAttribute('data-key')||'daily',sp=byId(S.projects,t.getAttribute('data-id')||DR.pid),stxt='';
-    if(sk==='daily'&&sp)stxt=dailyText(sp,dailyGet(sp.id,DR.date));
-    else if(sk==='client'&&sp)stxt=clientText(sp);
-    else if(sk==='cmode'&&CMODEL)stxt=clientTextModel(CMODEL);
+    var sel=t.getAttribute('data-read')||'';
+    if(sel){var rd=document.querySelector(sel);if(rd)stxt=rd.innerText||rd.textContent||''}
+    if(!stxt){
+      if(sk==='daily'&&sp)stxt=dailyText(sp,dailyGet(sp.id,DR.date));
+      else if(sk==='client'&&sp)stxt=clientText(sp);
+      else if(sk==='cmode'&&CMODEL)stxt=clientTextModel(CMODEL);
+    }
     speakReport(sk,stxt);return;
   }
   var r=parseHash();
