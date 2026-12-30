@@ -1600,7 +1600,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ١٢:٤٥ ص';
+var BUILD_STAMP='٣٠/١٢ — ١١:٥٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3390,8 +3390,10 @@ function viewSettings(){
       '</div>';
   }
   h+='<div class="sec-head"><h2>النسخ الاحتياطي</h2></div>';
+  h+='<button class="btn" data-act="export-full">'+IC.dl+' نسخة كاملة (البيانات + الصور)</button>';
+  h+='<div class="tiny muted" style="margin:7px 2px 11px">ملف واحد فيه كل حاجة: المشاريع والبنود والتقارير والصور. '+(ENV.quickLock?'بيفتح بالـ PIN أو كود الاسترجاع بتاعك بس، وينفع تبعته لنفسك على واتساب أو تحفظه في الدرايف.':'')+'</div>';
   if(ENV.quickLock){
-    h+='<button class="btn" data-act="export-enc">'+IC.dl+' تصدير نسخة مشفّرة</button>';
+    h+='<button class="btn soft" data-act="export-enc">تصدير البيانات بس (من غير صور)</button>';
     h+='<div class="tiny muted" style="margin:7px 2px 11px">الملف بيفتح بالـ PIN أو كود الاسترجاع بتاعك بس — حد تاني مايقدرش يقراه.</div>';
   }
   h+='<button class="btn soft" data-act="export-plain">تصدير نسخة عادية (غير مشفّرة)</button>';
@@ -3420,7 +3422,8 @@ function viewSettings(){
       '11. <b>المخططات</b>: تختار ملف المخطط (PDF أو صورة) ويتحفظ مشفّر جوه التطبيق — مش محتاج لينكات.<br>'+
       '12. <b>التقرير</b> فيه «نسخة العميل PDF» — بيطلع تقرير منسّق بالصور والمراحل والدفعات، تحفظه من مربع الطباعة «حفظ كـ PDF» وتبعته للعميل. وفيه كمان «اعرض للعميل» و«رسالة قصيرة». كلهم مفيهمش أي أرقام داخلية.'+
       '</div>';
-  h+='<div class="tiny muted center" style="margin:14px 0 4px">تشطيباتي — نسخة 13.0 (محلي)</div>';
+  h+='<div class="tiny muted" style="margin:2px 2px 10px;line-height:1.9">13. <b>النسخة الكاملة</b> — من «الأرشيف» ← «نسخة كاملة (البيانات + الصور)» بيطلعلك ملف واحد فيه كل حاجة. ابعته لنفسك على واتساب أو احفظه في الدرايف. ولما تغيّر التليفون: نزّل التطبيق، وبعد ما تفتحه استورد الملف من نفس الشاشة.</div>';
+  h+='<div class="tiny muted center" style="margin:14px 0 4px">تشطيباتي — نسخة 14.0 (محلي)</div>';
   h+='</main>'+nav('settings');
   return h;
 }
@@ -3701,11 +3704,132 @@ function exportPlain(){
   download('نسخة-غير-مشفرة-تشطيباتي-'+todayISO()+'.json',JSON.stringify({app:'tashyibat',kind:'plain',state:S},null,1));
   toast('تم تنزيل نسخة غير مشفّرة');
 }
+/* ============ نسخة احتياطية كاملة: البيانات + الصور في ملف واحد ============ */
+var BK={last:null};
+function blobToB64(blob){
+  return new Promise(function(res,rej){
+    var fr=new FileReader();
+    fr.onload=function(){var s=String(fr.result||'');var i=s.indexOf(',');res(i>-1?s.slice(i+1):'')};
+    fr.onerror=function(){rej(new Error('read'))};
+    fr.readAsDataURL(blob);
+  });
+}
+function b64ToBlob(data,type){
+  var bin=atob(data),u=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  return new Blob([u],{type:type||'image/jpeg'});
+}
+function collectPhotos(){
+  var out={},n=0,chain=Promise.resolve();
+  S.photos.slice().forEach(function(x){
+    chain=chain.then(function(){
+      return phGet(x.id).then(function(b){
+        if(!b)return;
+        return blobToB64(b).then(function(d){out[x.id]={t:b.type||'image/jpeg',d:d};n++});
+      }).catch(function(){});
+    });
+  });
+  return chain.then(function(){return {photos:out,count:n}});
+}
+function exportFull(){
+  if(!A.dek){exportFullPlain();return}
+  toast('بنجهّز النسخة الكاملة… يتيمه شوية');
+  save().then(function(){
+    return collectPhotos().then(function(r){
+      var envCopy=JSON.parse(JSON.stringify(A.env));
+      return encBytes(A.dek,enc8.encode(JSON.stringify(r.photos))).then(function(enc){
+        var payload={app:'tashyibat',kind:'full',v:1,at:new Date().toISOString(),env:envCopy,photos:enc,nphotos:r.count};
+        var blob=new Blob([JSON.stringify(payload)],{type:'application/json'});
+        BK.last={name:'نسخة-كاملة-تشطيباتي-'+todayISO()+'.json',blob:blob,photos:r.count};
+        backupReadySheet(true);
+      });
+    });
+  }).catch(function(){toast('مش قادر أجهّز النسخة')});
+}
+function exportFullPlain(){
+  if(!confirm('النسخة دي هتتكوّن غير مشفّرة.\nأي حد يفتحها يقدر يقرأ كل بياناتك وأسعارك وصورك.\n\nتحب تكمل؟'))return;
+  toast('بنجهّز النسخة الكاملة… يتيمه شوية');
+  collectPhotos().then(function(r){
+    var payload={app:'tashyibat',kind:'fullplain',v:1,at:new Date().toISOString(),state:S,photos:r.photos};
+    var blob=new Blob([JSON.stringify(payload)],{type:'application/json'});
+    BK.last={name:'نسخة-كاملة-مفتوحة-تشطيباتي-'+todayISO()+'.json',blob:blob,photos:r.count};
+    backupReadySheet(false);
+  }).catch(function(){toast('مش قادر أجهّز النسخة')});
+}
+function backupReadySheet(locked){
+  var mb=(BK.last.blob.size/1048576).toFixed(1);
+  var body='<div class="card" style="padding:16px;text-align:center">'+
+    '<div style="font-size:36px;line-height:1">🗂️</div>'+
+    '<div style="font-weight:800;font-size:17px;margin-top:8px">النسخة جاهزة</div>'+
+    '<div class="tiny muted" style="margin-top:6px">'+BK.last.photos+' صورة + كل البيانات · '+mb+' ميجا</div>'+
+    '</div>'+
+    '<div class="tiny muted" style="margin:12px 2px 0;line-height:1.9">'+(locked?'الملف بيفتح بالـ PIN أو كود الاسترجاع بتاعك بس.':'الملف مفتوح — أي حد يفتحه يقرأ كل حاجة.')+' ابعته لنفسك على واتساب أو احفظه في الدرايف، وبعد كده امسحه من التحميلات لو حبيت.</div>'+
+    '<div style="height:10px"></div>'+
+    '<button class="btn" data-act="backup-share">📤 ابعتها على واتساب / شاركها</button>'+
+    '<div style="height:8px"></div>'+
+    '<button class="btn ghost" data-act="backup-download">⬇️ نزّلها في التحميلات</button>';
+  openSheet('نسخة احتياطية كاملة',body,function(){return true},'تمام');
+}
+function downloadBlob(name,blob){
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url;a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url)},5000);
+}
+function backupShare(){
+  if(!BK.last)return;
+  var f=null;
+  try{f=new File([BK.last.blob],BK.last.name,{type:'application/json'})}catch(e){}
+  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){
+    navigator.share({files:[f],title:'نسخة تشطيباتي'}).then(function(){toast('اتبعتت')},function(){});
+  }else{
+    downloadBlob(BK.last.name,BK.last.blob);
+    toast('المشاركة مش متاحة هنا — نزّلناها في التحميلات، ابعتها من واتساب (📎 → مستند)');
+  }
+}
+function restoreFull(st,pmap){
+  var ids=[],k;
+  for(k in (pmap||{})){if(pmap[k]&&pmap[k].d)ids.push(k)}
+  var chain=Promise.resolve(),n=0;
+  ids.forEach(function(id){
+    chain=chain.then(function(){
+      try{
+        var b=b64ToBlob(pmap[id].d,pmap[id].t);
+        return phPut(id,b).then(function(){n++}).catch(function(){});
+      }catch(e){return}
+    });
+  });
+  return chain.then(function(){
+    S=normalize(st);save();closeSheet();location.hash='#/projects';render(true);
+    toast('تم استيراد البيانات'+(n?' و'+n+' صورة':''));
+  });
+}
+function askImportFull(d){
+  openSheet('فتح النسخة الاحتياطية',
+    fld('PIN أو كود الاسترجاع','<input id="imp-secret" type="text" autocomplete="off" spellcheck="false" placeholder="PIN أو XXXX-XXXX-XXXX-XXXX-XXXX">','النسخة دي متشفّرة بمفتاحها — اكتب الـ PIN اللي كانت متعمولة بيه، أو كود الاسترجاع.')+
+    '<div class="tiny muted">لو النسخة من جهاز تاني، استخدم الكود بتاعها. الصور بترجع مع البيانات.</div>',
+    function(){
+      var sec=val('imp-secret');
+      if(!sec){toast('اكتب الـ PIN أو الكود');return false}
+      openEnvelope(d.env,sec,'pin').catch(function(){return openEnvelope(d.env,sec,'recovery')})
+        .then(function(r){
+          var pm={};
+          var step=(d.photos&&d.photos.ct)?decBytes(r.dek,d.photos).then(function(bytes){
+            try{pm=JSON.parse(dec8.decode(bytes))}catch(e){pm={}}
+          }):Promise.resolve();
+          return step.then(function(){return restoreFull(r.state,pm)});
+        }).catch(function(){toast('مفتوحش — الـ PIN أو الكود غلط')});
+      return false;
+    },'فتح');
+}
 function importFile(file){
   var fr=new FileReader();
   fr.onload=function(){
     var d;
     try{d=JSON.parse(String(fr.result))}catch(e){toast('الملف مش نسخة صحيحة');return}
+    if(d&&d.kind==='full'&&d.env&&d.env.data){askImportFull(d);return}
+    if(d&&d.kind==='fullplain'&&d.state&&Array.isArray(d.state.projects)){restoreFull(d.state,d.photos||{});return}
     if(d&&d.kind==='encrypted'&&d.env&&d.env.data){askImportSecret(d.env);return}
     var st=(d&&d.state&&Array.isArray(d.state.projects))?d.state:(Array.isArray(d.projects)?d:null);
     if(!st){toast('الملف مش نسخة صحيحة');return}
@@ -3821,7 +3945,7 @@ function handlePhotos(files,pid,onDone){
   var chain=Promise.resolve();
   arr.forEach(function(f){
     chain=chain.then(function(){
-      return compressImage(f,1280,0.72).then(function(r){
+      return compressImage(f,1080,0.65).then(function(r){
         var id=uid('ph');
         var meta={id:id,projectId:pid,caption:'',w:r.w,h:r.h,size:r.blob.size,ts:Date.now()};
         return phPut(id,r.blob).then(function(){
@@ -4088,6 +4212,9 @@ document.addEventListener('click',function(e){
     else copyText(txt,'تم نسخ التقرير');
     return;
   }
+  if(act==='export-full'){exportFull();return}
+  if(act==='backup-share'){backupShare();return}
+  if(act==='backup-download'){if(BK.last){downloadBlob(BK.last.name,BK.last.blob);toast('اتنزلت في التحميلات')}return}
   if(act==='export-enc'){exportEncrypted();return}
   if(act==='export-plain'){exportPlain();return}
   if(act==='wipe-demo'){wipeDemo();return}
