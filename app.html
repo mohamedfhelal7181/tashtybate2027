@@ -1605,7 +1605,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ١٢:١٥ ص';
+var BUILD_STAMP='٣١/١٢ — ١٢:٢٠ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -1749,7 +1749,7 @@ function tabItems(p){
   if(!its.length){
     h+='<div class="card">'+emptyBox('مفيش بنود','البنود هي اللي بتكوّن قيمة العقد')+'</div>';
   }else{
-    h+='<div class="card tight">'+its.map(function(it){
+    var rowOf=function(it){
       var t=itemTotal(it);
       return '<div class="row" data-act="edit-item" data-id="'+it.id+'">'+
         '<div class="row-main"><div class="row-title">'+esc(it.name)+'</div>'+
@@ -1758,7 +1758,13 @@ function tabItems(p){
         (num(it.wprice)>0?'<div class="row-sub tiny">الشركة '+fmt(it.price)+' · الصنايعي '+fmt(it.wprice)+' · فرق الوحدة '+fmt(num(it.price)-num(it.wprice))+' ج.م</div>':'' )+
         (it.showClient?'':'<div class="row-tags"><span class="chip gray">مش ظاهر للعميل</span></div>')+
         '</div><div class="row-end"><div class="amt">'+fmt(t)+' <small>ج.م</small></div></div></div>';
-    }).join('')+'</div>';
+    };
+    var order=[],gmap={};
+    its.forEach(function(it){var gk=it.sec||'';if(!gmap[gk]){gmap[gk]=[];order.push(gk)}gmap[gk].push(it)});
+    order.forEach(function(gk){
+      if(gk)h+='<div class="sec-head"><h2>'+esc(gk)+'</h2><span class="sh-sub">'+gmap[gk].length+' بند</span></div>';
+      h+='<div class="card tight">'+gmap[gk].map(rowOf).join('')+'</div>';
+    });
     h+='<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px">'+
        '<div><div class="tiny muted">إجمالي البنود (= قيمة العقد)</div>'+(hidden?'<div class="tiny muted">منها '+fmt(hidden)+' ج.م مش ظاهرة للعميل</div>':'')+'</div>'+
        '<b class="brand" style="font-size:17px">'+money(total)+'</b></div>';
