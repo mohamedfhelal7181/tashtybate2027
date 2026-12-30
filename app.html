@@ -1605,7 +1605,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ١٢:٢٠ ص';
+var BUILD_STAMP='٣١/١٢ — ١٢:٢٥ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3500,30 +3500,36 @@ var TPL_DEF=[
    ['أبواب داخلية','عدد'],['باب خارجي (شقة)','عدد'],['مطابخ خشب','متر طولي'],['غرف نوم ودواليب','عدد'],
    ['حلوق وبراويز','متر طولي'],['شبابيك خشب','عدد'],['أرضيات خشب','م²'],['سلم خشب','متر طولي']]},
  {s:'ألوميتال وزجاج',items:[
-   ['شبابيك ألوميتال','م²'],['أبواب ألوميتال','عدد'],['بلكونات وشبك','م²'],['حمايات','متر طولي'],
-   ['سلك منخل','م²'],['سلم زجاج','عدد'],['قواطع زجاج','م²'],['درابزين زجاج','متر طولي'],['زجاج سيكوريت','م²']]},
+   ['شباك ألوميتال','م²'],['باب ألوميتال','عدد'],['شباك مطبخ','عدد'],['أوفيس أو بلكونة','م²'],
+   ['حمايات','متر طولي'],['سلك منخل','م²'],['سلم زجاج','عدد'],['قواطع زجاج','م²'],
+   ['درابزين زجاج','متر طولي'],['زجاج سيكوريت','م²']]},
  {s:'جبس بورد وأسقف',items:[
    ['أسقف جبس بورد','م²'],['كرانيش','متر طولي'],['ديكورات جبس','متر طولي'],['فتحات إضاءة (سبوت)','عدد']]},
  {s:'دهانات',items:[
    ['معجون','م²'],['أساس (سيلر)','م²'],['بلاستيك','م²'],['دهان ديكوري','م²'],['واجهات','م²'],['لاكيه خشب','م²']]},
- {s:'أعمال حديد وحدادة',items:[
-   ['باب حدائق','عدد'],['باب حديد','عدد'],['سلم حديد','عدد'],['درابزين حديد','متر طولي'],
-   ['شبك وسلك','م²'],['كريتال ومشغولات','متر طولي']]},
+ {s:'حديد وحدادة',items:[
+   ['باب حديد','عدد'],['شباك حديد','عدد'],['سلم حديد','عدد'],['درابزين حديد','متر طولي'],
+   ['باب حدائق','عدد'],['شبك وسلك','م²'],['كريتال ومشغولات','متر طولي']]},
+ {s:'ستاير',items:[
+   ['ستاير غرف','عدد'],['ستاير ريسبشن','عدد'],['ستاير مطبخ','عدد'],['ستاير كهربا','عدد']]},
+ {s:'سمارت هوم',items:[
+   ['إضاءة ذكية','نقطة'],['ستاير ذكية','عدد'],['تكييف ذكي','نقطة'],['إنتركم','عدد'],
+   ['كاميرات','عدد'],['أكسس كنترول','عدد']]},
  {s:'أعمال أخرى',items:[
-   ['تكييفات','عدد'],['سنترال وتليفونات','عدد'],['مصاعد','عدد'],['حجر وواجهات','م²'],['سمارت هوم','مقطوعية']]},
+   ['تكييفات','عدد'],['سنترال وتليفونات','عدد'],['مصاعد','عدد'],['حجر وواجهات','م²']]},
  {s:'لاندسكيب',items:[
    ['حمام سباحة','مقطوعية'],['شلال','مقطوعية'],['نباتات وتنسيق','م²'],['شبكة ري','متر طولي'],
    ['إنارة خارجية','نقطة'],['برجولات','عدد'],['مشايات','م²']]}
 ];
 var TPL_RULES={
-  apt:{secs:['أعمال ابتدائية','كهرباء','سباكة','بلاط وأرضيات','نجارة وأعمال خشب','ألوميتال وزجاج','جبس بورد وأسقف','دهانات','أعمال أخرى'],
+  apt:{secs:['أعمال ابتدائية','كهرباء','سباكة','بلاط وأرضيات','نجارة وأعمال خشب','ألوميتال وزجاج','جبس بورد وأسقف','دهانات','حديد وحدادة','ستاير','سمارت هوم','أعمال أخرى'],
        drop:['عزل أسطح','مصاعد']},
   villa:{secs:null,drop:[]},
   duplex:{secs:null,drop:['مصاعد']},
-  shop:{secs:['أعمال ابتدائية','كهرباء','سباكة','بلاط وأرضيات','نجارة وأعمال خشب','ألوميتال وزجاج','جبس بورد وأسقف','دهانات','أعمال أخرى'],
+  shop:{secs:['أعمال ابتدائية','كهرباء','سباكة','بلاط وأرضيات','نجارة وأعمال خشب','ألوميتال وزجاج','جبس بورد وأسقف','دهانات','حديد وحدادة','ستاير','سمارت هوم','أعمال أخرى'],
         drop:['مصاعد','غرف نوم ودواليب','مطابخ خشب','حلوق وبراويز','شبابيك خشب','أرضيات خشب','أبواب داخلية','عزل أسطح']},
   bld:{secs:null,drop:['مطابخ خشب','غرف نوم ودواليب']},
-  land:{secs:['أعمال ابتدائية','لاندسكيب','كهرباء','أعمال حديد وحدادة','أعمال أخرى'],
+  land:{secs:['أعمال ابتدائية','لاندسكيب','كهرباء','حديد وحدادة','أعمال أخرى'],
         drop:['محارة داخلية','محارة خارجية','بياض أسمنتي','مباني طوب','تكسير بلاط أو سيراميك قديم','مصاعد','حجر وواجهات']}
 };
 function tplTypeOf(name){var t=TPL_TYPES.filter(function(x){return x.n===name})[0];return t?t.k:'apt'}
@@ -3539,13 +3545,14 @@ function tplBuild(k){
   });
   return out;
 }
-var TPL_VER=2, TPL_RETIRED=['حدادة وسلالم'];
+var TPL_VER=3, TPL_RETIRED=['حدادة وسلالم','شبابيك ألوميتال','أبواب ألوميتال','بلكونات وشبك','سمارت هوم'];
 function tplMigrate(){
   if(!S.tpl||typeof S.tpl!=='object'||Array.isArray(S.tpl))S.tpl={};
   if((S.tplV||1)>=TPL_VER)return false;
   Object.keys(TPL_RULES).forEach(function(k){
     if(!S.tpl[k]||!Array.isArray(S.tpl[k])||!S.tpl[k].length){S.tpl[k]=tplBuild(k);return}
     var cur=S.tpl[k];
+    cur.forEach(function(sec){if(sec.s==='أعمال حديد وحدادة')sec.s='حديد وحدادة'});
     cur.forEach(function(sec){sec.items=sec.items.filter(function(it){return TPL_RETIRED.indexOf(it.n)<0})});
     tplBuild(k).forEach(function(sec){
       var dst=cur.filter(function(x){return x.s===sec.s})[0];
@@ -3604,7 +3611,8 @@ function viewTpl(){
      '<div class="tiny muted">'+tplCount(k)+' بند في '+t.length+' أقسام</div></div>'+
      '<button class="btn sm" data-act="tpl-add" style="flex:0 0 auto;padding:9px 14px">+ بند</button></div>';
   t.forEach(function(sec,si){
-    h+='<div class="sec-head"><h2>'+esc(sec.s)+'</h2><span class="sh-sub">'+sec.items.length+' بند</span></div>';
+    h+='<div class="sec-head"><h2>'+esc(sec.s)+'</h2><span class="sh-sub">'+sec.items.length+' بند</span>'+
+       '<button class="btn sm ghost" data-act="tpl-add" data-sec="'+si+'" style="margin-inline-start:auto;padding:6px 11px;font-size:12px">+ إضافة بند</button></div>';
     h+='<div class="card" style="padding:2px 12px">'+sec.items.map(function(it,ii){
       return '<div class="row" data-act="tpl-edit" data-id="'+si+':'+ii+'">'+
         '<div class="row-main"><div class="row-title">'+esc(it.n)+'</div><div class="row-sub">'+esc(it.u)+'</div></div>'+
@@ -3614,14 +3622,15 @@ function viewTpl(){
   h+='</main>';
   return h;
 }
-function tplItemSheet(si,ii){
+function tplItemSheet(si,ii,forceSec){
   var k=TPLV.k,t=tplOf(k),editing=(si!=null&&si!==undefined);
   var it=editing?t[si].items[ii]:{n:'',u:'م²'};
   var secs=t.map(function(s){return s.s});
+  var dflt=editing?t[si].s:((forceSec!=null&&t[forceSec])?t[forceSec].s:(secs[secs.length-1]||'أعمال أخرى'));
   var body=fld('اسم البند','<input id="t-name" type="text" value="'+esc(it.n)+'" placeholder="مثال: سلم زجاج">')+
     '<div class="grid2">'+
       fld('الوحدة','<select id="t-unit">'+opts(UNITS,it.u)+'</select>')+
-      fld('القسم','<select id="t-sec">'+opts(secs,editing?t[si].s:(secs[secs.length-1]||'أعمال أخرى'))+'</select>')+
+      fld('القسم','<select id="t-sec">'+opts(secs,dflt)+'</select>')+
     '</div>'+
     '<div class="tiny muted" style="line-height:1.9">البند ده بيظهر في أي مشروع جديد من نوع «'+esc(tplName(k))+'» — من غير سعر ومن غير كمية.</div>';
   openSheet(editing?'تعديل بند في القايمة':'بند جديد في القايمة',body,function(){
@@ -3666,7 +3675,8 @@ function viewPick(){
      '<button class="btn sm ghost" data-act="pick-all" style="flex:1">حدد الكل</button>'+
      '<button class="btn sm ghost" data-act="pick-none" style="flex:1">شيل الكل</button></div>';
   t.forEach(function(sec,si){
-    h+='<div class="sec-head"><h2>'+esc(sec.s)+'</h2><span class="sh-sub">'+sec.items.length+' بند</span></div>';
+    h+='<div class="sec-head"><h2>'+esc(sec.s)+'</h2><span class="sh-sub">'+sec.items.length+' بند</span>'+
+       '<button class="btn sm ghost" data-act="tpl-add" data-sec="'+si+'" style="margin-inline-start:auto;padding:6px 11px;font-size:12px">+ إضافة بند</button></div>';
     h+='<div class="card" style="padding:2px 12px">'+sec.items.map(function(it,ii){
       var on=!!PK.sel[si+':'+ii];
       return '<div class="row" data-act="pick-tog" data-id="'+si+':'+ii+'" style="cursor:pointer">'+
@@ -4508,7 +4518,7 @@ document.addEventListener('click',function(e){
   if(act==='pick-back'){PK.P=null;go('#/projects');return}
   if(act==='tpl-open'){TPLV.k=t.getAttribute('data-k')||'villa';closeSheet();go('#/tpl/'+TPLV.k);return}
   if(act==='tpl-type'){TPLV.k=t.getAttribute('data-k')||'villa';render(true);return}
-  if(act==='tpl-add'){tplItemSheet(null);return}
+  if(act==='tpl-add'){var sc=t.getAttribute('data-sec');tplItemSheet(null,null,sc===null?null:+sc);return}
   if(act==='tpl-edit'){var pi=String(id||'').split(':');tplItemSheet(+pi[0],+pi[1]);return}
   if(act==='tpl-del'){
     var pj=String(id||'').split(':'),sI=+pj[0],iI=+pj[1];
