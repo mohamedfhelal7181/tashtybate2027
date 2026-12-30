@@ -1600,7 +1600,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ١٢:٣٥ ص';
+var BUILD_STAMP='٣١/١٢ — ١٢:٤٥ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -1749,7 +1749,7 @@ function tabItems(p){
       return '<div class="row" data-act="edit-item" data-id="'+it.id+'">'+
         '<div class="row-main"><div class="row-title">'+esc(it.name)+'</div>'+
         '<div class="row-sub">'+(it.unit==='مقطوعية'?'مقطوعية':'<b>'+num(it.qty)+'</b> '+esc(it.unit)+' × '+fmt(it.price)+' ج.م')+'</div>'+
-        '<div class="row-sub tiny">المنفذ '+(it.unit==='مقطوعية'?((itemCum(p.id,it.id)>0)?'خلص':'لسه'):(itemCum(p.id,it.id)+' من '+num(it.qty)))+((itemPct(it,p.id)!==null)?' · '+Math.round(itemPct(it,p.id))+'%':'')+'</div>'+
+        '<div class="row-sub tiny">'+(it.unit==='مقطوعية'?('المنفذ '+(itemCum(p.id,it.id)>0?'خلص':'لسه')):('المطلوب '+num(it.qty)+' '+esc(it.unit||'')+' · المنفذ '+itemCum(p.id,it.id)))+((itemPct(it,p.id)!==null)?' · '+Math.round(itemPct(it,p.id))+'%':'')+'</div>'+
         (num(it.wprice)>0?'<div class="row-sub tiny">الشركة '+fmt(it.price)+' · الصنايعي '+fmt(it.wprice)+' · فرق الوحدة '+fmt(num(it.price)-num(it.wprice))+' ج.م</div>':'' )+
         (it.showClient?'':'<div class="row-tags"><span class="chip gray">مش ظاهر للعميل</span></div>')+
         '</div><div class="row-end"><div class="amt">'+fmt(t)+' <small>ج.م</small></div></div></div>';
@@ -3284,9 +3284,9 @@ function tabDaily(p){
       var over=cum>num(it.qty)+0.001;
       return '<div class="ditem">'+
         '<div class="row-main"><div class="row-title" style="font-size:13.5px">'+esc(it.name)+'</div>'+
-        '<div class="row-sub tiny">المنفذ '+cum+' من '+num(it.qty)+' '+esc(it.unit||'')+(pctI!==null?' · '+Math.round(pctI)+'%':'')+(over?' · <b style="color:#c0392b">زاد عن الكمية</b>':'')+'</div></div>'+
+        '<div class="row-sub tiny">المنفذ '+cum+' من المطلوب '+num(it.qty)+' '+esc(it.unit||'')+(pctI!==null?' · '+Math.round(pctI)+'%':'')+(over?' · <b style="color:#c0392b">زاد عن المطلوب</b>':'')+'</div></div>'+
         '<div class="dsub" style="margin-top:6px">'+
-          '<input class="dqty" data-dk="itemdone" data-id="'+esc(it.id)+'" type="number" step="any" inputmode="decimal" value="'+today+'" placeholder="المنفذ النهاردة">'+
+          '<input class="dqty" data-dk="itemdone" data-did="'+esc(it.id)+'" type="number" step="any" inputmode="decimal" value="'+today+'" placeholder="المنفذ النهاردة">'+
         '</div></div>';
     }).join('')+'</div>';
   }
@@ -3489,8 +3489,8 @@ function itemForm(pid,it){
     fld('اسم البند','<input id="f-name" type="text" value="'+esc(it.name||'')+'" placeholder="مثال: محارة حوائط وأسقف">')+
     fld('الوحدة','<select id="f-unit">'+opts(UNITS,it.unit)+'</select>')+
     '<div class="grid2">'+
-      fld('الكمية','<input id="f-qty" type="number" step="any" inputmode="decimal" value="'+num(it.qty)+'"'+(it.unit==='مقطوعية'?' disabled':'')+'>')+
-      fld('المنفذ التراكمي','<input id="f-done" type="text" value="'+(isNew?'0':itemCum(pid,it.id))+' من '+num(it.qty)+'" disabled>','بيتجمع من التقارير اليومية لوحده')+
+      fld('الكمية المطلوبة','<input id="f-qty" type="number" step="any" inputmode="decimal" value="'+num(it.qty)+'"'+(it.unit==='مقطوعية'?' disabled':'')+'>','من العقد — دي أساس نسبة الإنجاز')+
+      fld('الكمية المنفذة','<input id="f-done" type="text" value="'+(isNew?'0':itemCum(pid,it.id))+' من '+num(it.qty)+'" disabled>','بتتجمع لوحدها من «المنفذ النهاردة» في التقرير اليومي')+
     '</div>'+
     '<div class="grid2">'+
       fld('سعر الشركة للوحدة (ج.م)','<input id="f-price" type="number" step="any" inputmode="decimal" value="'+num(it.price)+'">','ده اللي بتتحاسب بيه العميل')+
@@ -4169,7 +4169,7 @@ document.addEventListener('input',function(e){
       var it2=byId(S.items,did);
       var box=t.parentElement.parentElement;
       var sub=box.querySelector('.row-sub');
-      if(it2&&sub)sub.innerHTML='المنفذ '+cum2+' من '+num(it2.qty)+' '+esc(it2.unit||'')+((itemPct(it2,pr2.id)!==null)?' · '+Math.round(itemPct(it2,pr2.id))+'%':'')+((cum2>num(it2.qty)+0.001)?' · <b style="color:#c0392b">زاد عن الكمية</b>':'');
+      if(it2&&sub)sub.innerHTML='المنفذ '+cum2+' من المطلوب '+num(it2.qty)+' '+esc(it2.unit||'')+((itemPct(it2,pr2.id)!==null)?' · '+Math.round(itemPct(it2,pr2.id))+'%':'')+((cum2>num(it2.qty)+0.001)?' · <b style="color:#c0392b">زاد عن المطلوب</b>':'');
     }
     return;
   }
