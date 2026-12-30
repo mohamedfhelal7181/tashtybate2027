@@ -1605,7 +1605,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ١٢:١٠ ص';
+var BUILD_STAMP='٣١/١٢ — ١٢:١٥ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3533,8 +3533,31 @@ function tplBuild(k){
   });
   return out;
 }
+var TPL_VER=2, TPL_RETIRED=['حدادة وسلالم'];
+function tplMigrate(){
+  if(!S.tpl||typeof S.tpl!=='object'||Array.isArray(S.tpl))S.tpl={};
+  if((S.tplV||1)>=TPL_VER)return false;
+  Object.keys(TPL_RULES).forEach(function(k){
+    if(!S.tpl[k]||!Array.isArray(S.tpl[k])||!S.tpl[k].length){S.tpl[k]=tplBuild(k);return}
+    var cur=S.tpl[k];
+    cur.forEach(function(sec){sec.items=sec.items.filter(function(it){return TPL_RETIRED.indexOf(it.n)<0})});
+    tplBuild(k).forEach(function(sec){
+      var dst=cur.filter(function(x){return x.s===sec.s})[0];
+      if(!dst){dst={s:sec.s,items:[]};cur.push(dst)}
+      sec.items.forEach(function(it){
+        var has=cur.some(function(x){return x.items.some(function(y){return y.n===it.n})});
+        if(!has)dst.items.push({n:it.n,u:it.u});
+      });
+    });
+    S.tpl[k]=cur.filter(function(sec){return sec.items.length});
+  });
+  S.tplV=TPL_VER;
+  save();
+  return true;
+}
 function tplOf(k){
   if(!S.tpl||typeof S.tpl!=='object'||Array.isArray(S.tpl))S.tpl={};
+  if((S.tplV||1)<TPL_VER)tplMigrate();
   if(!S.tpl[k]||!Array.isArray(S.tpl[k])||!S.tpl[k].length)S.tpl[k]=tplBuild(k);
   return S.tpl[k];
 }
