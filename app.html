@@ -277,6 +277,11 @@ button,input,select,textarea{font-family:inherit}
   .p-kpi .l{font-size:8.5pt;color:#64748b}
   .p-kpi .v{font-size:12.5pt;font-weight:800;margin-top:3px}
   .p-due{margin-top:10px;border:1px solid #fed7aa;background:#fff7ed;border-radius:10px;padding:8px 12px;font-size:10pt;color:#92400e}
+  .p-listen{margin-top:12px;border:1.5px solid #0f766e;border-radius:12px;padding:11px 14px;background:#f0fdfa;break-inside:avoid;page-break-inside:avoid}
+  .p-listen-t{font-size:12.5pt;font-weight:800;color:#0f766e;margin:0 0 3px}
+  .p-listen-s{font-size:8.8pt;color:#334155;margin-bottom:8px}
+  .p-listen-a{display:block;text-align:center;background:#0f766e;color:#fff !important;text-decoration:none;border-radius:9px;padding:9px 12px;font-size:11pt;font-weight:800}
+  .p-listen-u{margin-top:7px;font-size:7.4pt;color:#475569;direction:ltr;text-align:left;word-break:break-all;line-height:1.45}
   .p-sec{margin-top:10px}
   .p-sec h3{break-after:avoid;page-break-after:avoid}
   .p-sec h3{font-size:11pt;margin:0 0 6px;color:#0f766e;border-bottom:2px solid #ccfbf1;padding-bottom:4px}
@@ -1315,10 +1320,33 @@ function clientShortText(p){
   L.push('التقرير التفصيلي بالصور في ملف PDF مرفق.');
   return L.join('\n');
 }
+function b64uFromBytes(u8){var s='';for(var i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function packListenURL(txt){
+  var bytes=new TextEncoder().encode(String(txt||''));
+  var base=clientBase()+'listen.html#t=';
+  var raw=function(){return base+'r'+b64uFromBytes(bytes)};
+  if(typeof CompressionStream!=='function')return Promise.resolve(raw());
+  try{
+    var cs=new CompressionStream('deflate-raw');
+    var st=new Blob([bytes]).stream().pipeThrough(cs);
+    return new Response(st).arrayBuffer().then(function(ab){
+      var z=new Uint8Array(ab);
+      return (z.length<bytes.length)?(base+'z'+b64uFromBytes(z)):raw();
+    },raw).catch(raw);
+  }catch(e){return Promise.resolve(raw())}
+}
+function listenBlockHTML(url){
+  return '<div class="p-listen">'+
+    '<div class="p-listen-t">🎧 اسمع التقرير</div>'+
+    '<div class="p-listen-s">دوس على اللينك ده يفتح صفحة فيها التقرير مكتوب، وزرار يقراه بصوت الموبايل.</div>'+
+    '<a class="p-listen-a" href="'+esc(url)+'">🎧 اسمع التقرير — افتح الصفحة</a>'+
+    '<div class="p-listen-u">'+esc(url)+'</div>'+
+    '</div>';
+}
 function clientPrintHTML(p){
   var s=clientSnapshot(p);
   return Promise.all(s.photos.map(function(x){return phDataURL(x.id).then(function(u){x.url=u})}))
-  .then(function(){
+  .then(function(){ return packListenURL(clientText(p)).then(function(listenURL){
     var stCls=function(st){return st==='خلصت'?'done':(st==='جارية'?'run':'')};
     var h='<div class="p-doc">';
     h+='<div class="p-head"><div class="p-h1">'+esc(s.name)+'</div>'+
@@ -1357,10 +1385,11 @@ function clientPrintHTML(p){
           return '<figure><img src="'+x.url+'" alt="">'+((x.caption||x.phase)?'<figcaption>'+esc(x.caption||x.phase)+'</figcaption>':'')+'</figure>';
         }).join('')+'</div></div>';
     }
+    h+=listenBlockHTML(listenURL);
     h+='<div class="p-foot">تشطيباتي — تقرير تقدم · '+fmtDateFull(s.date)+'</div>';
     h+='</div>';
     return h;
-  });
+  });});
 }
 function printClientPDF(p){
   if(!p)return;
@@ -1526,7 +1555,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣٠/١٢ — ١١:٤٥ م';
+var BUILD_STAMP='٣٠/١٢ — ١١:٥٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -2032,7 +2061,7 @@ function clientBase(){
   if(/^https:\/\//.test(o)&&/tashyibat/i.test(o+p)){
     return o+'/'+p.replace(/^\/+/,'').replace(/[^\/]*\.html?$/i,'').replace(/\/+$/,'')+'/';
   }
-  return 'https://mohamedfhelal7181.github.io/tashyibat/';
+  return 'https://mohamedfhelal7181.github.io/tashyibat-v2/';
 }
 function clientLink(p){
   return packClient(clientPayload(p)).then(function(enc){return clientBase()+'#c='+enc});
