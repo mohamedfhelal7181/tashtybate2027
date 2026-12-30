@@ -3422,7 +3422,7 @@ function viewSettings(){
       '11. <b>المخططات</b>: تختار ملف المخطط (PDF أو صورة) ويتحفظ مشفّر جوه التطبيق — مش محتاج لينكات.<br>'+
       '12. <b>التقرير</b> فيه «نسخة العميل PDF» — بيطلع تقرير منسّق بالصور والمراحل والدفعات، تحفظه من مربع الطباعة «حفظ كـ PDF» وتبعته للعميل. وفيه كمان «اعرض للعميل» و«رسالة قصيرة». كلهم مفيهمش أي أرقام داخلية.'+
       '</div>';
-  h+='<div class="tiny muted" style="margin:2px 2px 10px;line-height:1.9">13. <b>النسخة الكاملة</b> — من «الأرشيف» ← «نسخة كاملة (البيانات + الصور)» بيطلعلك ملف واحد فيه كل حاجة. ابعته لنفسك على واتساب أو احفظه في الدرايف. ولما تغيّر التليفون: نزّل التطبيق، وبعد ما تفتحه استورد الملف من نفس الشاشة.</div>';
+  h+='<div class="tiny muted" style="margin:2px 2px 10px;line-height:1.9">13. <b>النسخة الكاملة</b> — من «الإعدادات» ← «نسخة كاملة (البيانات + الصور)» بيطلعلك ملف واحد فيه كل حاجة. ابعته لنفسك على واتساب أو احفظه في الدرايف. ولما تغيّر التليفون: نزّل التطبيق، وبعد ما تفتحه استورد الملف من نفس الشاشة.</div>';
   h+='<div class="tiny muted center" style="margin:14px 0 4px">تشطيباتي — نسخة 14.0 (محلي)</div>';
   h+='</main>'+nav('settings');
   return h;
@@ -3757,11 +3757,12 @@ function exportFullPlain(){
   }).catch(function(){toast('مش قادر أجهّز النسخة')});
 }
 function backupReadySheet(locked){
-  var mb=(BK.last.blob.size/1048576).toFixed(1);
+  var bz=BK.last.blob.size;
+  var mb=(bz<1048576?Math.max(1,Math.round(bz/1024))+' كيلو':(bz/1048576).toFixed(1)+' ميجا');
   var body='<div class="card" style="padding:16px;text-align:center">'+
     '<div style="font-size:36px;line-height:1">🗂️</div>'+
     '<div style="font-weight:800;font-size:17px;margin-top:8px">النسخة جاهزة</div>'+
-    '<div class="tiny muted" style="margin-top:6px">'+BK.last.photos+' صورة + كل البيانات · '+mb+' ميجا</div>'+
+    '<div class="tiny muted" style="margin-top:6px">'+BK.last.photos+' صورة + كل البيانات · '+mb+'</div>'+
     '</div>'+
     '<div class="tiny muted" style="margin:12px 2px 0;line-height:1.9">'+(locked?'الملف بيفتح بالـ PIN أو كود الاسترجاع بتاعك بس.':'الملف مفتوح — أي حد يفتحه يقرأ كل حاجة.')+' ابعته لنفسك على واتساب أو احفظه في الدرايف، وبعد كده امسحه من التحميلات لو حبيت.</div>'+
     '<div style="height:10px"></div>'+
