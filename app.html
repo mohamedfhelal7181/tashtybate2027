@@ -1567,7 +1567,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣٠/١٢ — ١١:٥٥ م';
+var BUILD_STAMP='٣١/١٢ — ١٢:٠٥ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -1616,7 +1616,7 @@ function viewProjects(){
 /* ============ 2) داخل المشروع ============ */
 function viewProject(p,tab){
   var c=contractOf(p.id),paid=paidOf(p.id),cost=costOf(p.id),prof=c-cost;
-  var TABS=[['items','البنود'],['pricing','التسعير'],['tasks','المراحل'],['daily','تقرير يومي'],['mats','أسعار الخامات'],['payments','الدفعات'],['photos','الصور'],['expenses','المصروفات'],['plans','المخططات'],['points','النقاط']];
+  var TABS=[['items','البنود'],['pricing','التسعير'],['tasks','المراحل'],['daily','تقرير يومي'],['log','سجل التقارير'],['mats','أسعار الخامات'],['payments','الدفعات'],['photos','الصور'],['expenses','المصروفات'],['plans','المخططات'],['points','النقاط']];
   var h=topbar(p.name,(p.client||'بدون عميل')+(p.type?' · '+p.type:''),{
     back:true,
     right:'<button class="icon-btn" data-act="edit-project" data-id="'+p.id+'" aria-label="تعديل المشروع">'+IC.edit+'</button>'
@@ -1644,6 +1644,7 @@ function viewProject(p,tab){
   if(tab==='pricing')h+=tabPricing(p);
   else if(tab==='tasks')h+=tabTasks(p);
   else if(tab==='daily')h+=tabDaily(p);
+  else if(tab==='log')h+=tabLog(p);
   else if(tab==='mats')h+=tabMats(p);
   else if(tab==='payments')h+=tabPayments(p);
   else if(tab==='photos')h+=tabPhotos(p);
@@ -3074,6 +3075,94 @@ function grpRowsHTML(p,rec,grp){
   out+='<div class="tiny muted" style="margin:6px 2px 0">السعر من <button class="linkbtn" style="font-size:11.5px" data-act="go-mats" data-id="'+p.id+'">أسعار الخامات والتشوين</button> بتاعة المشروع ده. لو البند مش في القايمة، اكتب السعر بنفسك.</div>';
   return out;
 }
+var LOGC={showEmpty:false};
+function dailyRecsOf(pid){
+  return dailyAll().filter(function(r){return r&&r.projectId===pid}).sort(function(a,b){return String(b.date).localeCompare(String(a.date))});
+}
+function recHasWork(r){
+  if(!r)return false;
+  var lab=(r.lab||[]).filter(function(x){return String(x.name||'').trim()});
+  var mats=(r.mats||[]).filter(function(x){return String(x.name||'').trim()||num(x.amount)>0});
+  var thaw=(r.thaw||[]).filter(function(x){return String(x.name||'').trim()||num(x.amount)>0});
+  var work=(r.work||[]).filter(function(x){return String(x.text||'').trim()});
+  var ph=(r.photos||[]).length;
+  var note=String(r.note||'').trim();
+  return !!(lab.length||mats.length||thaw.length||work.length||ph||note||r.clientSnap);
+}
+function recSummary(p,r){
+  var lab=(r.lab||[]).filter(function(x){return String(x.name||'').trim()}).length;
+  var work=(r.work||[]).filter(function(x){return String(x.text||'').trim()}).length;
+  var ph=dayPhotoIds(p,r).length;
+  var L=[];
+  if(lab)L.push(lab+' عمال');
+  L.push('مؤن '+money(grpTotal(r,'mat')));
+  if(grpTotal(r,'thaw')>0)L.push('تشوين '+money(grpTotal(r,'thaw')));
+  if(work)L.push(work+' سطور أعمال');
+  if(ph)L.push(ph+' صور');
+  if(r.clientSnap)L.push('فيه تقرير عميل');
+  return L.join(' · ');
+}
+function archiveTotals(p){
+  var recs=dailyRecsOf(p.id),mat=0,thaw=0,days=0;
+  recs.forEach(function(r){
+    mat+=grpTotal(r,'mat');thaw+=grpTotal(r,'thaw');
+    if(recHasWork(r))days++;
+  });
+  return {mat:mat,thaw:thaw,days:days,recs:recs};
+}
+function freezeClientSnap(p){
+  try{
+    if(!p)return;
+    var rec=dailyEnsure(p.id,todayISO());
+    var sn=clientSnapshot(p);
+    rec.clientSnap={at:Date.now(),date:rec.date,model:sn};
+    save();
+  }catch(e){}
+}
+function tabLog(p){
+  var t=archiveTotals(p);
+  var h='<div class="card" style="padding:12px 14px">'+
+    '<div class="tiny muted" style="margin-bottom:8px">إجمالي المشروع من السجل — كل يوم محفوظ لوحده ومش بيتمسح لوحده.</div>'+
+    '<div class="mini three" style="margin-top:0">'+
+      '<div><div class="ml">إجمالي المؤن</div><div class="mv">'+money(t.mat)+'</div></div>'+
+      '<div><div class="ml">إجمالي التشوين</div><div class="mv amber">'+money(t.thaw)+'</div></div>'+
+      '<div><div class="ml">أيام الشغل</div><div class="mv brand">'+t.days+'</div></div>'+
+    '</div></div>';
+  h+='<div class="sec-head"><h2>سجل التقارير</h2><span class="sh-sub">'+t.recs.length+' يوم مسجّل</span></div>';
+  if(!t.recs.length){
+    h+='<div class="card">'+emptyBox('مفيش تقارير لسه','افتح «تقرير يومي» واكتب شغل اليوم، وهيتحفظ هنا بتاريخه')+'</div>';
+    return h;
+  }
+  var months=[],byM={};
+  t.recs.forEach(function(r){
+    var m=String(r.date||'').slice(0,7);
+    if(!byM[m]){byM[m]=[];months.push(m)}
+    byM[m].push(r);
+  });
+  months.forEach(function(m){
+    var all=byM[m];
+    var withWork=all.filter(recHasWork);
+    var show=(LOGC.showEmpty?all:withWork);
+    var parts=m.split('-');
+    var mlabel=parts[1]+'/'+parts[0];
+    h+='<div class="sec-head" style="margin-top:12px"><h2>'+esc(mlabel)+'</h2><span class="sh-sub">'+withWork.length+' يوم فيه شغل</span></div>';
+    if(!show.length){h+='<div class="card"><div class="tiny muted center">مفيش أيام فيها شغل في الشهر ده</div></div>';return}
+    h+='<div class="card tight">'+show.map(function(r){
+      var empty=!recHasWork(r);
+      return '<div class="row" data-act="log-open" data-id="'+esc(r.date)+'" data-pid="'+p.id+'">'+
+        '<div class="row-main"><div class="row-title">'+esc(fmtDateFull(r.date))+(empty?' <span class="chip todo">فاضي</span>':'')+'</div>'+
+        '<div class="row-sub">'+esc(recSummary(p,r))+'</div></div>'+
+        '<div class="row-end" style="display:flex;align-items:center;gap:2px">'+
+          (r.clientSnap?'<button class="btn sm ghost" data-act="log-client" data-id="'+esc(r.date)+'" data-pid="'+p.id+'">تقرير العميل</button>':'')+
+          '<button class="dx" data-act="log-del" data-id="'+esc(r.date)+'" data-pid="'+p.id+'" aria-label="حذف التقرير">✕</button>'+
+        '</div></div>';
+    }).join('')+'</div>';
+  });
+  h+='<div style="height:10px"></div>';
+  h+='<button class="btn ghost" data-act="log-toggle-empty">'+(LOGC.showEmpty?'اخفي الأيام الفاضية':'اعرض الأيام الفاضية')+'</button>';
+  h+='<div class="tiny muted center" style="margin-top:10px">دوس على أي يوم يفتح تقريره كامل زي ما كان، وفيه زرار PDF وزرار سماع.</div>';
+  return h;
+}
 function tabDaily(p){
   if(DR.pid!==p.id)DR.pid=p.id;
   if(!DR.date)DR.date=todayISO();
@@ -3715,7 +3804,7 @@ document.addEventListener('click',function(e){
     if(sel){var rd=document.querySelector(sel);if(rd)stxt=rd.innerText||rd.textContent||''}
     if(!stxt){
       if(sk==='daily'&&sp)stxt=dailyText(sp,dailyGet(sp.id,DR.date));
-      else if(sk==='client'&&sp)stxt=clientText(sp);
+      else if(sk==='client'&&sp){freezeClientSnap(sp);stxt=clientText(sp)}
       else if(sk==='cmode'&&CMODEL)stxt=clientTextModel(CMODEL);
     }
     speakReport(sk,stxt);return;
@@ -3760,6 +3849,37 @@ document.addEventListener('click',function(e){
   if(act==='copy-prices'){copyPricesSheet(id||r.id);return}
   if(act==='copy-prices-from'){copyPricesDo(r.id,id);return}
   if(act==='pick-item'){addItemLine(t.getAttribute('data-grp')||'mat',t.getAttribute('data-id')||'');return}
+  if(act==='log-open'){
+    var ldate=t.getAttribute('data-id'),lpid=t.getAttribute('data-pid');
+    if(lpid)DR.pid=lpid;
+    DR.date=ldate;DPDF.state=null;go('#/p/'+lpid+'/daily');return;
+  }
+  if(act==='log-toggle-empty'){LOGC.showEmpty=!LOGC.showEmpty;render(false);return}
+  if(act==='log-client'){
+    var cdate=t.getAttribute('data-id'),cpid=t.getAttribute('data-pid');
+    var crecs=dailyAll().filter(function(x){return x&&x.projectId===cpid&&x.date===cdate});
+    var cr=crecs[0];
+    if(!cr||!cr.clientSnap||!cr.clientSnap.model){toast('مفيش تقرير عميل محفوظ لليوم ده');return}
+    var ctxt=clientTextModel(cr.clientSnap.model);
+    openSheet('تقرير العميل — '+fmtDateFull(cdate),
+      '<div class="tiny muted" style="margin-bottom:8px">دي نسخة محفوظة وقت الإرسال، مش بتتغير لو المشروع اتغير بعده.</div>'+
+      '<button class="btn ghost" data-act="speak" data-key="snap" data-read="#snap-txt">🔊 اسمع التقرير</button>'+
+      '<div style="height:8px"></div>'+
+      '<div class="card"><div class="dprev" id="snap-txt">'+esc(ctxt)+'</div></div>',
+      function(){return true},'تمام');
+    return;
+  }
+  if(act==='log-del'){
+    var rdate=t.getAttribute('data-id'),rpid=t.getAttribute('data-pid');
+    openSheet('تمسح تقرير يوم '+fmtDateFull(rdate)+'؟',
+      '<div class="tiny muted" style="line-height:1.9">ده يمسح شغل اليوم ده كله: العمال والمؤن والتشوين والأعمال والملاحظات. الصور نفسها بتفضل في المشروع. مفيش رجوع بعد المسح.</div>',
+      function(){
+        var a=dailyAll();
+        for(var i=0;i<a.length;i++){if(a[i]&&a[i].projectId===rpid&&a[i].date===rdate){a.splice(i,1);break}}
+        save();toast('اتمسح');render(false);return true;
+      },'نعم، امسح','لا');
+    return;
+  }
   if(act==='daily-del'){
     var dkind=t.getAttribute('data-dk'),ddid=t.getAttribute('data-id');
     openSheet('تمسح بند '+delLineName(dkind,ddid)+'؟',
@@ -3822,10 +3942,10 @@ document.addEventListener('click',function(e){
   if(act==='daily-photo-save'){dailyPhotosDownload();return}
   if(act==='daily-photo-share'){dailyPhotosShare();return}
   if(act==='send-wa'){sendWhatsApp(byId(S.projects,reportPid));return}
-  if(act==='client-link'){var _p=projById(id||reportPid);if(!_p){toast('اختار مشروع الأول');return}toast('بنجهّز اللينك…');clientLink(_p).then(function(u){openLinkSheet(u,_p)}).catch(function(){toast('مش قادر أجهّز اللينك')});return}
+  if(act==='client-link'){var _p=projById(id||reportPid);if(!_p){toast('اختار مشروع الأول');return}freezeClientSnap(_p);toast('بنجهّز اللينك…');clientLink(_p).then(function(u){openLinkSheet(u,_p)}).catch(function(){toast('مش قادر أجهّز اللينك')});return}
   if(act==='load-demo'){loadDemo();return}
-  if(act==='client-mode'){closeSheet();go('#/client/'+(id||reportPid));return}
-  if(act==='client-pdf'){printClientPDF(byId(S.projects,id||reportPid));return}
+  if(act==='client-mode'){freezeClientSnap(byId(S.projects,id||reportPid));closeSheet();go('#/client/'+(id||reportPid));return}
+  if(act==='client-pdf'){var _pc=byId(S.projects,id||reportPid);freezeClientSnap(_pc);printClientPDF(_pc);return}
   if(act==='download-app'){downloadApp();return}
   if(act==='share-app'){shareApp();return}
   if(act==='plan-file-pick'){planPickFile();return}
@@ -3878,6 +3998,7 @@ document.addEventListener('click',function(e){
   if(act==='edit-point'){pointForm(r.id,byId(S.points,id));return}
   if(act==='copy-report'){
     var p=byId(S.projects,reportPid);
+    freezeClientSnap(p);
     copyText(reportText(p),'تم نسخ التقرير — الصقه في واتساب');
     return;
   }
