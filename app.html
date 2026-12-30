@@ -1526,7 +1526,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣٠/١٢ — ١١:٣٠ م';
+var BUILD_STAMP='٣٠/١٢ — ١١:٤٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -2126,6 +2126,7 @@ function clientHTML(d0){
          '</div>';
     });
   }
+  h+='<div style="margin-top:12px"><button class="btn ghost" data-act="speak" data-key="cmode">🔊 اسمع التقرير</button></div>';
   h+='<div class="tiny muted center" style="margin:14px 0 4px">تقرير من تطبيق تشطيباتي — بيتحدّث لما المقاول يبعتلك لينك جديد</div>';
   h+='</main>';
   return h;
@@ -2138,6 +2139,7 @@ function clientBoot(){
     if(!d)throw new Error('bad');
     var m=clientModel(d);
     if(!m||!m.name)throw new Error('bad');
+    CMODEL=m;
     root.innerHTML=clientHTML(m);
     try{document.title=m.name+' — تقرير مشروع | تشطيباتي'}catch(e){}
   }).catch(function(){
@@ -2407,6 +2409,8 @@ function viewReport(){
   h+='<button class="btn soft" data-act="download-client" data-id="'+p.id+'">'+IC.dl+' نسخة العميل (HTML) — لو الطباعة مامفتحتش</button>';
   h+='<div style="height:8px"></div>';
   h+='<button class="btn soft" data-act="copy-report">'+IC.copy+' انسخ التقرير الكامل (نص)</button>';
+  h+='<div style="height:8px"></div>';
+  h+='<button class="btn ghost" data-act="speak" data-key="client" data-id="'+p.id+'">🔊 اسمع التقرير</button>';
   h+='<div class="tiny muted center" style="margin-top:10px">كل اللي فوق بيتكتب من بيانات مسموحة للعميل بس: كميات، مراحل، مواعيد، دفعات، صور. مفيش تكاليف ولا أرباح ولا أسماء صنايعية ولا مشاريع تانية.</div>';
   h+='</main>'+nav('report');
   return h;
@@ -2652,6 +2656,78 @@ function dailyLines(rec){
     thaw:(rec.thaw||[]).filter(function(x){return String(x.name||'').trim()||num(x.amount)>0}),
     groups:dailyGroups(rec)
   };
+}
+var SPK={key:''};
+var CMODEL=null;
+function speechOK(){return !!(window.speechSynthesis&&window.SpeechSynthesisUtterance)}
+function speechVoice(lang){
+  try{
+    var vs=window.speechSynthesis.getVoices()||[],l=String(lang||'ar').slice(0,2).toLowerCase(),any=null;
+    for(var i=0;i<vs.length;i++){
+      var vl=String(vs[i].lang||'').toLowerCase();
+      if(!any)any=vs[i];
+      if(vl.indexOf(l)===0)return vs[i];
+    }
+    return {__fallback:any};
+  }catch(e){return {__fallback:null}}
+}
+function speechPaint(){
+  var bs=document.querySelectorAll('[data-act="speak"]');
+  for(var i=0;i<bs.length;i++){
+    var on=(SPK.key&&bs[i].getAttribute('data-key')===SPK.key);
+    bs[i].innerHTML=on?'⏹ وقّف القراءة':'🔊 اسمع التقرير';
+  }
+}
+function speechStop(){
+  try{window.speechSynthesis.cancel()}catch(e){}
+  SPK.key='';speechPaint();
+}
+function speakReport(key,text){
+  if(!speechOK()){toast('المتصفح ده مش بيدعم القراءة الصوتية');return}
+  if(SPK.key===key){speechStop();return}
+  speechStop();
+  var txt=String(text||'').trim();
+  if(!txt){toast('مفيش نص يتقري');return}
+  var lang=(window.LANG==='en')?'en':'ar';
+  var v=speechVoice(lang);
+  var u=new SpeechSynthesisUtterance(txt);
+  if(v&&!v.__fallback){u.voice=v;u.lang=v.lang||lang}
+  else{
+    if(v&&v.__fallback){u.voice=v.__fallback;u.lang=v.__fallback.lang||lang}
+    toast(lang==='ar'?'مفيش صوت عربي على الجهاز — بنقري بصوت تاني':'No '+lang+' voice on this device');
+  }
+  u.rate=0.95;
+  u.onend=function(){SPK.key='';speechPaint()};
+  u.onerror=function(){SPK.key='';speechPaint()};
+  SPK.key=key;
+  try{window.speechSynthesis.speak(u)}catch(e){toast('مش قادر أشغل الصوت');SPK.key=''}
+  setTimeout(speechPaint,60);
+}
+function clientTextModel(m){
+  var L=[];
+  L.push('تقرير مشروع: '+String(m.name||''));
+  if(m.client)L.push('العميل: '+m.client);
+  L.push('التاريخ: '+fmtDateFull(m.date));
+  L.push('');
+  L.push('نسبة الإنجاز: '+Math.max(0,Math.min(100,Math.round(num(m.pct))))+'%');
+  L.push('قيمة المشروع: '+fmt(m.contract)+' ج.م');
+  L.push('المدفوع: '+fmt(m.paid)+' ج.م');
+  L.push('الباقي: '+fmt(Math.max(0,num(m.contract)-num(m.paid)))+' ج.م');
+  if(m.nextDue)L.push('الدفعة الجاية: '+fmt(m.nextDue.amount)+' ج.م'+(m.nextDue.date?' — مستحقة '+fmtDateFull(m.nextDue.date):''));
+  L.push('');
+  if(m.items&&m.items.length){
+    L.push('البنود:');
+    m.items.forEach(function(it){L.push('• '+it.name+' — '+(it.flat?'مقطوعية':it.qty+' '+it.unit))});
+    L.push('');
+  }
+  if(m.phases&&m.phases.length){
+    L.push('المراحل:');
+    m.phases.forEach(function(ph,i){
+      var dd=(ph.from||ph.to)?' (من '+fmtDate(ph.from||ph.to)+' إلى '+fmtDate(ph.to||ph.from)+')':'';
+      L.push((i+1)+'. '+ph.name+' — '+ph.status+dd);
+    });
+  }
+  return L.join('\n');
 }
 function dailyText(p,rec){
   var L=[],d=dailyLines(rec);
@@ -3039,6 +3115,8 @@ function tabDaily(p){
   h+='<button class="btn ghost" data-act="daily-wa" data-id="'+p.id+'">'+IC.phone+' ابعته على واتساب (نص)</button>';
   h+='<div style="height:8px"></div>';
   h+='<button class="btn soft" data-act="daily-copy" data-id="'+p.id+'">'+IC.copy+' انسخ النص</button>';
+  h+='<div style="height:8px"></div>';
+  h+='<button class="btn ghost" data-act="speak" data-key="daily" data-id="'+p.id+'">🔊 اسمع التقرير</button>';
   h+='<div class="sec-head"><h2>النص اللي هيتبعت</h2><span class="sh-sub">ده اللي المكتب هيقراه</span></div>';
   h+='<div class="card"><div class="dprev" id="dy-prev">'+esc(dailyText(p,rec))+'</div></div>';
   return h;
@@ -3590,6 +3668,13 @@ document.addEventListener('click',function(e){
   if(act==='dd-toggle'){var dg=t.getAttribute('data-grp')||'mat',did2=t.getAttribute('data-id')||'';DR.dd=(DR.dd&&DR.dd.id===did2&&DR.dd.grp===dg)?null:{grp:dg,id:did2};render(false);return}
   if(act==='dd-pick'){ddPick(t.getAttribute('data-grp')||'mat',t.getAttribute('data-id')||'',t.getAttribute('data-name')||'');return}
   if(act==='daily-add'){dailyAdd(t.getAttribute('data-kind')||'mats');return}
+  if(act==='speak'){
+    var sk=t.getAttribute('data-key')||'daily',sp=byId(S.projects,t.getAttribute('data-id')||DR.pid),stxt='';
+    if(sk==='daily'&&sp)stxt=dailyText(sp,dailyGet(sp.id,DR.date));
+    else if(sk==='client'&&sp)stxt=clientText(sp);
+    else if(sk==='cmode'&&CMODEL)stxt=clientTextModel(CMODEL);
+    speakReport(sk,stxt);return;
+  }
   var r=parseHash();
   if(act==='open-link')return;
   if(act==='pin'){pinDigit(t.getAttribute('data-d'));return}
