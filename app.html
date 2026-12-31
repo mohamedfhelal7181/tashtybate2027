@@ -1977,7 +1977,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٩:٠٥ م';
+var BUILD_STAMP='٣١/١٢ — ٩:١٥ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4050,9 +4050,7 @@ function tplSubSheet(si,mi,xi){
 var PK={k:'villa',sel:{},P:null,pid:null,open:{}};
 function pickOpen(k,P,pid){
   PK.k=k;PK.P=P||null;PK.pid=pid||null;PK.sel={};PK.open={};PK.mopen={};
-  /* الأقسام المقترحة بتبدأ محددة */
-  if(pid){tplOf(k).forEach(function(sc,si){if(!sc.b)return;sc.mains.forEach(function(m,mi){m.subs.forEach(function(x,xi){PK.sel[si+':'+mi+':'+xi]=1})})})}
-  if(!pid)tplOf(k).forEach(function(sec,si){sec.mains.forEach(function(m,mi){m.subs.forEach(function(x,xi){PK.sel[si+':'+mi+':'+xi]=1})})});
+  /* كل حاجة بتبدأ غير مختارة — هو اللي يعلّم اللي عايزه */
   go('#/pick/'+k+(pid?'/'+pid:''));
 }
 function pickCount(){
