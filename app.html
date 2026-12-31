@@ -2171,7 +2171,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١/١ — ٥:٠٠ ص';
+var BUILD_STAMP='١/١ — ٥:١٥ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4673,13 +4673,10 @@ function itemForm(pid,it){
       fld('الكمية المنفذة','<input id="f-done" type="text" inputmode="decimal" value="'+(isNew?'0':itemCum(pid,it.id))+'">','بتتجمع لوحدها من «المنفذ النهاردة» في التقرير اليومي — وتقدر تكتبها بإيدك هنا لو عايز')+
     '</div>'+
     '<div class="grid2">'+
-      fld('سعر الوحدة — سعر الشركة (ج.م) اختياري','<input id="f-price" type="text" inputmode="decimal" value="'+(num(it.price)||'')+'" placeholder="0.00 ج.م">','ده اللي بتتحاسب بيه العميل — للوحدة الواحدة')+
-      fld('نوع البند','<select id="f-kind">'+opts(['مصنعية + خامة','مصنعية','خامة'],it.kind||'مصنعية + خامة')+'</select>','الهالك بيتحسب على أي بند فيه خامة')+
+      fld('سعر الوحدة — سعر الشركة ج.م (اختياري)','<input id="f-price" type="text" inputmode="decimal" value="'+(num(it.price)||'')+'" placeholder="0.00 ج.م">','ده اللي بتتحاسب بيه العميل — للوحدة الواحدة')+
+      fld('المصنعية — سعر الصنايعي ج.م (اختياري)','<input id="f-wprice" type="text" inputmode="decimal" value="'+(num(it.wprice)||'')+'" placeholder="0.00 ج.م">','إجمالي للبند كله — بيتضاف على إجمالي البند')+
     '</div>'+
-    '<div class="grid2">'+
-      fld('المصنعية — سعر الصنايعي (ج.م) اختياري','<input id="f-wprice" type="text" inputmode="decimal" value="'+(num(it.wprice)||'')+'" placeholder="0.00 ج.م">','إجمالي للبند كله — بيتضاف على إجمالي البند')+
-      '<div></div>'+
-    '</div>'+
+
     switchRow('f-wlump','المصنعية إجمالي للبند كله','مش لكل وحدة — مثال: ٣ حطات × ٥٠ + مصنعية ٣٠٠ = ٤٥٠',it.wLump!==false)+
     switchRow('f-dayson','إيجار بالأيام (حطة × يوم)','بيتحسب: عدد الحطات × عدد الأيام × سعر الحطة في اليوم',!!it.daysOn)+
     '<div id="f-days-wrap" style="display:'+(it.daysOn?'block':'none')+'">'+
@@ -4695,7 +4692,7 @@ function itemForm(pid,it){
     var qty=unit==='مقطوعية'?1:num(val('f-qty'));
     var price=num(val('f-price'));
     var note='';
-    var rec={name:name,unit:unit,note:(it.note||''),qty:qty,price:price,wprice:num(val('f-wprice')),wLump:chk('f-wlump'),kind:val('f-kind')||'مصنعية + خامة',showClient:chk('f-show'),daysOn:chk('f-dayson')};
+    var rec={name:name,unit:unit,note:(it.note||''),qty:qty,price:price,wprice:num(val('f-wprice')),wLump:chk('f-wlump'),kind:(it.kind||'مصنعية + خامة'),showClient:chk('f-show'),daysOn:chk('f-dayson')};
     if(rec.daysOn){
       var dv=num(val('f-days')),auto=(isNew?0:daysAuto(pid,it.id));
       if(dv!==auto)rec.daysOverride=dv;
@@ -4736,7 +4733,8 @@ function updItemTotal(){
   var daysOn=chk('f-dayson'),days=daysOn?num(val('f-days')):1;
   var p=num(val('f-price'));
   var w=num(val('f-wprice'));
-  var kind=val('f-kind');
+  var kind='مصنعية + خامة';
+  try{var rt=parseHash();if(rt&&rt.id){} }catch(e){}
   var proj=null;
   var r=parseHash();
   if(r.id)proj=byId(S.projects,r.id);
