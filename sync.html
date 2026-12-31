@@ -402,12 +402,13 @@ body.cmode{padding-bottom:10px}
   function mockApi(method,path,body){
     return new Promise(function(res){
       setTimeout(function(){
+        var k='mockdoc:'+path.split('?')[0];
         if(method==='GET'){
-          var raw=mockDoc();
+          var raw=localStorage.getItem(k)||'';
           if(!raw)return res({__notfound:true});
           return res({fields:{json:{stringValue:raw}}});
         }
-        if(method==='PATCH'){localStorage.setItem('mockcloud',body.fields.json.stringValue);return res({ok:true})}
+        if(method==='PATCH'){localStorage.setItem(k,body.fields.json.stringValue);return res({ok:true})}
         if(path.indexOf('publog')===0){
           if(method==='POST'){
             var L=[];try{L=JSON.parse(localStorage.getItem('mocklog')||'[]')}catch(e){}
@@ -5338,6 +5339,60 @@ if('serviceWorker' in navigator){
     if(!String(v).trim()){return}
     pushEntry('note',{note:v}).then(function(){el('site-note').value='';msg('site-msg','التقرير اتحفظ ✓')}).catch(function(){msg('site-msg','مش قادر يحفظ — جرّب تاني')});
   }
+  /* ===== إعداد الـ PINين من ناحية المالك ===== */
+  function curPid(){
+    var m=(location.hash||'').match(/^#\/p\/([^\/]+)/);
+    return m?m[1]:'';
+  }
+  function ensurePinBtn(){
+    if(SITE.mode)return;
+    var b=document.getElementById('pin-setup');
+    if(!b){
+      b=document.createElement('button');
+      b.id='pin-setup';b.className='pin-fab';b.textContent='🔑 PIN الموقع';
+      b.onclick=openPinSheet;
+      document.body.appendChild(b);
+    }
+    b.style.display=curPid()?'block':'none';
+  }
+  setInterval(ensurePinBtn,1200);
+  function openPinSheet(){
+    var pid=curPid();
+    if(!pid)return;
+    var host=document.getElementById('pin-sheet');
+    if(!host){host=document.createElement('div');host.id='pin-sheet';document.body.appendChild(host)}
+    host.innerHTML='<div class="pin-bg"></div><div class="pin-panel"><div class="pin-ttl">PIN المشرف والمهندس</div>'+
+      '<div class="pin-note">PIN الموقع بيدخل منه المشرف/المهندس: بيشوف البنود والكميات والتقرير اليومي، ومش بيشوف أي فلوس.</div>'+
+      '<div class="pin-lbl">PIN الموقع (للمشرف/المهندس)</div><input id="pin-site" class="cloud-in" type="tel" inputmode="numeric" placeholder="مثال: 482913">'+
+      '<div class="pin-lbl">PIN الأونر (كل حاجة — سيبها فاضية لو مش عايزها)</div><input id="pin-owner" class="cloud-in" type="tel" inputmode="numeric" placeholder="اختياري">'+
+      '<div id="pin-msg" class="cloud-msg"></div>'+
+      '<button id="pin-save" class="cloud-btn">حفظ الـ PIN</button>'+
+      '<button id="pin-close" class="cloud-link">إلغاء</button></div>';
+    document.getElementById('pin-close').onclick=function(){host.innerHTML=''};
+    document.getElementById('pin-save').onclick=savePins;
+  }
+  function savePins(){
+    var pid=curPid();
+    var sp=(document.getElementById('pin-site').value||'').trim();
+    var op=(document.getElementById('pin-owner').value||'').trim();
+    var m=document.getElementById('pin-msg');
+    if(sp.length<6){m.textContent='PIN الموقع ٦ أرقام على الأقل';return}
+    m.textContent='بيحفظ…';
+    var ver=Date.now();
+    Promise.all([CLOUD.sha(sp),op?CLOUD.sha(op):Promise.resolve('')]).then(function(hs){
+      var siteHash=hs[0],ownerHash=hs[1];
+      var secret={ownerHash:ownerHash,siteHash:siteHash,version:ver};
+      return CLOUD.api('PATCH','pinsecrets/'+pid+'?updateMask.fieldPaths=json',{fields:{json:{stringValue:JSON.stringify(secret)}}})
+        .then(function(){return CLOUD.api('PATCH','pinhits/'+siteHash+'?updateMask.fieldPaths=json',{fields:{json:{stringValue:JSON.stringify({pid:pid,role:'site',version:ver})}}})})
+        .then(function(){if(!ownerHash)return;return CLOUD.api('PATCH','pinhits/'+ownerHash+'?updateMask.fieldPaths=json',{fields:{json:{stringValue:JSON.stringify({pid:pid,role:'owner',version:ver})}}})})
+        .then(function(){
+          m.textContent='اتحفظ ✓ — ادي PIN الموقع للمشرف';
+          setTimeout(function(){var h=document.getElementById('pin-sheet');if(h)h.innerHTML=''},1400);
+        });
+    }).catch(function(e){
+      m.textContent=(e&&e.status===403)?'محتاج تنشر قواعد الحماية الأول':'مش قادر يحفظ — جرّب تاني';
+    });
+  }
   window.SITE.render=renderSite;
 })();
 </script>
@@ -5353,6 +5408,12 @@ if('serviceWorker' in navigator){
 .site-nm{font-weight:700;font-size:13.5px}
 .site-q{font-size:11.5px;color:#8a9a96;margin:2px 0 5px}
 .site-in{width:100%;padding:9px 10px;border:1.5px solid #d7e0dd;border-radius:10px;font-size:14px}
+.pin-fab{position:fixed;right:12px;bottom:80px;z-index:9100;background:#0b6b5f;color:#fff;border:0;border-radius:20px;padding:9px 13px;font-size:12.5px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.pin-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9200}
+.pin-panel{position:fixed;left:0;right:0;bottom:0;z-index:9300;background:#fff;border-radius:18px 18px 0 0;padding:16px 16px 22px;max-width:520px;margin:0 auto}
+.pin-ttl{font-weight:900;font-size:16px;margin-bottom:6px;color:#0b6b5f}
+.pin-note{font-size:12px;color:#6b7c78;line-height:1.9;margin-bottom:10px}
+.pin-lbl{font-size:12.5px;font-weight:700;color:#4a5b57;margin:8px 0 4px}
 .site-ta{width:100%;min-height:80px;padding:10px;border:1.5px solid #d7e0dd;border-radius:10px;font-size:14px;margin-bottom:8px;font-family:inherit}
 </style>
 </body>
