@@ -566,6 +566,36 @@ body.cmode{padding-bottom:10px}
     }).catch(function(){});
   }
   CLOUD.api=api;CLOUD.MOCK=MOCK;CLOUD.pill=pill;
+  CLOUD.pullNow=function(){
+    if(!CLOUD.active||!CLOUD.uid||CLOUD.busy)return Promise.resolve();
+    return api('GET','vaults/'+CLOUD.uid).then(function(doc){
+      var raw=doc&&doc.fields&&doc.fields.json?doc.fields.json.stringValue:'';
+      if(!raw)return;
+      var data={};try{data=JSON.parse(raw)}catch(e){return}
+      if(!data.cols)return;
+      var st=CLOUD.cbState;if(!st)return;
+      var changed=false;
+      COLS.forEach(function(c){
+        var loc={},rem={},out=[];
+        (st[c]||[]).forEach(function(r){loc[r.id]=r});
+        (data.cols[c]||[]).forEach(function(r){rem[r.id]=r});
+        var ids={};Object.keys(loc).forEach(function(k){ids[k]=1});Object.keys(rem).forEach(function(k){ids[k]=1});
+        Object.keys(ids).forEach(function(id){
+          var l=loc[id],r=rem[id];
+          var pick=l&&r?((num(r._t)>num(l._t))?r:l):(l||r);
+          if(!pick)return;
+          var dl=num((data.dels||{})[id]||0);
+          if(dl>num(pick._t||0)){changed=true;return}
+          out.push(pick);
+          if(r&&(!l||num(r._t)>num(l._t)))changed=true;
+        });
+        if(out.length!==(st[c]||[]).length)changed=true;
+        st[c]=out;
+      });
+      if(changed&&window.__render){window.__render(true);pill('متزامن ✓','ok')}
+    }).catch(function(){});
+  };
+  setInterval(function(){CLOUD.pullNow&&CLOUD.pullNow()},4000);
   CLOUD.sha=function(str){
     var b=new TextEncoder().encode(str);
     return crypto.subtle.digest('SHA-256',b).then(function(d){
