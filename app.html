@@ -42,6 +42,9 @@ button,input,select,textarea{font-family:inherit}
   background:rgba(255,255,255,.17);color:#fff;display:grid;place-items:center;cursor:pointer;
 }
 .icon-btn:active{background:rgba(255,255,255,.3)}
+/* القلم جوه الكروت البيضاء كان أبيض على أبيض — بقى واضح */
+.row-end .icon-btn,.card .icon-btn{background:#eef4f2;color:#0b6b5f;border:1px solid #dbe7e4}
+.row-end .icon-btn:active,.card .icon-btn:active{background:#dbe8e4}
 .icon-btn svg{width:21px;height:21px}
 /* ---------- layout ---------- */
 .main{padding:13px 13px 104px;max-width:620px;margin:0 auto}
@@ -1610,7 +1613,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٢:٠٠ م';
+var BUILD_STAMP='٣١/١٢ — ٤:٢٥ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
