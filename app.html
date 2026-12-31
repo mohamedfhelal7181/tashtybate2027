@@ -2162,7 +2162,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١/١ — ٤:٣٠ ص';
+var BUILD_STAMP='١/١ — ٤:٤٥ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3905,6 +3905,7 @@ function tabDaily(p){
         '<div class="row-sub tiny">المنفذ '+cum+' من المطلوب '+num(it.qty)+' '+esc(it.unit||'')+(pctI!==null?' · '+Math.round(pctI)+'%':'')+(over?' · <b style="color:#c0392b">زاد عن المطلوب</b>':'')+'</div></div>'+
         '<div class="dsub" style="margin-top:6px">'+
           '<input class="dqty" data-dk="itemdone" data-did="'+esc(it.id)+'" type="text" inputmode="decimal" value="'+today+'" placeholder="المنفذ النهاردة">'+
+          '<span class="tiny" style="font-weight:800;color:#17695e;min-width:56px;text-align:center">'+esc(it.unit||'وحدة')+'</span>'+
         '</div></div>';
     }).join('')+'</div>';
   }
