@@ -2154,7 +2154,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١/١ — ٣:٢٥ ص';
+var BUILD_STAMP='١/١ — ٣:٤٥ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3843,9 +3843,13 @@ function tabDaily(p){
   var phIds=dayPhotoIds(p,rec);
   /* ٤ب) الكميات المنفذة النهاردة */
   var itsQ=itemsOf(p.id).filter(function(x){return num(x.qty)>0});
+  if(!itsQ.length){
+    h+='<div class="sec-head"><h2>٤ب. الكميات المنفذة النهاردة</h2><button class="btn sm" data-act="daily-lib-add">+ بند من المكتبة</button></div>';
+    h+='<div class="card">'+emptyBox('مفيش بنود','اختار البنود من المكتبة، واكتب المنفذ النهاردة بس')+'</div>';
+  }
   if(itsQ.length){
     var pctNow=pctInfo(p.id);
-    h+='<div class="sec-head"><h2>٤ب. الكميات المنفذة النهاردة</h2><span class="sh-sub">النسبة '+pctNow.pct+'%</span></div>';
+    h+='<div class="sec-head"><h2>٤ب. الكميات المنفذة النهاردة</h2><button class="btn sm" data-act="daily-lib-add">+ بند من المكتبة</button></div>';
     if(pctNow.over>0)h+='<div class="callout">فيه '+pctNow.over+' بند المنفذ فيه أكتر من الكمية الكلية — راجع الأرقام، غالباً فيه غلطة في الكتابة.</div>';
     h+='<div class="card tight">'+itsQ.map(function(it){
       var cum=itemCum(p.id,it.id);
@@ -4322,7 +4326,8 @@ function pickDone(){
     if(!n){toast('البنود دي موجودة في المشروع بالفعل ('+dups+' بند)');return}
     logAdd('إضافة بنود من المكتبة',(n+' بند')+(dups?(' — و'+dups+' كان موجود'):''),'',ep.name||'');
     save();PK.pid=null;
-    go('#/p/'+ep.id+'/items');
+    if(DR.fromDaily){DR.fromDaily=0;go('#/p/'+ep.id+'/daily')}
+    else go('#/p/'+ep.id+'/items');
     toast(dups?('اتضاف '+n+' بند — و'+dups+' كانوا موجودين بالفعل'):('اتضافت '+n+' بند للمشروع'));
     return;
   }
@@ -5477,6 +5482,13 @@ document.addEventListener('click',function(e){
     tm.subs.forEach(function(x,xi){if(!PK.sel[ms+':'+mm+':'+xi])al=false});
     tm.subs.forEach(function(x,xi){PK.sel[ms+':'+mm+':'+xi]=al?0:1});
     render(false);return;
+  }
+  if(act==='daily-lib-add'){
+    var dp=byId(S.projects,r.id);
+    if(!dp)return;
+    DR.fromDaily=1;
+    pickOpen(dp.tplKey||tplTypeOf(dp.type),null,dp.id);
+    return;
   }
   if(act==='pick-editlib'){
     PK.fromPick=true;TPLV.k=PK.k;TPLV.open={};
