@@ -366,32 +366,48 @@ body.cmode{padding-bottom:10px}
 <meta name="apple-mobile-web-app-title" content="تشطيباتي">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-/* ===== مزامنة سحابية (نسخة تجريبية) ===== */
+/* ===== مزامنة سحابية (نسخة تجريبية) — بدون أي مكتبات خارجية ===== */
 (function(){
-  var CFG={apiKey:"AIzaSyDltQd96T5inSGoHwrE7HxcQcJM7c_qLQQ",
-    authDomain:"tashtebaty-6b91e.firebaseapp.com",
-    projectId:"tashtebaty-6b91e",
-    storageBucket:"tashtebaty-6b91e.appspot.com"};
+  var PROJ='tashtebaty-6b91e',KEY='AIzaSyDltQd96T5inSGoHwrE7HxcQcJM7c_qLQQ';
+  var BASE='https://firestore.googleapis.com/v1/projects/'+PROJ+'/databases/(default)/documents/';
+  var AUTH='https://identitytoolkit.googleapis.com/v1/accounts:';
+  var TOKEN='tashyibat2.cloud.v1';
   var COLS=['projects','items','tasks','plans','points','daily','payments','expenses','dues'];
-  var CLOUD={active:false,signed:false,uid:'',db:null,auth:null,stamp:{},dels:{},timer:null,state:null,applying:false,ready:false};
+  var CLOUD={active:false,uid:'',email:'',tok:null,stamp:{},dels:{},timer:null,state:null,applying:false,ready:false,busy:false,lastPush:0};
   window.CLOUD=CLOUD;
-  function nowMs(){return Date.now()}
-  function setStatus(t,cls){
-    var b=document.getElementById('cloud-pill');if(!b)return;
-    b.textContent=t;b.className='cloud-pill '+(cls||'');
-  }
+  function num(x){var n=parseFloat(x);return isFinite(n)?n:0}
   function strip(rec){var o={},k;for(k in rec){if(k==='_t')continue;if(!Object.prototype.hasOwnProperty.call(rec,k))continue;o[k]=rec[k]}return o}
-  function init(){
-    firebase.initializeApp(CFG);
-    CLOUD.auth=firebase.auth();
-    CLOUD.db=firebase.firestore();
-    try{CLOUD.db.enablePersistence({synchronizeTabs:true}).catch(function(){})}catch(e){}
-    CLOUD.db.collection('vaults').doc('ping').get().catch(function(){});
+  function pill(t,c){var b=document.getElementById('cloud-pill');if(!b)return;b.textContent=t;b.className='cloud-pill '+(c||'')}
+  function saveTok(){try{localStorage.setItem(TOKEN,JSON.stringify(CLOUD.tok))}catch(e){}}
+  function loadTok(){try{var r=localStorage.getItem(TOKEN);return r?JSON.parse(r):null}catch(e){return null}}
+  function clearTok(){try{localStorage.removeItem(TOKEN)}catch(e){}}
+  function post(url,body){
+    return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+      .then(function(r){return r.json().then(function(j){if(!r.ok)throw {status:r.status,body:j};return j})});
   }
+  function refresh(){
+    if(!CLOUD.tok||!CLOUD.tok.refreshToken)return Promise.reject({status:401});
+    return fetch('https://securetoken.googleapis.com/v1/token?key='+KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(CLOUD.tok.refreshToken)})
+      .then(function(r){return r.json().then(function(j){if(!r.ok)throw{status:r.status,body:j};
+        CLOUD.tok.idToken=j.id_token;CLOUD.tok.refreshToken=j.refresh_token;CLOUD.tok.exp=Date.now()+ (num(j.expires_in)||3600)*1000 - 60000;
+        CLOUD.uid=j.user_id;saveTok();return CLOUD.tok})});
+  }
+  function ensure(){
+    if(CLOUD.tok&&CLOUD.tok.exp&&CLOUD.tok.exp>Date.now())return Promise.resolve(CLOUD.tok);
+    return refresh();
+  }
+  function api(method,path,body){
+    return ensure().then(function(tk){
+      var opt={method:method,headers:{'Authorization':'Bearer '+tk.idToken}};
+      if(body){opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(body)}
+      return fetch(BASE+path,opt).then(function(r){
+        if(r.status===401)return refresh().then(function(){return api(method,path,body)});
+        return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw {status:r.status,body:j};return j});
+      });
+    });
+  }
+  /* ---------- شاشة الدخول ---------- */
   function loginUI(msg){
     var host=document.getElementById('cloud-auth');
     if(!host){host=document.createElement('div');host.id='cloud-auth';document.body.appendChild(host)}
@@ -404,116 +420,107 @@ body.cmode{padding-bottom:10px}
       '<div id="ca-msg" class="cloud-msg">'+(msg||'')+'</div>'+
       '<button id="ca-go" class="cloud-btn">دخول</button>'+
       '<button id="ca-new" class="cloud-link">أول مرة؟ اعمل حساب جديد</button>'+
-      '<div class="cloud-note">الحساب ده لمحمد بس. المشرف والمهندس هيدخلوا بـ PIN الموقع (المرحلة الجاية).</div>'+
+      '<div class="cloud-note">الحساب ده لمحمد. المشرف والمهندس هيدخلوا بـ PIN الموقع في المرحلة الجاية.</div>'+
       '</div>';
     document.getElementById('ca-go').onclick=function(){doAuth(false)};
     document.getElementById('ca-new').onclick=function(){doAuth(true)};
-    function doAuth(isNew){
-      var em=document.getElementById('ca-email').value.trim();
-      var pw=document.getElementById('ca-pass').value;
-      var m=document.getElementById('ca-msg');
-      if(!em||!pw){m.textContent='اكتب الإيميل والباسورد';return}
-      m.textContent='لحظة…';
-      var p=isNew?CLOUD.auth.createUserWithEmailAndPassword(em,pw):CLOUD.auth.signInWithEmailAndPassword(em,pw);
-      p.catch(function(e){
-        var c=(e&&e.code)||'';
-        if(c.indexOf('wrong-password')>=0||c.indexOf('invalid-credential')>=0)m.textContent='الباسورد غلط';
-        else if(c.indexOf('user-not-found')>=0)m.textContent='مفيش حساب بالإيميل ده — اضغط «اعمل حساب جديد»';
-        else if(c.indexOf('email-already-in-use')>=0)m.textContent='الإيميل ده ليه حساب بالفعل — سجّل دخول';
-        else if(c.indexOf('weak-password')>=0)m.textContent='الباسورد لازم ٦ حروف على الأقل';
-        else if(c.indexOf('invalid-email')>=0)m.textContent='الإيميل مش مظبوط';
-        else if(c.indexOf('network')>=0)m.textContent='النت واقف — جرّب تاني';
-        else m.textContent='حصلت مشكلة: '+(e&&e.message?e.message:c);
-      });
-    }
   }
-  function hideLogin(){var h=document.getElementById('cloud-auth');if(h)h.style.display='none'}
-  function start(cb){
-    init();
+  function doAuth(isNew){
+    var em=document.getElementById('ca-email').value.trim();
+    var pw=document.getElementById('ca-pass').value;
+    var m=document.getElementById('ca-msg');
+    if(!em||!pw){m.textContent='اكتب الإيميل والباسورد';return}
+    m.textContent='لحظة…';
+    post(AUTH+(isNew?'signUp':'signInWithPassword')+'?key='+KEY,{email:em,password:pw,returnSecureToken:true})
+      .then(function(j){
+        CLOUD.tok={idToken:j.idToken,refreshToken:j.refreshToken,uid:j.localId,email:j.email,exp:Date.now()+(num(j.expiresIn)||3600)*1000-60000};
+        CLOUD.uid=j.localId;CLOUD.email=j.email;saveTok();
+        var h=document.getElementById('cloud-auth');if(h)h.style.display='none';
+        attach();
+      })
+      .catch(function(e){
+        var msg=(e&&e.body&&e.body.error&&e.body.error.message)||'';
+        if(msg.indexOf('EMAIL_NOT_FOUND')>=0)m.textContent='مفيش حساب بالإيميل ده — اضغط «اعمل حساب جديد»';
+        else if(msg.indexOf('INVALID_PASSWORD')>=0||msg.indexOf('INVALID_LOGIN_CREDENTIALS')>=0)m.textContent='الباسورد غلط';
+        else if(msg.indexOf('EMAIL_EXISTS')>=0)m.textContent='الإيميل ده ليه حساب بالفعل — سجّل دخول';
+        else if(msg.indexOf('WEAK_PASSWORD')>=0)m.textContent='الباسورد لازم ٦ حروف على الأقل';
+        else if(msg.indexOf('INVALID_EMAIL')>=0)m.textContent='الإيميل مش مظبوط';
+        else if(msg.indexOf('OPERATION_NOT_ALLOWED')>=0)m.textContent='الدخول بالإيميل مقفول في المشروع';
+        else if(msg.indexOf('TOO_MANY')>=0)m.textContent='محاولات كتير — استنى شوية وجرّب';
+        else m.textContent='مش عارف يدخل: '+(msg||'جرّب تاني');
+      });
+  }
+  /* ---------- المزامنة ---------- */
+  CLOUD.start=function(cb){
     CLOUD.cb=cb;
-    CLOUD.auth.onAuthStateChanged(function(u){
-      if(!u){CLOUD.signed=false;loginUI('');return}
-      CLOUD.signed=true;CLOUD.uid=u.uid;hideLogin();
-      attach();
-    });
-  }
+    var t=loadTok();
+    if(t&&t.refreshToken){CLOUD.tok=t;CLOUD.uid=t.uid;CLOUD.email=t.email;pill('بيزامن…','busy');attach();return}
+    pill('مش داخل بحساب','bad');
+    loginUI('');
+  };
   function attach(){
-    if(CLOUD.unsub)CLOUD.unsub();
-    CLOUD.unsub=CLOUD.db.collection('vaults').doc(CLOUD.uid).onSnapshot(function(doc){
-      if(CLOUD.applying)return;
-      if(!doc.exists){
-        if(!CLOUD.ready){CLOUD.ready=true;CLOUD.active=true;var s0=window.__seed?window.__seed():{};CLOUD.cbState=s0;CLOUD.cb(s0);setStatus('متزامن ✓','ok');doPush()}
+    api('GET','vaults/'+CLOUD.uid).then(function(doc){
+      var json=doc&&doc.fields&&doc.fields.json?doc.fields.json.stringValue:'';
+      var data={};try{data=json?JSON.parse(json):{}}catch(e){}
+      var st=window.__seed?window.__seed():{};
+      if(data.cols){
+        COLS.forEach(function(c){st[c]=(data.cols[c]||[]).map(function(r){return r})});
+        CLOUD.dels=data.dels||{};
+      }
+      CLOUD.ready=true;CLOUD.active=true;CLOUD.cbState=st;
+      CLOUD.cb(st);pill('متزامن ✓','ok');
+      if(!data.cols)doPush();
+    }).catch(function(e){
+      if(e&&e.status===403){
+        var st0=window.__seed?window.__seed():{};
+        CLOUD.active=true;CLOUD.ready=true;CLOUD.cbState=st0;
+        CLOUD.cb(st0);pill('محتاج تحديث قواعد الحماية','bad');
         return;
       }
-      var d=doc.data()||{};
-      if(!CLOUD.ready){
-        CLOUD.ready=true;CLOUD.active=true;
-        CLOUD.state=d.cols||{};
-        CLOUD.dels=d.dels||{};
-        var st=window.__seed?window.__seed():{};
-        COLS.forEach(function(c){st[c]=(CLOUD.state[c]||[]).map(function(r){return r})});
-        CLOUD.cbState=st;
-        CLOUD.cb(st);
-        setStatus('متزامن ✓','ok');
-        return;
+      if(e&&e.status===404){
+        var st1=window.__seed?window.__seed():{};
+        CLOUD.active=true;CLOUD.ready=true;CLOUD.cbState=st1;
+        CLOUD.cb(st1);pill('متزامن ✓','ok');doPush();return;
       }
-      mergeRemote(d);
-    },function(err){setStatus('مشكلة في الاتصال','bad')});
-  }
-  function mergeRemote(d){
-    var st=CLOUD.cbState||window.__state;if(!st)return;
-    var remote=d.cols||{},dels=d.dels||{},changed=false;
-    CLOUD.applying=true;
-    COLS.forEach(function(c){
-      var loc={},rem={},out=[];
-      (st[c]||[]).forEach(function(r){loc[r.id]=r});
-      (remote[c]||[]).forEach(function(r){rem[r.id]=r});
-      var ids={};Object.keys(loc).forEach(function(i){ids[i]=1});Object.keys(rem).forEach(function(i){ids[i]=1});
-      Object.keys(ids).forEach(function(id){
-        var l=loc[id],r=rem[id];
-        var pick=l&&r?((num(r._t)>num(l._t))?r:l):(l||r);
-        if(!pick)return;
-        var dl=num(dels[id]||0);
-        if(dl>num(pick._t||0)){changed=true;return}
-        out.push(pick);
-        if(r&&(!l||num(r._t)>num(l._t)))changed=true;
-      });
-      if(out.length!==(st[c]||[]).length)changed=true;
-      st[c]=out;
+      var st2=window.__seed?window.__seed():{};
+      CLOUD.active=true;CLOUD.ready=true;CLOUD.cbState=st2;
+      CLOUD.cb(st2);pill('مش قادر يوصل للسحابة','bad');
     });
-    if(changed&&window.__render){window.__render(true);setStatus('متزامن ✓','ok')}
-    CLOUD.applying=false;
   }
-  function num(x){var n=parseFloat(x);return isFinite(n)?n:0}
   CLOUD.push=function(S){
-    if(!CLOUD.active||CLOUD.applying)return;
+    if(!CLOUD.active)return;
     CLOUD.cbState=S;
     if(CLOUD.timer)clearTimeout(CLOUD.timer);
     CLOUD.timer=setTimeout(doPush,900);
-    setStatus('بيحفظ…','busy');
+    pill('بيحفظ…','busy');
   };
   function doPush(){
-    if(!CLOUD.active||!CLOUD.cbState)return;
-    var S=CLOUD.cbState,t=nowMs(),cols={},seen={};
+    if(!CLOUD.active||!CLOUD.cbState||CLOUD.busy)return;
+    var S=CLOUD.cbState,t=Date.now(),cols={},seen={};
     COLS.forEach(function(c){
       cols[c]=(S[c]||[]).map(function(r){
         var base=JSON.stringify(strip(r));
         if(CLOUD.stamp[c+'/'+r.id]!==base){r._t=t;CLOUD.stamp[c+'/'+r.id]=base}
-        seen[c+'/'+r.id]=1;
-        return r;
+        seen[c+'/'+r.id]=1;return r;
       });
     });
     Object.keys(CLOUD.stamp).forEach(function(k){
       if(!seen[k]){CLOUD.dels[k.split('/')[1]]=t;delete CLOUD.stamp[k]}
     });
-    CLOUD.db.collection('vaults').doc(CLOUD.uid).set({cols:cols,dels:CLOUD.dels,updatedAt:t,schema:1})
-      .then(function(){setStatus('متزامن ✓','ok')})
-      .catch(function(e){setStatus('مش قادر يحفظ — هيجرّب تاني','bad')});
+    var payload=JSON.stringify({cols:cols,dels:CLOUD.dels,updatedAt:t,schema:1});
+    CLOUD.busy=true;
+    api('PATCH','vaults/'+CLOUD.uid+'?updateMask.fieldPaths=json',{fields:{json:{stringValue:payload}}})
+      .then(function(){CLOUD.busy=false;CLOUD.lastPush=t;pill('متزامن ✓','ok')})
+      .catch(function(e){
+        CLOUD.busy=false;
+        if(e&&e.status===403)pill('محتاج تحديث قواعد الحماية','bad');
+        else if(e&&e.status===413)pill('البيانات أكبر من حد المستند','bad');
+        else{pill('مش قادر يحفظ — هيجرّب تاني','bad');setTimeout(function(){if(CLOUD.active)doPush()},8000)}
+      });
   }
-  CLOUD.signOut=function(){if(CLOUD.auth)CLOUD.auth.signOut()};
-  window.addEventListener('online',function(){setStatus('رجع النت — بيزامن…','busy');doPush()});
-  window.addEventListener('offline',function(){setStatus('أوفلاين — الشغل محفوظ وهيرفع لما النت يرجع','bad')});
-  CLOUD.start=start;
+  CLOUD.signOut=function(){clearTok();location.reload()};
+  window.addEventListener('online',function(){if(CLOUD.active){pill('رجع النت — بيزامن…','busy');doPush()}});
+  window.addEventListener('offline',function(){pill('أوفلاين — الشغل محفوظ وهيرفع لما النت يرجع','bad')});
 })();
 </script>
 <style>
