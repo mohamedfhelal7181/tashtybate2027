@@ -5393,6 +5393,12 @@ if('serviceWorker' in navigator){
       m.textContent=(e&&e.status===403)?'محتاج تنشر قواعد الحماية الأول':'مش قادر يحفظ — جرّب تاني';
     });
   }
+  document.addEventListener('click',function(e){
+    var t=e.target||{};
+    if(t.id==='pin-save'){e.preventDefault();savePins();return}
+    if(t.id==='pin-close'){var h=document.getElementById('pin-sheet');if(h)h.innerHTML='';return}
+    if(t.id==='pin-setup'){e.preventDefault();openPinSheet();return}
+  },true);
   window.SITE.render=renderSite;
 })();
 </script>
