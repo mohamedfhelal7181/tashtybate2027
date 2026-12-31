@@ -525,6 +525,27 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 /* ============ ثوابت ============ */
 var PHASES=['التعديلات المعمارية','المحارة: بؤج وأوتار','تأسيسات السباكة','تأسيسات الكهرباء','استكمال المحارة','الجيبسم بورد والتكييفات','الأرضيات','النقاشة','التشطيبات النهائية','الفرش'];
 var UNITS=['م²','متر طولي','نقطة','عدد','م³','طن','لفة','شيكارة','وحدة','مقطوعية'];
+function customUnits(){
+  try{var a=(S&&S.settings&&S.settings.customUnits)||[];return Array.isArray(a)?a:[]}catch(e){return []}
+}
+function unitsList(){
+  var a=UNITS.slice(),c=customUnits();
+  c.forEach(function(u){if(u&&a.indexOf(u)<0)a.push(u)});
+  return a;
+}
+function rememberUnit(u){
+  u=String(u||'').trim();
+  if(!u)return;
+  if(UNITS.indexOf(u)>=0)return;
+  try{
+    S.settings=S.settings||{};
+    var a=Array.isArray(S.settings.customUnits)?S.settings.customUnits:[];
+    if(a.indexOf(u)<0){a.push(u);S.settings.customUnits=a.slice(-30)}
+  }catch(e){}
+}
+function unitsDatalist(){
+  return '<datalist id="units-dl">'+unitsList().map(function(u){return '<option value="'+esc(u)+'">'}).join('')+'</datalist>';
+}
 var FLOORS=['بدروم','أرضي','أول','ثاني','رووف'];
 var PLAN_KINDS=['معماري','سباكة','كهرباء','جبسم بورد','فرش','تكييفات','أرضيات','أخرى'];
 var FORMATS=['PDF','DWG'];
@@ -1924,7 +1945,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٧:٢٥ م';
+var BUILD_STAMP='٣١/١٢ — ٧:٤٥ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -2078,9 +2099,10 @@ function tabItems(p){
         '<input class="inl-name" data-dk="iname" data-id="'+it.id+'" value="'+esc(it.name)+'" aria-label="اسم البند" style="width:100%;border:0;border-bottom:1px dashed #cfdad7;background:transparent;padding:2px 0;font:inherit;font-size:14px;font-weight:600;color:inherit">'+
         '<div class="row-sub" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px">'+
           '<input class="inl-qty" data-dk="iqty" data-id="'+it.id+'" type="text" inputmode="decimal" value="'+num(it.qty)+'" aria-label="الكمية المطلوبة" style="width:66px;text-align:center;border:1.5px solid #dfe6e4;border-radius:8px;padding:4px 6px;font:inherit;font-size:13px">'+
-          '<select class="inl-unit" data-dk="iunit" data-id="'+it.id+'" aria-label="الوحدة" style="border:1.5px solid #dfe6e4;border-radius:8px;padding:4px 6px;font:inherit;font-size:12px;background:#fff">'+opts(UNITS,it.unit)+'</select>'+
+          '<input class="inl-unit" data-dk="iunit" data-id="'+it.id+'" type="text" list="units-dl" value="'+esc(it.unit||'')+'" aria-label="الوحدة" style="width:88px;text-align:center;border:1.5px solid #dfe6e4;border-radius:8px;padding:4px 6px;font:inherit;font-size:12px;background:#fff">'+unitsDatalist()+
           '<span class="tiny muted">× '+fmt(it.price)+' ج.م</span>'+
         '</div>'+
+        (it.note?'<div class="row-sub tiny" style="color:#64748b">'+esc(it.note)+'</div>':'')+
         '<div class="row-sub tiny">'+(it.unit==='مقطوعية'?('المنفذ '+(itemCum(p.id,it.id)>0?'خلص':'لسه')):('المطلوب '+num(it.qty)+' '+esc(it.unit||'')+' · المنفذ '+itemCum(p.id,it.id)))+((itemPct(it,p.id)!==null)?' · '+Math.round(itemPct(it,p.id))+'%':'')+'</div>'+
         (num(it.wprice)>0?'<div class="row-sub tiny">الشركة '+fmt(it.price)+' · الصنايعي '+fmt(it.wprice)+' · فرق الوحدة '+fmt(num(it.price)-num(it.wprice))+' ج.م</div>':'' )+
         (it.grp?'<div class="row-tags"><span class="chip gray">'+esc(it.grp)+'</span></div>':'')+
@@ -2728,7 +2750,7 @@ function viewClient(p){
   }
   if(s.items.length){
     h+='<div class="card tight"><div class="tiny muted" style="padding:0 4px 6px">البنود</div>'+s.items.map(function(it){
-      return '<div class="row"><div class="row-main"><div class="row-title">'+esc(it.name)+'</div><div class="row-sub">'+(it.flat?'مقطوعية':it.qty+' '+esc(it.unit))+'</div></div></div>';
+      return '<div class="row"><div class="row-main"><div class="row-title">'+esc(it.name)+'</div><div class="row-sub">'+(it.flat?'مقطوعية':it.qty+' '+esc(it.unit))+(it.note?' · '+esc(it.note):'')+'</div></div></div>';
     }).join('')+'</div>';
   }
   if(s.phases.length){
@@ -3160,7 +3182,7 @@ function dailyText(p,rec){
     if(qs.length){
       L.push('الكميات المنفذة النهاردة:');
       qs.forEach(function(it){
-        L.push('• '+it.name+' — '+num(rec.itemDone[it.id])+' '+String(it.unit||'')+' (التراكمي '+itemCum(p.id,it.id)+' من '+num(it.qty)+')');
+        L.push('• '+it.name+(it.note?' ('+it.note+')':'')+' — '+num(rec.itemDone[it.id])+' '+String(it.unit||'')+' (التراكمي '+itemCum(p.id,it.id)+' من '+num(it.qty)+')');
       });
     }
   }catch(e){}
@@ -3982,7 +4004,7 @@ function tplSubSheet(si,mi,xi){
   var cur=editing?t[si].mains[mi].subs[xi]:{n:'',u:'م²'};
   openSheet(editing?'تعديل بند فرعي':'بند فرعي جديد',
     fld('اسم البند','<input id="t-name" type="text" value="'+esc(cur.n)+'" placeholder="مثال: عزل أسطح رولات">')+
-    fld('الوحدة','<select id="t-unit">'+opts(UNITS,cur.u)+'</select>')+
+    fld('الوحدة','<input id="t-unit" type="text" list="units-dl" value="'+esc(cur.u||'')+'">'+unitsDatalist())+
     '<div class="tiny muted" style="line-height:1.9">جوه «'+esc(t[si].s)+'» ← «'+esc(t[si].mains[mi].n)+'». من غير سعر ومن غير كمية.</div>',
     function(){
       var nm=val('t-name'),u=val('t-unit');
@@ -4328,7 +4350,8 @@ function itemForm(pid,it){
   it=it||{unit:'م²',showClient:true,qty:1,price:0,wprice:0,kind:'مصنعية + خامة'};
   var body=
     fld('اسم البند','<input id="f-name" type="text" value="'+esc(it.name||'')+'" placeholder="مثال: محارة حوائط وأسقف">')+
-    fld('الوحدة','<select id="f-unit">'+opts(UNITS,it.unit)+'</select>')+
+    fld('الوحدة','<input id="f-unit" type="text" list="units-dl" value="'+esc(it.unit||'')+'" placeholder="م² / شباك / حطة / باليوم… اكتبها زي ما بتتعامل بيها">'+unitsDatalist(),'اختار من القايمة أو اكتب وحدة من عندك — بتتحفظ وتفضل موجودة بعد كده')+
+    fld('المقاس / ملاحظة (اختياري)','<input id="f-note" type="text" value="'+esc(it.note||'')+'" placeholder="مثال: سقالات شباك ٣×٢">','بتظهر تحت اسم البند وفي تقرير العميل والتقرير اليومي')+
     '<div class="grid2">'+
       fld('الكمية المطلوبة','<input id="f-qty" type="text" inputmode="decimal" value="'+num(it.qty)+'"'+(it.unit==='مقطوعية'?' disabled':'')+'>','من العقد — دي أساس نسبة الإنجاز')+
       fld('الكمية المنفذة','<input id="f-done" type="text" value="'+(isNew?'0':itemCum(pid,it.id))+' من '+num(it.qty)+'" disabled>','بتتجمع لوحدها من «المنفذ النهاردة» في التقرير اليومي')+
@@ -4350,7 +4373,9 @@ function itemForm(pid,it){
     var unit=val('f-unit');
     var qty=unit==='مقطوعية'?1:num(val('f-qty'));
     var price=num(val('f-price'));
-    var rec={name:name,unit:unit,qty:qty,price:price,wprice:num(val('f-wprice')),kind:val('f-kind')||'مصنعية + خامة',showClient:chk('f-show')};
+    var note=val('f-note');
+    var rec={name:name,unit:unit,note:note,qty:qty,price:price,wprice:num(val('f-wprice')),kind:val('f-kind')||'مصنعية + خامة',showClient:chk('f-show')};
+    rememberUnit(unit);
     if(isNew){
       rec.id=uid('i');rec.projectId=pid;S.items.push(rec);
       var pr=byId(S.projects,pid);
@@ -5300,7 +5325,7 @@ document.addEventListener('change',function(e){
     if(it0){
       if(dk0==='iname'){var nv=String(e.target.value||'').trim();if(nv)it0.name=nv;else e.target.value=it0.name}
       else if(dk0==='iqty'){it0.qty=it0.unit==='مقطوعية'?1:num(e.target.value)}
-      else {it0.unit=e.target.value;if(it0.unit==='مقطوعية')it0.qty=1}
+      else {it0.unit=String(e.target.value||'').trim();rememberUnit(it0.unit);if(it0.unit==='مقطوعية')it0.qty=1}
       save();render(false);
     }
     return;
