@@ -1645,7 +1645,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٤:٤٢ م';
+var BUILD_STAMP='٣١/١٢ — ٤:٥٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3789,7 +3789,7 @@ function pickDone(){
 }
 
 /* ============ v2.9: حاسبة كميات بمراجع — مباني وخرسانة ============ */
-var QC={sec:'masonry',type:'block20',th:20,mix:4,waste:5,mode:'r',grade:350,rebP:'slab',reb:95};
+var QC={sec:'masonry',type:'block20',th:20,mix:4,waste:5,mode:'r',grade:350,rebP:'slab',reb:95,mDirect:false,kDirect:false};
 var QC_SRC=[
  {k:'kpl',n:'حساب كمية الطوب والمونة للمتر المربع — كي بلس',u:'https://kplussupply.com/guides/how-to-calculate-bricks/',d:'عدد الطوب لكل م² والمونة لكل م² لسُمك ١٢ و٢٥ سم، وأسمنت مونة المباني ٢٥٠–٣٠٠ كجم لكل م³ مونة، وهالك ٣–٥%'},
  {k:'cg',n:'معدلات استهلاك المواد الخام في الأعمال الإنشائية — Civil Guide',u:'https://www.civil-guide.com/2021/09/Performance%20rates%20and%20consumption%20of%20raw%20materials%20in%20construction%20work.html',d:'خرسانة عادية: ٥ شكاير أسمنت + ٠.٨ م³ زلط + ٠.٤ م³ رمل + ١٢٥ لتر مياه لكل م³ · خرسانة مسلحة: ٧ شكاير + ١٧٥ لتر · وفي حالة ٤٠٠ كجم (٨ شكاير)'},
@@ -3812,9 +3812,10 @@ function qcType(){return QC_BRICKS.filter(function(x){return x.k===QC.type})[0]|
 function qcMix(){var v=num(val('m-mix'));return (v>=3&&v<=6)?v:4}
 function qcMasonry(){
   var L=num(val('m-l')),H=num(val('m-h')),open=num(val('m-open')),waste=num(val('m-waste'));
+  var directArea=QC.mDirect?num(val('m-area')):0;
   var bt=qcType(),th=num(val('m-th'))||bt.tBase,mix=qcMix();
   if(waste<0)waste=0; if(open<0)open=0;
-  var gross=L*H; if(open>gross)open=gross;
+  var gross=QC.mDirect?directArea:(L*H); if(open>gross)open=gross;
   var area=gross-open,k=1+waste/100;
   var per=bt.per[th]||bt.per[bt.tBase];
   var mort0=bt.mortByTh[th]||(bt.mortByTh[bt.tBase]*th/bt.tBase);
@@ -3829,9 +3830,10 @@ function qcMasonry(){
 }
 function qcConcrete(){
   var L=num(val('k-l')),W=num(val('k-w')),T=num(val('k-t')),waste=num(val('k-waste'));
+  var directVol=QC.kDirect?num(val('k-vol')):0;
   var reb=num(val('k-reb')),grade=QC.grade||350;
   if(waste<0)waste=0;
-  var vol=L*W*T/100,k=1+waste/100,g=QC_GRADES[grade]||QC_GRADES[350];
+  var vol=QC.kDirect?directVol:(L*W*T/100),k=1+waste/100,g=QC_GRADES[grade]||QC_GRADES[350];
   var cemKg=vol*g.kg*k,bags=cemKg/50;
   return {sec:'concrete',vol:vol,grade:grade,mode:QC.mode,waste:waste,cemKg:cemKg,bags:bags,bagsUp:Math.ceil(bags),
     sand:vol*0.4*k,gravel:vol*0.8*k,water:vol*g.w,reb:QC.mode==='r'?vol*reb*k:0,rebRate:reb};
@@ -3871,10 +3873,17 @@ function viewCalc(p){
   h+='<div class="card">';
   if(QC.sec==='masonry'){
     var bt=qcType();
-    h+='<div class="grid2">'+
-       fld('الطول (م)','<input id="m-l" data-dk="qc" type="text" inputmode="decimal" placeholder="مثال: 6">')+
-       fld('الارتفاع (م)','<input id="m-h" data-dk="qc" type="text" inputmode="decimal" placeholder="مثال: 3">')+
-       '</div>';
+    h+='<div style="display:flex;gap:8px;margin-bottom:10px">'+
+       '<button class="btn sm '+(QC.mDirect?'':'ghost')+'" data-act="qc-mode" data-k="m-dims" style="flex:1;font-size:12px">احسب من المقاسات</button>'+
+       '<button class="btn sm '+(QC.mDirect?'':'ghost')+'" data-act="qc-mode" data-k="m-direct" style="flex:1;font-size:12px">أدخل المساحة مباشرة</button></div>';
+    if(QC.mDirect){
+      h+=fld('المساحة (م²)','<input id="m-area" data-dk="qc" type="text" inputmode="decimal" placeholder="مثال: 120">','اكتب صافي مساحة المباني زي ما هي معاك');
+    }else{
+      h+='<div class="grid2">'+
+         fld('الطول (م)','<input id="m-l" data-dk="qc" type="text" inputmode="decimal" placeholder="مثال: 6">')+
+         fld('الارتفاع (م)','<input id="m-h" data-dk="qc" type="text" inputmode="decimal" placeholder="مثال: 3">')+
+         '</div>';
+    }
     h+='<div class="field"><label>نوع الطوب</label><select id="m-type" data-dk="qc">'+
        QC_BRICKS.map(function(x){return '<option value="'+x.k+'"'+(x.k===QC.type?' selected':'')+'>'+esc(x.n)+'</option>'}).join('')+
        '</select></div>';
@@ -3892,14 +3901,22 @@ function viewCalc(p){
        '<div class="field"><label>نوع الخرسانة</label><select id="k-mode" data-dk="qc">'+
          '<option value="r"'+(QC.mode==='r'?' selected':'')+'>مسلحة</option>'+
          '<option value="p"'+(QC.mode==='p'?' selected':'')+'>عادية</option></select></div>'+
-       '<div class="field"><label>الرتبة</label><select id="k-grade" data-dk="qc">'+
+       '<div class="field"><label>رتبة الخرسانة (كجم/سم²)</label><select id="k-grade" data-dk="qc">'+
          [250,300,350,400].map(function(g){return '<option value="'+g+'"'+(g===QC.grade?' selected':'')+'>'+arNum(g)+'</option>'}).join('')+
        '</select></div></div>';
-    h+='<div class="grid2">'+
-       fld('الطول (م)','<input id="k-l" data-dk="qc" type="text" inputmode="decimal" placeholder="مثال: 5">')+
-       fld('العرض (م)','<input id="k-w" data-dk="qc" type="text" inputmode="decimal" placeholder="مثال: 4">')+
-       '</div>'+
-       fld('السُمك (سم)','<input id="k-t" data-dk="qc" type="text" inputmode="decimal" placeholder="مثال: 20">');
+    h+='<div class="tiny muted" style="margin:-4px 2px 10px;line-height:1.85">دي درجة مقاومة الخرسانة، مش الكمية. ٢٥٠ للعادي، و٣٠٠–٣٥٠ للأساسات والأسقف.</div>';
+    h+='<div style="display:flex;gap:8px;margin-bottom:10px">'+
+       '<button class="btn sm '+(QC.kDirect?'':'ghost')+'" data-act="qc-mode" data-k="k-dims" style="flex:1;font-size:12px">احسب من المقاسات</button>'+
+       '<button class="btn sm '+(QC.kDirect?'':'ghost')+'" data-act="qc-mode" data-k="k-direct" style="flex:1;font-size:12px">أدخل الكمية مباشرة</button></div>';
+    if(QC.kDirect){
+      h+=fld('الكمية (م³)','<input id="k-vol" data-dk="qc" type="text" inputmode="decimal" placeholder="مثال: 100">','اكتب حجم الخرسانة اللي عندك على طول');
+    }else{
+      h+='<div class="grid2">'+
+         fld('الطول (م)','<input id="k-l" data-dk="qc" type="text" inputmode="decimal" placeholder="مثال: 5">')+
+         fld('العرض (م)','<input id="k-w" data-dk="qc" type="text" inputmode="decimal" placeholder="مثال: 4">')+
+         '</div>'+
+         fld('السُمك (سم)','<input id="k-t" data-dk="qc" type="text" inputmode="decimal" placeholder="مثال: 20">');
+    }
     if(QC.mode==='r'){
       h+='<div class="grid2">'+
          '<div class="field"><label>العنصر</label><select id="k-reb-p" data-dk="qc">'+
@@ -4770,6 +4787,14 @@ document.addEventListener('click',function(e){
   }
   if(act==='calc-open'){go('#/calc/'+id);return}
   if(act==='qc-sec'){QC.sec=t.getAttribute('data-k')||'masonry';render(false);calcRun();return}
+  if(act==='qc-mode'){
+    var mk=t.getAttribute('data-k')||'';
+    if(mk==='m-direct')QC.mDirect=true;
+    if(mk==='m-dims')QC.mDirect=false;
+    if(mk==='k-direct')QC.kDirect=true;
+    if(mk==='k-dims')QC.kDirect=false;
+    render(false);calcRun();return;
+  }
   if(act==='calc-src'){qcSources();return}
   if(act==='calc-add'){calcAdd(t.getAttribute('data-id')||'');return}
   if(act==='lib-pick'){var lp=byId(S.projects,id);if(lp)pickOpen(lp.tplKey||tplTypeOf(lp.type),null,lp.id);return}
