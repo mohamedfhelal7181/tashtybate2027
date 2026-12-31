@@ -1753,7 +1753,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٦:٠٠ م';
+var BUILD_STAMP='٣١/١٢ — ٦:٠٥ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4938,11 +4938,7 @@ document.addEventListener('click',function(e){
     var bsi=+String(pk).split(':')[0];
     PK.sel[pk]=PK.sel[pk]?0:1;
     var on=!!PK.sel[pk];
-    var box=t.firstElementChild;
-    if(box){box.style.background=on?'#17695e':'#fff';box.style.borderColor=on?'#17695e':'#c3d0cd';box.style.color=on?'#fff':'transparent'}
-    var ttl=t.querySelector('.row-title');if(ttl)ttl.style.opacity=on?'1':'.45';
-    var btn=document.querySelector('[data-act=pick-done]');
-    if(btn)btn.textContent='تمام، اعمل المشروع ('+pickCount()+' بند)';
+    render(false);
     return;
   }
   if(act==='pick-toggle'){PK.open[id]=PK.open[id]?0:1;render(false);return}
@@ -4970,13 +4966,8 @@ document.addEventListener('click',function(e){
     tplOf(PK.k).forEach(function(sc,si){
       sc.mains.forEach(function(m,mi){m.subs.forEach(function(x,xi){PK.sel[si+':'+mi+':'+xi]=0})});
     });
-    /* الأساسية إلزامية، فبترجع محددة بعد الإزالة */
-    tplOf(PK.k).forEach(function(sc,si){
-      if(!sc.b)return;
-      sc.mains.forEach(function(m,mi){m.subs.forEach(function(x,xi){PK.sel[si+':'+mi+':'+xi]=1})});
-    });
     render(false);
-    toast('اتشال الكل — الأساسية بس اللي فضلت');
+    toast('اتشال الكل — مفيش بند مختار');
     return;
   }
   if(act==='pick-done'){pickDone();return}
