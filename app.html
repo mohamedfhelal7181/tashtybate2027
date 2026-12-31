@@ -2305,6 +2305,7 @@ function pline(l,v,cls){
 }
 
 function tabItems(p){
+  var doneValue=itemsOf(p.id).reduce(function(a,it){return a+itemDoneTotal(it)},0);
   var its=itemsOf(p.id);
   var total=its.reduce(function(a,b){return a+itemTotal(b)},0);
   var hidden=its.filter(function(x){return !x.showClient}).reduce(function(a,b){return a+itemTotal(b)},0);
@@ -2343,7 +2344,8 @@ function tabItems(p){
       h+='<div class="card tight">'+gmap[gk].map(rowOf).join('')+'</div>';
     });
     h+='<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px">'+
-       '<div><div class="tiny muted">إجمالي البنود (= قيمة العقد)</div>'+(hidden?'<div class="tiny muted">منها '+fmt(hidden)+' ج.م مش ظاهرة للعميل</div>':'')+'</div>'+
+       '<div><div class="tiny muted">إجمالي البنود (= قيمة العقد)</div>'+(hidden?'<div class="tiny muted">منها '+fmt(hidden)+' ج.م مش ظاهرة للعميل</div>':'')+
+         '<div class="tiny muted" style="margin-top:2px">قيمة المنفذ لحد دلوقتي: '+fmt(doneValue)+' ج.م</div></div>'+
        '<b class="brand" style="font-size:17px">'+money(total)+'</b></div>';
   }
   return h;
