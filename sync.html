@@ -5311,6 +5311,7 @@ if('serviceWorker' in navigator){
     }).catch(function(){el('cloud-auth').style.display='none';el('app').innerHTML='<div style="padding:30px;text-align:center;line-height:2">مش قادر يجيب بيانات الموقع<br>جرّب تاني بعد شوية</div>'});
   }
   function renderSite(){
+    var pl=document.getElementById('cloud-pill');if(pl)pl.style.display='none';
     var p=SITE.project||{},items=p.items||[],by={};
     items.forEach(function(it){var k=it.sec||'بنود';(by[k]=by[k]||[]).push(it)});
     var h='<div class="site-wrap"><div class="site-head"><div><div class="site-title">'+esc(p.name||'الموقع')+'</div><div class="site-sub">'+esc(SITE.name)+' · دخول موقع</div></div></div>';
