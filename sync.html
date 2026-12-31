@@ -2603,126 +2603,7 @@ function clientPageHTML(p){
     h+='</div>';
     return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'+
       '<meta name="viewport" content="width=device-width,initial-scale=1">'+
-      '<title>'+esc(sn.name)+' — تقرير تقدم</title><style>'+css+'</style></head><body>'+h+'<script>
-/* ===== وضع الموقع (PIN) + إعداد الـ PIN من ناحية المالك ===== */
-(function(){
-  var SITE={mode:false,pid:'',name:'',project:null,role:'site'};
-  window.SITE=SITE;
-  function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-  function el(id){return document.getElementById(id)}
-  function msg(id,t){var m=el(id);if(m)m.textContent=t||''}
-  /* --- إضافة رابط الدخول بالـ PIN في شاشة الدخول --- */
-  setInterval(function(){
-    var host=el('cloud-auth');
-    if(!host||getComputedStyle(host).display==='none')return;
-    var card=host.querySelector('.cloud-card');
-    if(!card||card.querySelector('#ca-pin-link'))return;
-    var b=document.createElement('button');
-    b.id='ca-pin-link';b.className='cloud-link';b.textContent='دخلت بـ PIN موقع؟ من هنا';
-    b.onclick=showPinLogin;
-    card.appendChild(b);
-  },800);
-  function showPinLogin(){
-    var host=el('cloud-auth');
-    host.innerHTML='<div class="cloud-card"><div class="cloud-logo">تشطيباتي</div>'+
-      '<div class="cloud-sub">اكتب PIN الموقع اللي محمد ديهولك</div>'+
-      '<input id="cp-pin" class="cloud-in" type="tel" inputmode="numeric" placeholder="PIN الموقع" style="text-align:center;letter-spacing:6px;font-size:20px">'+
-      '<input id="cp-name" class="cloud-in" type="text" placeholder="اسمك (مرة واحدة)">'+
-      '<div id="cp-msg" class="cloud-msg"></div>'+
-      '<button id="cp-go" class="cloud-btn">دخول</button>'+
-      '<button id="cp-back" class="cloud-link">رجوع</button></div>';
-    el('cp-back').onclick=function(){location.reload()};
-    el('cp-go').onclick=enterSite;
-    var saved='';try{saved=localStorage.getItem('site.name')||''}catch(e){}
-    if(saved)el('cp-name').value=saved;
-  }
-  function enterSite(){
-    var pin=(el('cp-pin').value||'').trim();
-    var nm=(el('cp-name').value||'').trim();
-    if(pin.length<4){msg('cp-msg','PIN الموقع ٤ أرقام على الأقل');return}
-    if(!nm){msg('cp-msg','اكتب اسمك عشان محمد يعرف مين سجّل');return}
-    msg('cp-msg','بيدور…');
-    CLOUD.sha(pin).then(function(h){
-      return CLOUD.api('GET','pinhits/'+h).then(function(doc){
-        var f=(doc&&doc.fields)||{};
-        if(!f.pid)throw {empty:true};
-        SITE.pid=f.pid.stringValue;SITE.role=(f.role&&f.role.stringValue)||'site';
-        SITE.name=nm;SITE.mode=true;
-        try{localStorage.setItem('site.name',nm);localStorage.setItem('site.pid',SITE.pid);localStorage.setItem('site.role',SITE.role)}catch(e){}
-        loadSite();
-      });
-    }).catch(function(e){msg('cp-msg',e&&e.empty?'PIN غلط — راجعه مع محمد':'مش قادر يدخل — جرّب تاني')});
-  }
-  function loadSite(){
-    CLOUD.api('GET','pub/'+SITE.pid).then(function(doc){
-      var raw=doc&&doc.fields&&doc.fields.json?doc.fields.json.stringValue:'';
-      var d={};try{d=raw?JSON.parse(raw):{}}catch(e){}
-      SITE.project=d;el('cloud-auth').style.display='none';renderSite();
-    }).catch(function(){el('cloud-auth').style.display='none';el('app').innerHTML='<div style="padding:30px;text-align:center;line-height:2">مش قادر يجيب بيانات الموقع<br>جرّب تاني بعد شوية</div>'});
-  }
-  function renderSite(){
-    var p=SITE.project||{},items=p.items||[],by={};
-    items.forEach(function(it){var k=it.sec||'بنود';(by[k]=by[k]||[]).push(it)});
-    var h='<div class="site-wrap"><div class="site-head"><div><div class="site-title">'+esc(p.name||'الموقع')+'</div><div class="site-sub">'+esc(SITE.name)+' · دخول موقع</div></div></div>';
-    h+='<div class="site-card"><div class="site-lbl">الكميات المنفذة النهاردة</div>';
-    Object.keys(by).forEach(function(sec){
-      h+='<div class="site-sec">'+esc(sec)+'</div>';
-      by[sec].forEach(function(it){
-        h+='<div class="site-row"><div class="site-nm">'+esc(it.name)+'</div><div class="site-q">المطلوب '+esc(it.qty)+' '+esc(it.unit||'')+'</div>'+
-           '<input class="site-in" data-item="'+esc(it.id)+'" type="number" step="any" inputmode="decimal" placeholder="المنفذ"></div>';
-      });
-    });
-    h+='<button class="cloud-btn" id="site-save">تسجيل الكميات</button><div id="site-msg" class="cloud-msg"></div></div>';
-    h+='<div class="site-card"><div class="site-lbl">تقرير اليوم</div><textarea id="site-note" class="site-ta" placeholder="اكتب اللي اتعمل النهاردة"></textarea><button class="cloud-btn" id="site-note-save">حفظ التقرير</button></div></div>';
-    el('app').innerHTML=h;
-    el('site-save').onclick=saveQtys;
-    el('site-note-save').onclick=saveNote;
-  }
-  function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
-  function pushEntry(kind,extra){
-    var t=Date.now();
-    var f={pid:{stringValue:SITE.pid},name:{stringValue:SITE.name},ts:{integerValue:String(t)},date:{stringValue:today()},kind:{stringValue:kind}};
-    Object.keys(extra||{}).forEach(function(k){
-      if(typeof extra[k]==='number')f[k]={doubleValue:extra[k]};
-      else f[k]={stringValue:String(extra[k])};
-    });
-    return CLOUD.api('POST','publog',{fields:f});
-  }
-  function saveQtys(){
-    var ins=[].slice.call(document.querySelectorAll('.site-in'));
-    var rows=ins.filter(function(i){return String(i.value||'').trim()!==''});
-    if(!rows.length){msg('site-msg','مفيش كميات مكتوبة');return}
-    msg('site-msg','بيسجّل…');
-    var chain=Promise.resolve(),n=0;
-    rows.forEach(function(i){
-      chain=chain.then(function(){return pushEntry('qty',{itemId:i.getAttribute('data-item'),qty:parseFloat(i.value)||0})}).then(function(){n++});
-    });
-    chain.then(function(){rows.forEach(function(i){i.value=''});msg('site-msg','اتسجل ✓ ('+n+')')})
-      .catch(function(){msg('site-msg','مش قادر يسجّل — جرّب تاني')});
-  }
-  function saveNote(){
-    var v=(el('site-note')||{}).value||'';
-    if(!String(v).trim()){return}
-    pushEntry('note',{note:v}).then(function(){el('site-note').value='';msg('site-msg','التقرير اتحفظ ✓')}).catch(function(){msg('site-msg','مش قادر يحفظ — جرّب تاني')});
-  }
-  window.SITE.render=renderSite;
-})();
-</script>
-<style>
-.site-wrap{max-width:520px;margin:0 auto;padding:14px 12px 40px;font-family:inherit}
-.site-head{background:#0b6b5f;color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:12px}
-.site-title{font-weight:900;font-size:17px}
-.site-sub{font-size:12px;opacity:.85;margin-top:3px}
-.site-card{background:#fff;border-radius:16px;padding:13px 13px 15px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
-.site-lbl{font-weight:800;font-size:14px;margin-bottom:8px;color:#0b6b5f}
-.site-sec{font-size:12px;font-weight:800;color:#6b7c78;margin:10px 0 4px;border-bottom:1px solid #eef2f1;padding-bottom:3px}
-.site-row{padding:8px 0;border-bottom:1px dashed #eef2f1}
-.site-nm{font-weight:700;font-size:13.5px}
-.site-q{font-size:11.5px;color:#8a9a96;margin:2px 0 5px}
-.site-in{width:100%;padding:9px 10px;border:1.5px solid #d7e0dd;border-radius:10px;font-size:14px}
-.site-ta{width:100%;min-height:80px;padding:10px;border:1.5px solid #d7e0dd;border-radius:10px;font-size:14px;margin-bottom:8px;font-family:inherit}
-</style>
-</body></html>';
+      '<title>'+esc(sn.name)+' — تقرير تقدم</title><style>'+css+'</style></head><body>'+h+'</body></html>';
   });
 }
 function downloadClientPage(p){
@@ -5317,5 +5198,123 @@ if('serviceWorker' in navigator){
   });
 }
 </script>
+/* ===== وضع الموقع (PIN) + إعداد الـ PIN من ناحية المالك ===== */
+(function(){
+  var SITE={mode:false,pid:'',name:'',project:null,role:'site'};
+  window.SITE=SITE;
+  function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function el(id){return document.getElementById(id)}
+  function msg(id,t){var m=el(id);if(m)m.textContent=t||''}
+  /* --- إضافة رابط الدخول بالـ PIN في شاشة الدخول --- */
+  setInterval(function(){
+    var host=el('cloud-auth');
+    if(!host||getComputedStyle(host).display==='none')return;
+    var card=host.querySelector('.cloud-card');
+    if(!card||card.querySelector('#ca-pin-link'))return;
+    var b=document.createElement('button');
+    b.id='ca-pin-link';b.className='cloud-link';b.textContent='دخلت بـ PIN موقع؟ من هنا';
+    b.onclick=showPinLogin;
+    card.appendChild(b);
+  },800);
+  function showPinLogin(){
+    var host=el('cloud-auth');
+    host.innerHTML='<div class="cloud-card"><div class="cloud-logo">تشطيباتي</div>'+
+      '<div class="cloud-sub">اكتب PIN الموقع اللي محمد ديهولك</div>'+
+      '<input id="cp-pin" class="cloud-in" type="tel" inputmode="numeric" placeholder="PIN الموقع" style="text-align:center;letter-spacing:6px;font-size:20px">'+
+      '<input id="cp-name" class="cloud-in" type="text" placeholder="اسمك (مرة واحدة)">'+
+      '<div id="cp-msg" class="cloud-msg"></div>'+
+      '<button id="cp-go" class="cloud-btn">دخول</button>'+
+      '<button id="cp-back" class="cloud-link">رجوع</button></div>';
+    el('cp-back').onclick=function(){location.reload()};
+    el('cp-go').onclick=enterSite;
+    var saved='';try{saved=localStorage.getItem('site.name')||''}catch(e){}
+    if(saved)el('cp-name').value=saved;
+  }
+  function enterSite(){
+    var pin=(el('cp-pin').value||'').trim();
+    var nm=(el('cp-name').value||'').trim();
+    if(pin.length<4){msg('cp-msg','PIN الموقع ٤ أرقام على الأقل');return}
+    if(!nm){msg('cp-msg','اكتب اسمك عشان محمد يعرف مين سجّل');return}
+    msg('cp-msg','بيدور…');
+    CLOUD.sha(pin).then(function(h){
+      return CLOUD.api('GET','pinhits/'+h).then(function(doc){
+        var f=(doc&&doc.fields)||{};
+        if(!f.pid)throw {empty:true};
+        SITE.pid=f.pid.stringValue;SITE.role=(f.role&&f.role.stringValue)||'site';
+        SITE.name=nm;SITE.mode=true;
+        try{localStorage.setItem('site.name',nm);localStorage.setItem('site.pid',SITE.pid);localStorage.setItem('site.role',SITE.role)}catch(e){}
+        loadSite();
+      });
+    }).catch(function(e){msg('cp-msg',e&&e.empty?'PIN غلط — راجعه مع محمد':'مش قادر يدخل — جرّب تاني')});
+  }
+  function loadSite(){
+    CLOUD.api('GET','pub/'+SITE.pid).then(function(doc){
+      var raw=doc&&doc.fields&&doc.fields.json?doc.fields.json.stringValue:'';
+      var d={};try{d=raw?JSON.parse(raw):{}}catch(e){}
+      SITE.project=d;el('cloud-auth').style.display='none';renderSite();
+    }).catch(function(){el('cloud-auth').style.display='none';el('app').innerHTML='<div style="padding:30px;text-align:center;line-height:2">مش قادر يجيب بيانات الموقع<br>جرّب تاني بعد شوية</div>'});
+  }
+  function renderSite(){
+    var p=SITE.project||{},items=p.items||[],by={};
+    items.forEach(function(it){var k=it.sec||'بنود';(by[k]=by[k]||[]).push(it)});
+    var h='<div class="site-wrap"><div class="site-head"><div><div class="site-title">'+esc(p.name||'الموقع')+'</div><div class="site-sub">'+esc(SITE.name)+' · دخول موقع</div></div></div>';
+    h+='<div class="site-card"><div class="site-lbl">الكميات المنفذة النهاردة</div>';
+    Object.keys(by).forEach(function(sec){
+      h+='<div class="site-sec">'+esc(sec)+'</div>';
+      by[sec].forEach(function(it){
+        h+='<div class="site-row"><div class="site-nm">'+esc(it.name)+'</div><div class="site-q">المطلوب '+esc(it.qty)+' '+esc(it.unit||'')+'</div>'+
+           '<input class="site-in" data-item="'+esc(it.id)+'" type="number" step="any" inputmode="decimal" placeholder="المنفذ"></div>';
+      });
+    });
+    h+='<button class="cloud-btn" id="site-save">تسجيل الكميات</button><div id="site-msg" class="cloud-msg"></div></div>';
+    h+='<div class="site-card"><div class="site-lbl">تقرير اليوم</div><textarea id="site-note" class="site-ta" placeholder="اكتب اللي اتعمل النهاردة"></textarea><button class="cloud-btn" id="site-note-save">حفظ التقرير</button></div></div>';
+    el('app').innerHTML=h;
+    el('site-save').onclick=saveQtys;
+    el('site-note-save').onclick=saveNote;
+  }
+  function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+  function pushEntry(kind,extra){
+    var t=Date.now();
+    var f={pid:{stringValue:SITE.pid},name:{stringValue:SITE.name},ts:{integerValue:String(t)},date:{stringValue:today()},kind:{stringValue:kind}};
+    Object.keys(extra||{}).forEach(function(k){
+      if(typeof extra[k]==='number')f[k]={doubleValue:extra[k]};
+      else f[k]={stringValue:String(extra[k])};
+    });
+    return CLOUD.api('POST','publog',{fields:f});
+  }
+  function saveQtys(){
+    var ins=[].slice.call(document.querySelectorAll('.site-in'));
+    var rows=ins.filter(function(i){return String(i.value||'').trim()!==''});
+    if(!rows.length){msg('site-msg','مفيش كميات مكتوبة');return}
+    msg('site-msg','بيسجّل…');
+    var chain=Promise.resolve(),n=0;
+    rows.forEach(function(i){
+      chain=chain.then(function(){return pushEntry('qty',{itemId:i.getAttribute('data-item'),qty:parseFloat(i.value)||0})}).then(function(){n++});
+    });
+    chain.then(function(){rows.forEach(function(i){i.value=''});msg('site-msg','اتسجل ✓ ('+n+')')})
+      .catch(function(){msg('site-msg','مش قادر يسجّل — جرّب تاني')});
+  }
+  function saveNote(){
+    var v=(el('site-note')||{}).value||'';
+    if(!String(v).trim()){return}
+    pushEntry('note',{note:v}).then(function(){el('site-note').value='';msg('site-msg','التقرير اتحفظ ✓')}).catch(function(){msg('site-msg','مش قادر يحفظ — جرّب تاني')});
+  }
+  window.SITE.render=renderSite;
+})();
+</script>
+<style>
+.site-wrap{max-width:520px;margin:0 auto;padding:14px 12px 40px;font-family:inherit}
+.site-head{background:#0b6b5f;color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.site-title{font-weight:900;font-size:17px}
+.site-sub{font-size:12px;opacity:.85;margin-top:3px}
+.site-card{background:#fff;border-radius:16px;padding:13px 13px 15px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.site-lbl{font-weight:800;font-size:14px;margin-bottom:8px;color:#0b6b5f}
+.site-sec{font-size:12px;font-weight:800;color:#6b7c78;margin:10px 0 4px;border-bottom:1px solid #eef2f1;padding-bottom:3px}
+.site-row{padding:8px 0;border-bottom:1px dashed #eef2f1}
+.site-nm{font-weight:700;font-size:13.5px}
+.site-q{font-size:11.5px;color:#8a9a96;margin:2px 0 5px}
+.site-in{width:100%;padding:9px 10px;border:1.5px solid #d7e0dd;border-radius:10px;font-size:14px}
+.site-ta{width:100%;min-height:80px;padding:10px;border:1.5px solid #d7e0dd;border-radius:10px;font-size:14px;margin-bottom:8px;font-family:inherit}
+</style>
 </body>
 </html>
