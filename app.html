@@ -1159,6 +1159,15 @@ function itemTotal(it){
   if(it.wLump)base+=num(it.wprice);
   return base;
 }
+/* إجمالي المنفذ: على الكمية المنفذة مش المطلوبة */
+function itemDoneTotal(it){
+  var cum=itemCum(it.projectId,it.id);
+  var base;
+  if(it.daysOn)base=num(it.qty)*itemDays(it)*num(it.price);
+  else base=(it.unit==='مقطوعية')?num(it.price):cum*num(it.price);
+  if(it.wLump)base+=num(it.wprice);
+  return base;
+}
 /* تكلفة الصنايعي (بدون هالك): إجمالي للبند لو wLump، وإلا لكل وحدة */
 function itemCost(it){return it.wLump?num(it.wprice):(it.unit==='مقطوعية'?num(it.wprice):num(it.qty)*num(it.wprice))}
 function wastePctOf(p){return p&&p.wastePct!=null?num(p.wastePct):5}
@@ -2162,7 +2171,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١/١ — ٤:٤٥ ص';
+var BUILD_STAMP='١/١ — ٥:٠٠ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -2323,7 +2332,8 @@ function tabItems(p){
         (num(it.wprice)>0?'<div class="row-sub tiny">الشركة '+fmt(it.price)+' × '+num(it.qty)+' · المصنعية '+(it.wLump?'':'للوحدة ')+fmt(it.wprice)+' ج.م · إجمالي البند '+fmt(itemTotal(it))+' ج.م</div>':'' )+
         (it.grp?'<div class="row-tags"><span class="chip gray">'+esc(it.grp)+'</span></div>':'')+
         (it.showClient?'':'<div class="row-tags"><span class="chip gray">مش ظاهر للعميل</span></div>')+
-        '</div><div class="row-end"><div class="amt">'+fmt(t)+' <small>ج.م</small></div>'+
+        '</div><div class="row-end"><div class="amt">'+fmt(itemDoneTotal(it))+' <small>ج.م</small></div>'+
+        (Math.abs(itemDoneTotal(it)-t)>0.5?'<div class="tiny muted" style="font-size:10.5px">بالمطلوب '+fmt(t)+'</div>':'')+
         '<button class="icon-btn" data-act="edit-item" data-id="'+it.id+'" aria-label="تفاصيل البند">'+IC.edit+'</button></div></div>';
     };
     var order=[],gmap={};
