@@ -1135,6 +1135,7 @@ function itemsOf(pid){return S.items.filter(function(x){return x.projectId===pid
 function tasksOf(pid){return S.tasks.filter(function(x){return x.projectId===pid})}
 function plansOf(pid){return S.plans.filter(function(x){return x.projectId===pid})}
 function pointsOf(pid){return S.points.filter(function(x){return x.projectId===pid})}
+function isHataUnit(u){var t=String(u||'').trim();return /حطة|حطات/.test(t)}
 function daysAuto(pid,itemId){
   var n=0,seen={};
   dailyAll().forEach(function(r){
@@ -2171,7 +2172,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١/١ — ٥:١٥ ص';
+var BUILD_STAMP='١/١ — ٥:٣٠ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4677,9 +4678,7 @@ function itemForm(pid,it){
       fld('المصنعية — سعر الصنايعي ج.م (اختياري)','<input id="f-wprice" type="text" inputmode="decimal" value="'+(num(it.wprice)||'')+'" placeholder="0.00 ج.م">','إجمالي للبند كله — بيتضاف على إجمالي البند')+
     '</div>'+
 
-    switchRow('f-wlump','المصنعية إجمالي للبند كله','مش لكل وحدة — مثال: ٣ حطات × ٥٠ + مصنعية ٣٠٠ = ٤٥٠',it.wLump!==false)+
-    switchRow('f-dayson','إيجار بالأيام (حطة × يوم)','بيتحسب: عدد الحطات × عدد الأيام × سعر الحطة في اليوم',!!it.daysOn)+
-    '<div id="f-days-wrap" style="display:'+(it.daysOn?'block':'none')+'">'+
+    '<div id="f-days-wrap" style="display:'+(isHataUnit(it.unit)?'block':'none')+'">'+
       fld('عدد الأيام','<input id="f-days" type="text" inputmode="numeric" value="'+(isNew?'':(it.daysOverride!=null?it.daysOverride:daysAuto(pid,it.id)))+'" placeholder="اكتب عدد الأيام">','بيزيد لوحده مع كل تقرير يومي فيه البند ده — وتقدر تكتبه بإيدك')+
     '</div>'+
     '<div class="card" style="box-shadow:none;background:#f4f8fa;padding:10px 12px;margin:0 0 11px;display:flex;justify-content:space-between;align-items:center"><span class="tiny muted">إجمالي البند</span><b id="f-total" class="brand">0 ج.م</b></div>'+
@@ -4692,7 +4691,7 @@ function itemForm(pid,it){
     var qty=unit==='مقطوعية'?1:num(val('f-qty'));
     var price=num(val('f-price'));
     var note='';
-    var rec={name:name,unit:unit,note:(it.note||''),qty:qty,price:price,wprice:num(val('f-wprice')),wLump:chk('f-wlump'),kind:(it.kind||'مصنعية + خامة'),showClient:chk('f-show'),daysOn:chk('f-dayson')};
+    var rec={name:name,unit:unit,note:(it.note||''),qty:qty,price:price,wprice:num(val('f-wprice')),wLump:true,kind:(it.kind||'مصنعية + خامة'),showClient:chk('f-show'),daysOn:isHataUnit(unit)};
     if(rec.daysOn){
       var dv=num(val('f-days')),auto=(isNew?0:daysAuto(pid,it.id));
       if(dv!==auto)rec.daysOverride=dv;
@@ -4719,9 +4718,9 @@ function itemForm(pid,it){
   });
   setTimeout(function(){
     updItemTotal();
-    var sw=el('f-dayson');
-    if(sw)sw.addEventListener('change',function(){
-      var w=el('f-days-wrap');if(w)w.style.display=sw.checked?'block':'none';
+    var un=el('f-unit');
+    if(un)un.addEventListener('input',function(){
+      var w=el('f-days-wrap');if(w)w.style.display=isHataUnit(un.value)?'block':'none';
       updItemTotal();
     });
   },0);
@@ -4730,7 +4729,7 @@ function updItemTotal(){
   var t=el('f-total');if(!t)return;
   var unit=val('f-unit');
   var q=unit==='مقطوعية'?1:num(val('f-qty'));
-  var daysOn=chk('f-dayson'),days=daysOn?num(val('f-days')):1;
+  var daysOn=isHataUnit(val('f-unit')),days=daysOn?num(val('f-days')):1;
   var p=num(val('f-price'));
   var w=num(val('f-wprice'));
   var kind='مصنعية + خامة';
@@ -4742,7 +4741,7 @@ function updItemTotal(){
   var cost=w*(unit==='مقطوعية'?1:q);
   if(kind!=='مصنعية')cost=cost*(1+waste/100);
   var tot=q*p*(daysOn?days:1);
-  if(chk('f-wlump'))tot+=w;
+  tot+=w;
   var margin=tot-cost;
   t.innerHTML=money(tot)+(w>0?'<span class="tiny muted" style="font-weight:400"> · تكلفتك '+fmt(cost)+' · هامش '+fmt(margin)+'</span>':'');
 }
