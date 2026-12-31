@@ -416,7 +416,7 @@ var CATT=[
 ];
 var PROJ_TYPES=['فيلا','شقة','مكتب','محل','أخرى'];
 var KEY='tashyibat2_v1', VKEY='tashyibat2_v2';
-var ITER=250000, IDLE_MS=30*60*1000;
+var ITER=250000, IDLE_MS=5*60*1000;
 var IDLE_KEY='tashyibat2.idle.v1';
 function idleLoad(){
   try{var v=localStorage.getItem(IDLE_KEY);if(v!=null){var n=parseInt(v,10);if(isFinite(n)&&n>=0)IDLE_MS=n}}catch(e){}
@@ -1645,7 +1645,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٤:٤٠ م';
+var BUILD_STAMP='٣١/١٢ — ٤:٤٢ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
