@@ -947,6 +947,59 @@ function phSummary(){
   }catch(e){return ''}
 }
 
+/* ===== سجل التعديلات: كل تعديل بيتسجل عشان أي بناء جديد ميلغيش شغله ===== */
+function logAdd(kind,name,before,after){
+  try{
+    S.log=S.log||[];
+    S.log.unshift({t:Date.now(),k:String(kind||''),n:String(name||''),b:String(before||''),a:String(after||'')});
+    if(S.log.length>1000)S.log=S.log.slice(0,1000);
+  }catch(e){}
+}
+function logLine(e){
+  var d=new Date(e.t);
+  var when=d.toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+  var s=when+' — '+e.k+': '+(e.n||'');
+  if(e.b&&e.a)s+=' ('+e.b+' ← '+e.a+')';
+  else if(e.a)s+=' ('+e.a+')';
+  return s;
+}
+function logText(){
+  var L=S.log||[];
+  if(!L.length)return 'مفيش تعديلات مسجّلة لسه';
+  return 'سجل تعديلات تشطيباتي — '+L.length+' تعديل\n'+L.map(function(e,i){return (i+1)+'. '+logLine(e)}).join('\n');
+}
+function logSheet(){
+  var L=(S.log||[]).slice(0,120);
+  var body=L.length?('<div style="max-height:52vh;overflow:auto;font-size:12.5px;line-height:1.9">'+L.map(function(e){return '<div style="padding:6px 0;border-bottom:1px solid #eef2f6">'+esc(logLine(e))+'</div>'}).join('')+'</div>')
+    :'<div class="tiny muted">مفيش تعديلات مسجّلة لسه. أي تعديل في المكتبة أو في بنود المشاريع بيتسجل هنا لوحده.</div>';
+  openSheet('سجل التعديلات ('+(S.log||[]).length+')',
+    body+'<div style="height:12px"></div>'+
+    '<button class="btn" data-act="log-copy">انسخ السجل</button><div style="height:8px"></div>'+
+    '<button class="btn ghost" data-act="log-share">ابعته على تليجرام</button>',
+    null,'تمام');
+}
+function logCopy(){
+  var txt=logText();
+  function done(){toast('اتنسخ ✓ — الصقه في تليجرام')}
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done).catch(function(){legacy()})}
+    else legacy();
+  }catch(e){legacy()}
+  function legacy(){
+    try{
+      var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.focus();ta.select();document.execCommand('copy');document.body.removeChild(ta);done();
+    }catch(e){toast('مش قادر ينسخ — جرّب تحدده بإيدك')}
+  }
+}
+function logShare(){
+  var txt=logText();
+  try{
+    if(navigator.share){navigator.share({title:'سجل تعديلات تشطيباتي',text:txt}).catch(function(){});return}
+  }catch(e){}
+  logCopy();
+}
+
 /* ترحيل: أي بند سقالة إيجار لسه بوحدة «م²/شهر» القديمة → «حطة/يوم» */
 function fixScaffoldUnits(){
   if(!S||!Array.isArray(S.items))return false;
@@ -1992,7 +2045,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١/١ — ١٢:١٠ ص';
+var BUILD_STAMP='١/١ — ١٢:٣٥ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3990,7 +4043,7 @@ function tplAddSub(k,secName,mainName,name,unit){
 var TPLV={k:'villa',open:{}};
 function viewTpl(){
   var k=TPLV.k,t=tplOf(k),st=tplStats(k);
-  var backBtn=PK.fromPick?'<button class="btn sm" data-act="tpl-topick" style="padding:8px 12px">رجوع للاختيار</button>':'';
+  var backBtn='<button class="btn sm ghost" data-act="editlog" style="padding:8px 11px;margin-inline-end:6px">سجل التعديلات</button>'+(PK.fromPick?'<button class="btn sm" data-act="tpl-topick" style="padding:8px 12px">رجوع للاختيار</button>':'');
   var h=topbar('مكتبة البنود',(PK.fromPick?'عدّل أي بند — الحفظ أوتوماتيك':'قسم ← بند رئيسي ← بند فرعي'),{back:true,right:backBtn});
   h+='<main class="main">';
   h+='<div class="card" style="padding:11px 12px">'+
@@ -4064,6 +4117,9 @@ function tplSubSheet(si,mi,xi){
       if(!nm){toast('اكتب اسم البند');return false}
       var obj={n:nm,u:u,p:num(val('t-price')),w:num(val('t-wage')),k:val('t-kind')||'مصنعية + خامة'};
       var oldName=editing?t[si].mains[mi].subs[xi].n:'';
+      var beforeStr=editing?(oldName+' · '+t[si].mains[mi].subs[xi].u+(num(t[si].mains[mi].subs[xi].p)?(' · '+num(t[si].mains[mi].subs[xi].p)+' ج.م'):'')+(num(t[si].mains[mi].subs[xi].w)?(' · مصنعية '+num(t[si].mains[mi].subs[xi].w)):'')):'';
+      var afterStr=nm+' · '+u+(num(obj.p)?(' · '+num(obj.p)+' ج.م'):'')+(num(obj.w)?(' · مصنعية '+num(obj.w)):'')+' · '+obj.k;
+      logAdd(editing?'تعديل في المكتبة':'بند جديد في المكتبة',nm,beforeStr,afterStr);
       if(editing){for(var q in obj)t[si].mains[mi].subs[xi][q]=obj[q]}
       else t[si].mains[mi].subs.push(obj);
       /* لو البند موجود بالفعل في مشروع مفتوح من نفس المكتبة، نحدّثه */
@@ -4156,6 +4212,7 @@ function pickDone(){
     });
     if(!picked){toast('اختار بند أو أكتر الأول');return}
     if(!n){toast('البنود دي موجودة في المشروع بالفعل ('+dups+' بند)');return}
+    logAdd('إضافة بنود من المكتبة',(n+' بند')+(dups?(' — و'+dups+' كان موجود'):''),'',ep.name||'');
     save();PK.pid=null;
     go('#/p/'+ep.id+'/items');
     toast(dups?('اتضاف '+n+' بند — و'+dups+' كانوا موجودين بالفعل'):('اتضافت '+n+' بند للمشروع'));
@@ -4449,7 +4506,12 @@ function itemForm(pid,it){
       var tnew=pr?tplAddSub(pr.tplKey||tplTypeOf(pr.type),'بنودي الخاصة','بنود مضافة',name,unit):false;
       toast(tnew?'اتضاف البند + دخل قايمة النوع':'تم إضافة البند');
     }
-    else{for(var k in rec)it[k]=rec[k];toast('تم الحفظ')}
+    else{
+      var bStr=(it.name||'')+' · '+(it.unit||'')+(num(it.price)?(' · '+num(it.price)):'')+(num(it.wprice)?(' · مصنعية '+num(it.wprice)):'');
+      for(var k in rec)it[k]=rec[k];
+      logAdd('تعديل بند في مشروع',name,bStr,rec.name+' · '+rec.unit+(num(rec.price)?(' · '+num(rec.price)):'')+(num(rec.wprice)?(' · مصنعية '+num(rec.wprice)):''));
+      toast('تم الحفظ');
+    }
     save();render(false);
   });
   setTimeout(updItemTotal,0);
@@ -5304,6 +5366,9 @@ document.addEventListener('click',function(e){
   if(act==='pick-back'){var back=PK.pid;PK.P=null;PK.pid=null;go(back?'#/p/'+back+'/items':'#/projects');return}
   if(act==='tpl-open'){TPLV.k=t.getAttribute('data-k')||'villa';closeSheet();go('#/tpl/'+TPLV.k);return}
   if(act==='tpl-type'){TPLV.k=t.getAttribute('data-k')||'villa';TPLV.open={};go('#/tpl/'+TPLV.k);return}
+  if(act==='editlog'){logSheet();return}
+  if(act==='log-copy'){logCopy();return}
+  if(act==='log-share'){logShare();return}
   if(act==='tpl-topick'){go('#/pick/'+PK.k+(PK.pid?'/'+PK.pid:''));return}
   if(act==='tpl-toggle'){TPLV.open[id]=TPLV.open[id]?0:1;render(false);return}
   if(act==='tpl-add-sec'){tplSecSheet();return}
