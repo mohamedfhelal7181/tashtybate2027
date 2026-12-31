@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نقل قواعد الحماية — تشطيباتي</title>
+<style>
+  :root{--brand:#0b6b5f}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#f3f6f5;color:#1c2b28}
+  header{background:var(--brand);color:#fff;padding:16px 16px 18px}
+  header h1{margin:0;font-size:18px}
+  header p{margin:6px 0 0;font-size:12.5px;opacity:.9;line-height:1.8}
+  main{max-width:720px;margin:0 auto;padding:14px 12px 40px}
+  .card{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+  .note{background:#fff8e6;border:1px solid #f2e2b8;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.9;color:#7a5c12}
+  ol{margin:8px 0 0;padding-inline-start:20px;font-size:13px;line-height:2}
+  textarea{width:100%;min-height:340px;direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.6;padding:12px;border:1.5px solid #d7e0dd;border-radius:12px;background:#fbfdfc;resize:vertical}
+  .row{display:flex;gap:8px;margin-top:10px}
+  button{flex:1;border:0;border-radius:12px;padding:13px;font-size:14px;font-weight:800;font-family:inherit}
+  #copy{background:var(--brand);color:#fff}
+  #sel{background:#e8eeec;color:#2b3d39}
+  #msg{margin-top:8px;font-size:12.5px;min-height:18px;color:var(--brand);text-align:center}
+  .tiny{font-size:11.5px;color:#7d8d89;line-height:1.9;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>نقل قواعد الحماية</h1>
+  <p>صفحة مؤقتة — بتنقل نص القواعد من الموبايل للاب توب</p>
+</header>
+<main>
+  <div class="card">
+    <div class="note">الصفحة دي مؤقتة ومش جزء من التطبيق. الغرض منها إنك تنسخ النص على الموبايل وتلصقه في كونسول Firebase على اللاب توب.</div>
+    <ol>
+      <li>اضغط <b>«انسخ الكل»</b> تحت.</li>
+      <li>افتح اللاب توب وروح لـ <b>console.firebase.google.com</b> واختار مشروع <b>tashtebaty-6b91e</b>.</li>
+      <li>من القايمة الشمال: <b>Firestore Database</b> ثم تاب <b>Rules</b>.</li>
+      <li>امسح اللي مكتوب كله والصق النص.</li>
+      <li>اضغط <b>Publish</b>.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <textarea id="rules" spellcheck="false" autocapitalize="off" autocorrect="off">rules_version = &#x27;2&#x27;;
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(pid) {
+      return request.auth != null &amp;&amp;
+        get(/databases/$(database)/documents/projects/$(pid)).data.ownerUid == request.auth.uid;
+    }
+    function isStaff(pid) {
+      return request.auth != null &amp;&amp;
+        exists(/databases/$(database)/documents/projects/$(pid)/staff/$(request.auth.uid));
+    }
+
+    // خزنة المالك: هو بس
+    match /vaults/{uid} {
+      allow read, write: if request.auth != null &amp;&amp; request.auth.uid == uid;
+    }
+
+    // أسرار الـ PIN: مفيش قراءة لأي حد، والكتابة للمالك بس
+    match /pinsecrets/{pid} {
+      allow read: if false;
+      allow write: if isOwner(pid);
+    }
+
+    // دليل الـ PIN: بصمة الـ PIN بتوصل لصاحبها
+    match /pinhits/{h} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null &amp;&amp; request.resource.data.pid is string &amp;&amp; isOwner(request.resource.data.pid);
+    }
+
+    // نسخة الموقع بدون أي فلوس
+    match /pub/{pid} {
+      allow read: if request.auth != null &amp;&amp; (isOwner(pid) || isStaff(pid));
+      allow write: if isOwner(pid);
+    }
+
+    // سجل الموقع: إضافة بس، مفيش تعديل ولا مسح
+    match /publog/{id} {
+      allow read: if request.auth != null &amp;&amp; isOwner(resource.data.pid);
+      allow create: if request.auth != null &amp;&amp; isStaff(request.resource.data.pid)
+        &amp;&amp; request.resource.data.keys().hasOnly([&#x27;pid&#x27;,&#x27;name&#x27;,&#x27;ts&#x27;,&#x27;date&#x27;,&#x27;kind&#x27;,&#x27;itemId&#x27;,&#x27;qty&#x27;,&#x27;note&#x27;]);
+      allow update, delete: if false;
+    }
+
+    match /projects/{pid} {
+      allow read: if isOwner(pid) || isStaff(pid);
+      allow create: if request.auth != null &amp;&amp; request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if isOwner(pid);
+
+      match /items/{itemId} {
+        allow read: if isOwner(pid) || isStaff(pid);
+        allow write: if isOwner(pid);
+      }
+      match /cost/{cid} {
+        allow read, write: if isOwner(pid);
+      }
+      match /staff/{sid} {
+        allow read: if request.auth != null &amp;&amp; (request.auth.uid == sid || isOwner(pid));
+        allow create: if request.auth != null &amp;&amp; request.auth.uid == sid
+          &amp;&amp; request.resource.data.role == &#x27;site&#x27;
+          &amp;&amp; get(/databases/$(database)/documents/pinsecrets/$(pid)).data.siteHash == request.resource.data.hash
+          &amp;&amp; get(/databases/$(database)/documents/pinsecrets/$(pid)).data.version == request.resource.data.version;
+        allow update, delete: if isOwner(pid);
+      }
+    }
+  }
+}</textarea>
+    <div class="row">
+      <button id="copy">انسخ الكل</button>
+      <button id="sel">حدد النص كله</button>
+    </div>
+    <div id="msg"></div>
+    <div class="tiny">لو زرار النسخ مشتغلش على تليفونك: اضغط «حدد النص كله» وبعدين اضغط مطوّلاً على النص واختار «نسخ».</div>
+  </div>
+</main>
+<script>
+  var ta=document.getElementById('rules'),msg=document.getElementById('msg');
+  function say(t){msg.textContent=t}
+  function selectAll(){
+    ta.focus();ta.select();
+    try{ta.setSelectionRange(0,ta.value.length)}catch(e){}
+    say('اتحدد — اضغط مطوّلاً على النص واختار «نسخ»');
+  }
+  document.getElementById('sel').onclick=selectAll;
+  document.getElementById('copy').onclick=function(){
+    var ok=false;
+    try{
+      ta.focus();ta.select();
+      ok=document.execCommand('copy');
+    }catch(e){ok=false}
+    if(!ok&&navigator.clipboard){
+      navigator.clipboard.writeText(ta.value).then(function(){say('اتنسخ ✓ — روح للاب توب والصقه')}).catch(function(){selectAll()});
+      return;
+    }
+    if(ok)say('اتنسخ ✓ — روح للاب توب والصقه');else selectAll();
+  };
+</script>
+</body>
+</html>
