@@ -1992,7 +1992,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٩:٤٥ م';
+var BUILD_STAMP='٣١/١٢ — ٩:٥٥ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4402,7 +4402,7 @@ function itemForm(pid,it){
       fld('الكمية المنفذة','<input id="f-done" type="text" value="'+(isNew?'0':itemCum(pid,it.id))+' من '+num(it.qty)+'" disabled>','بتتجمع لوحدها من «المنفذ النهاردة» في التقرير اليومي')+
     '</div>'+
     '<div class="grid2">'+
-      fld('سعر الشركة للوحدة (ج.م)','<input id="f-price" type="text" inputmode="decimal" value="'+num(it.price)+'">','ده اللي بتتحاسب بيه العميل')+
+      fld('سعر الشركة للوحدة (ج.م)','<input id="f-price" type="text" inputmode="decimal" value="'+(num(it.price)||'')+'" placeholder="اكتب السعر">','ده اللي بتتحاسب بيه العميل — مفيش سعر محفوظ، إنت اللي تكتبه')+
       fld('نوع البند','<select id="f-kind">'+opts(['مصنعية + خامة','مصنعية','خامة'],it.kind||'مصنعية + خامة')+'</select>','الهالك بيتحسب على أي بند فيه خامة')+
     '</div>'+
     '<div class="grid2">'+
