@@ -1921,7 +1921,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٧:٠٠ م';
+var BUILD_STAMP='٣١/١٢ — ٧:١٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4048,23 +4048,25 @@ function pickDone(){
   if(!PK.P&&PK.pid){
     var ep=byId(S.projects,PK.pid);
     if(!ep){go('#/projects');return}
-    var have={};
+    var have={},picked=0,dups=0;
     itemsOf(ep.id).forEach(function(x){have[x.name]=1});
     t.forEach(function(sec,si){
       sec.mains.forEach(function(mn,mi){
         mn.subs.forEach(function(x,xi){
           if(!PK.sel[si+':'+mi+':'+xi])return;
-          if(have[x.n])return;
+          picked++;
+          if(have[x.n]){dups++;return}
           S.items.push({id:uid('it'),projectId:ep.id,name:x.n,unit:x.u,qty:0,price:0,wprice:0,
             kind:'مصنعية + خامة',showClient:true,tpl:true,sec:sec.s,grp:mn.n});
           n++;
         });
       });
     });
-    if(!n){toast('اختار بند أو أكتر الأول');return}
+    if(!picked){toast('اختار بند أو أكتر الأول');return}
+    if(!n){toast('البنود دي موجودة في المشروع بالفعل ('+dups+' بند)');return}
     save();PK.pid=null;
     go('#/p/'+ep.id+'/items');
-    toast('اتضافت '+n+' بند للمشروع');
+    toast(dups?('اتضاف '+n+' بند — و'+dups+' كانوا موجودين بالفعل'):('اتضافت '+n+' بند للمشروع'));
     return;
   }
   if(!PK.P){go('#/projects');return}
