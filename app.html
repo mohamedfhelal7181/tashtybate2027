@@ -2162,7 +2162,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١/١ — ٤:١٥ ص';
+var BUILD_STAMP='١/١ — ٤:٣٠ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3387,8 +3387,8 @@ function clientTextModel(m){
   }
   return L.join('\n');
 }
-function dailyText(p,rec){
-  var L=[],d=dailyLines(rec);
+function dailyText(p,rec,withPrices){
+  var L=[],d=dailyLines(rec),money=0;
   L.push('تقرير يومي');
   L.push('المشروع: '+String(p.name||''));
   L.push('التاريخ: '+fmtDateFull(rec.date));
@@ -3398,10 +3398,26 @@ function dailyText(p,rec){
     if(qs.length){
       L.push('الكميات المنفذة النهاردة:');
       qs.forEach(function(it){
-        L.push('• '+it.name+' — '+num(rec.itemDone[it.id])+' '+String(it.unit||'')+' (التراكمي '+itemCum(p.id,it.id)+' من '+num(it.qty)+')');
+        var q=num(rec.itemDone[it.id]);
+        var line='• '+it.name+' — '+q+' '+String(it.unit||'');
+        if(withPrices){
+          if(num(it.price)>0){var tot=q*num(it.price);money+=tot;line+=' × '+fmt(it.price)+' = '+fmt(tot)+' ج.م'}
+          else line+=' — بدون سعر';
+        }
+        line+=' (التراكمي '+itemCum(p.id,it.id)+' من '+num(it.qty)+')';
+        L.push(line);
       });
+      if(withPrices&&money>0)L.push('إجمالي البنود المسعّرة: '+fmt(money)+' ج.م');
     }
   }catch(e){}
+  var freeLines=(rec.free||[]).filter(function(x){return String(x.text||'').trim()});
+  if(freeLines.length){
+    L.push('');
+    L.push('شغل مش من المكتبة:');
+    freeLines.forEach(function(x){
+      L.push('• '+String(x.text||'').trim()+(num(x.qty)>0?(' — '+num(x.qty)+' '+String(x.unit||'')):''));
+    });
+  }
   L.push('');
   L.push('مين اشتغل النهاردة:');
   if(d.lab.length){
@@ -3548,6 +3564,7 @@ function delLineName(kind,did){
 function dailyDel(kind,did){
   var p=byId(S.projects,DR.pid);if(!p)return;
   var rec=dailyEnsure(p.id,DR.date);
+  if(kind==='free'){rec.free=(rec.free||[]).filter(function(x){return x.id!==did});save();render(false);return}
   if(kind==='mat'||kind==='mats')kind='mats';
   var arr=kind==='work'?rec.work:(kind==='mats'?rec.mats:(kind==='thaw'?rec.thaw:rec.lab));
   for(var i=0;i<arr.length;i++)if(arr[i].id===did){arr.splice(i,1);break}
@@ -3555,13 +3572,13 @@ function dailyDel(kind,did){
 }
 function dailySend(pid){
   var p=byId(S.projects,pid)||byId(S.projects,DR.pid);if(!p)return;
-  var txt=dailyText(p,dailyGet(p.id,DR.date));
+  var txt=dailyText(p,dailyGet(p.id,DR.date),!!(dailyGet(p.id,DR.date)||{}).showPrices);
   try{window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank')}catch(e){}
   copyText(txt,'النص اتنسخ كمان — لو واتساب مافتحش الصقه');
 }
 function dailyCopy(pid){
   var p=byId(S.projects,pid)||byId(S.projects,DR.pid);if(!p)return;
-  copyText(dailyText(p,dailyGet(p.id,DR.date)),'النص اتنسخ');
+  copyText(dailyText(p,dailyGet(p.id,DR.date),!!(dailyGet(p.id,DR.date)||{}).showPrices),'النص اتنسخ');
 }
 function dailyPrintHTML(p,rec){
   var d=dailyLines(rec);
@@ -3891,6 +3908,19 @@ function tabDaily(p){
         '</div></div>';
     }).join('')+'</div>';
   }
+  h+='<div class="sec-head"><h2>٤ج. شغل مش من المكتبة</h2><button class="btn sm" data-act="daily-add-free">+ ضيف سطر</button></div>';
+  if(!(rec.free||[]).length)h+='<div class="card">'+emptyBox('مفيش سطور حرة','اكتب أي شغل مش موجود في المكتبة — وصف وكمية، من غير سعر')+'</div>';
+  else{
+    h+='<div class="card tight">'+(rec.free||[]).map(function(x){
+      return '<div class="ditem"><div class="dline">'+
+        '<input class="din" data-dk="freetext" data-did="'+esc(x.id)+'" type="text" value="'+esc(x.text||'')+'" placeholder="الشغل — مثال: الكهربائي عمل نقطتين">'+
+        '<button class="dx" data-act="daily-del" data-dk="free" data-id="'+esc(x.id)+'" aria-label="حذف">✕</button></div>'+
+        '<div class="dsub">'+
+          '<input class="dqty" data-dk="freeqty" data-did="'+esc(x.id)+'" type="text" inputmode="decimal" value="'+(num(x.qty)||'')+'" placeholder="الكمية">'+
+          '<input class="dqty" data-dk="freeunit" data-did="'+esc(x.id)+'" type="text" value="'+esc(x.unit||'')+'" placeholder="الوحدة — اختياري">'+
+        '</div></div>';
+    }).join('')+'</div>';
+  }
   h+='<div class="sec-head"><h2>٥. صور النهاردة</h2><span class="sh-sub">بتطلع في التقرير</span></div>';
   h+='<div class="card">';
   if(!phIds.length){
@@ -3925,7 +3955,9 @@ function tabDaily(p){
   h+='<div style="height:8px"></div>';
   h+='<button class="btn ghost" data-act="speak" data-key="daily" data-read="#dy-prev" data-id="'+p.id+'">🔊 اسمع التقرير</button>';
   h+='<div class="sec-head"><h2>النص اللي هيتبعت</h2><span class="sh-sub">ده اللي المكتب هيقراه</span></div>';
-  h+='<div class="card"><div class="dprev" id="dy-prev">'+esc(dailyText(p,rec))+'</div></div>';
+  h+='<div class="sec-head"><h2>التقرير</h2></div>';
+  h+=switchRow('dy-prices','إظهار الأسعار في التقرير','مقفول = التقرير بيطلع بالكميات بس من غير فلوس',!!rec.showPrices);
+  h+='<div class="card"><div class="dprev" id="dy-prev">'+esc(dailyText(p,rec,!!rec.showPrices))+'</div></div>';
   return h;
 }
 
@@ -5175,7 +5207,7 @@ document.addEventListener('click',function(e){
     var sel=t.getAttribute('data-read')||'';
     if(sel){var rd=document.querySelector(sel);if(rd)stxt=rd.innerText||rd.textContent||''}
     if(!stxt){
-      if(sk==='daily'&&sp)stxt=dailyText(sp,dailyGet(sp.id,DR.date));
+      if(sk==='daily'&&sp)stxt=dailyText(sp,dailyGet(sp.id,DR.date),!!(dailyGet(sp.id,DR.date)||{}).showPrices);
       else if(sk==='client'&&sp){freezeClientSnap(sp);stxt=clientText(sp)}
       else if(sk==='cmode'&&CMODEL)stxt=clientTextModel(CMODEL);
     }
@@ -5519,6 +5551,11 @@ document.addEventListener('click',function(e){
     tm.subs.forEach(function(x,xi){PK.sel[ms+':'+mm+':'+xi]=al?0:1});
     render(false);return;
   }
+  if(act==='daily-add-free'){
+    var rp=byId(S.projects,r.id),rr=rp?dailyGet(rp.id,DR.date):null;
+    if(rr){rr.free=rr.free||[];rr.free.push({id:uid('fr'),text:'',qty:'',unit:''});save();render(false)}
+    return;
+  }
   if(act==='daily-jump'){
     var jr=document.querySelector('[data-dk="itemdone"][data-did="'+id+'"]');
     if(jr){jr.scrollIntoView({block:'center'});try{jr.focus()}catch(e){}}
@@ -5604,6 +5641,11 @@ document.addEventListener('click',function(e){
 
 document.addEventListener('change',function(e){
   if(e.target&&e.target.id==='dy-date'){DR.date=e.target.value||todayISO();render(false);return}
+  if(e.target&&e.target.id==='dy-prices'){
+    var pp=byId(S.projects,DR.pid);
+    if(pp){var pr2=dailyEnsure(pp.id,DR.date);pr2.showPrices=!!e.target.checked;save()}
+    render(false);return;
+  }
   if(e.target&&e.target.getAttribute&&e.target.getAttribute('data-dk')==='matname'){
     render(false);
     return;
@@ -5658,6 +5700,19 @@ document.addEventListener('change',function(e){
   }
 });
 document.addEventListener('input',function(e){
+  if(e.target&&e.target.getAttribute&&['freetext','freeqty','freeunit'].indexOf(e.target.getAttribute('data-dk'))>-1){
+    var fp=byId(S.projects,DR.pid);if(!fp)return;
+    var fr=dailyEnsure(fp.id,DR.date),fid=e.target.getAttribute('data-did');
+    var fo=(fr.free||[]).filter(function(x){return x.id===fid})[0];
+    if(fo){
+      var fk=e.target.getAttribute('data-dk');
+      if(fk==='freetext')fo.text=e.target.value;
+      else if(fk==='freeqty')fo.qty=e.target.value;
+      else fo.unit=e.target.value;
+      save();dailyRefresh();
+    }
+    return;
+  }
   if(e.target&&e.target.id==='pick-q'){
     PK.q=e.target.value;render(false);
     var f=document.getElementById('pick-q');
