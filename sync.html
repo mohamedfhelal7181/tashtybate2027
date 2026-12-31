@@ -618,12 +618,14 @@ body.cmode{padding-bottom:10px}
       CLOUD.uid=j.localId;saveTok();return CLOUD.tok;
     });
   };
-  CLOUD.sha=function(str){
-    var b=new TextEncoder().encode(str);
-    return crypto.subtle.digest('SHA-256',b).then(function(d){
-      var a=Array.prototype.slice.call(new Uint8Array(d));
-      return a.map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('');
-    });
+  CLOUD.pin=function(pin,salt){
+    var enc=new TextEncoder();
+    return crypto.subtle.importKey('raw',enc.encode(String(pin)),{name:'PBKDF2'},false,['deriveBits'])
+      .then(function(k){return crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('tashyibat|'+String(salt||'')),iterations:120000,hash:'SHA-256'},k,256)})
+      .then(function(bits){
+        var a=Array.prototype.slice.call(new Uint8Array(bits));
+        return a.map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('');
+      });
   };
   CLOUD.signOut=function(){clearTok();location.reload()};
   window.addEventListener('online',function(){if(CLOUD.active){pill('رجع النت — بيزامن…','busy');doPush()}});
@@ -5259,9 +5261,11 @@ if('serviceWorker' in navigator){
   function el(id){return document.getElementById(id)}
   function msg(id,t){var m=el(id);if(m)m.textContent=t||''}
   /* --- إضافة رابط الدخول بالـ PIN في شاشة الدخول --- */
+  var pinAuto=false;
   setInterval(function(){
     var host=el('cloud-auth');
     if(!host||getComputedStyle(host).display==='none')return;
+    if(!pinAuto&&/[?&]p=/.test(location.search)){pinAuto=true;showPinLogin();return}
     var card=host.querySelector('.cloud-card');
     if(!card||card.querySelector('#ca-pin-link'))return;
     var b=document.createElement('button');
@@ -5284,24 +5288,22 @@ if('serviceWorker' in navigator){
     if(saved)el('cp-name').value=saved;
   }
   function enterSite(){
+    var qs={};location.search.replace(/^\?/,'').split('&').forEach(function(kv){if(!kv)return;var a=kv.split('=');qs[a[0]]=decodeURIComponent(a[1]||'')});
+    var pid=qs.p||'',ver=qs.v||'';
     var pin=(el('cp-pin').value||'').trim();
     var nm=(el('cp-name').value||'').trim();
-    if(pin.length<4){msg('cp-msg','PIN الموقع ٤ أرقام على الأقل');return}
+    if(!pid){msg('cp-msg','افتح اللينك اللي محمد بعتهولك — مش الصفحة العادية');return}
+    if(pin.length<6){msg('cp-msg','PIN الموقع ٦ أرقام على الأقل');return}
     if(!nm){msg('cp-msg','اكتب اسمك عشان محمد يعرف مين سجّل');return}
     msg('cp-msg','بيدور…');
-    (CLOUD.anon?CLOUD.anon():Promise.resolve()).then(function(){return CLOUD.sha(pin)}).then(function(h){
-      return CLOUD.api('GET','pinhits/'+h).then(function(doc){
-        var f=(doc&&doc.fields)||{};
-        if(!f.pid)throw {empty:true};
-        SITE.pid=f.pid.stringValue;SITE.role=(f.role&&f.role.stringValue)||'site';
-        SITE.name=nm;SITE.mode=true;
-        var ver=1;try{var jj=JSON.parse(f.json.stringValue);ver=jj.version||1}catch(e){}
-        try{localStorage.setItem('site.name',nm);localStorage.setItem('site.pid',SITE.pid);localStorage.setItem('site.role',SITE.role)}catch(e){}
-        CLOUD.api('PATCH','projects/'+SITE.pid+'/staff/'+CLOUD.uid+'?updateMask.fieldPaths=role&updateMask.fieldPaths=hash&updateMask.fieldPaths=version&updateMask.fieldPaths=name',
-          {fields:{role:{stringValue:'site'},hash:{stringValue:h},version:{integerValue:String(ver)},name:{stringValue:nm}}})
-          .catch(function(){}).then(loadSite);
-      });
-    }).catch(function(e){msg('cp-msg',e&&e.empty?'PIN غلط — راجعه مع محمد':'مش قادر يدخل — جرّب تاني')});
+    (CLOUD.anon?CLOUD.anon():Promise.resolve()).then(function(){return CLOUD.pin(pin,pid)}).then(function(h){
+      SITE.pid=pid;SITE.role='site';SITE.name=nm;SITE.mode=true;
+      try{localStorage.setItem('site.name',nm);localStorage.setItem('site.pid',pid);localStorage.setItem('site.role','site')}catch(e){}
+      return CLOUD.api('PATCH','projects/'+pid+'/staff/'+CLOUD.uid+'?updateMask.fieldPaths=role&updateMask.fieldPaths=hash&updateMask.fieldPaths=version&updateMask.fieldPaths=name',
+        {fields:{role:{stringValue:'site'},hash:{stringValue:h},version:{integerValue:String(ver)},name:{stringValue:nm}}})
+        .then(loadSite)
+        .catch(function(e){msg('cp-msg',(e&&e.status===403)?'PIN غلط — راجعه مع محمد':'مش قادر يدخل — جرّب تاني')});
+    }).catch(function(){msg('cp-msg','مش قادر يدخل — جرّب تاني')});
   }
   function loadSite(){
     CLOUD.api('GET','pub/'+SITE.pid).then(function(doc){
@@ -5396,15 +5398,14 @@ if('serviceWorker' in navigator){
     if(sp.length<6){m.textContent='PIN الموقع ٦ أرقام على الأقل';return}
     m.textContent='بيحفظ…';
     var ver=Date.now();
-    Promise.all([CLOUD.sha(sp),op?CLOUD.sha(op):Promise.resolve('')]).then(function(hs){
+    Promise.all([CLOUD.pin(sp,pid),op?CLOUD.pin(op,pid):Promise.resolve('')]).then(function(hs){
       var siteHash=hs[0],ownerHash=hs[1];
       var secret={ownerHash:ownerHash,siteHash:siteHash,version:ver};
-      return CLOUD.api('PATCH','pinsecrets/'+pid+'?updateMask.fieldPaths=json&updateMask.fieldPaths=siteHash&updateMask.fieldPaths=ownerHash&updateMask.fieldPaths=version',{fields:{json:{stringValue:JSON.stringify(secret)},siteHash:{stringValue:siteHash},ownerHash:{stringValue:ownerHash||''},version:{integerValue:String(ver)}}})
-        .then(function(){return CLOUD.api('PATCH','pinhits/'+siteHash+'?updateMask.fieldPaths=pid&updateMask.fieldPaths=json',{fields:{pid:{stringValue:pid},json:{stringValue:JSON.stringify({pid:pid,role:'site',version:ver})}}})})
-        .then(function(){if(!ownerHash)return;return CLOUD.api('PATCH','pinhits/'+ownerHash+'?updateMask.fieldPaths=pid&updateMask.fieldPaths=json',{fields:{pid:{stringValue:pid},json:{stringValue:JSON.stringify({pid:pid,role:'owner',version:ver})}}})})
+      return CLOUD.api('PATCH','pinsecrets/'+pid+'?updateMask.fieldPaths=json&updateMask.fieldPaths=siteHash&updateMask.fieldPaths=ownerHash&updateMask.fieldPaths=version',
+        {fields:{json:{stringValue:JSON.stringify(secret)},siteHash:{stringValue:siteHash},ownerHash:{stringValue:ownerHash||''},version:{integerValue:String(ver)}}})
         .then(function(){
-          m.textContent='اتحفظ ✓ — ادي PIN الموقع للمشرف';
-          setTimeout(function(){var h=document.getElementById('pin-sheet');if(h)h.innerHTML=''},1400);
+          var link=location.origin+location.pathname+'?p='+encodeURIComponent(pid)+'&v='+ver;
+          m.innerHTML='اتحفظ ✓ — ابعت اللينك ده للمشرف مع الـ PIN:<br><span style="direction:ltr;display:inline-block;word-break:break-all;font-size:11px">'+esc(link)+'</span>';
         });
     }).catch(function(e){
       m.textContent=(e&&e.status===403)?'محتاج تنشر قواعد الحماية الأول':'مش قادر يحفظ — جرّب تاني';
