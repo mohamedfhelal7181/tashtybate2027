@@ -1613,7 +1613,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٤:٢٥ م';
+var BUILD_STAMP='٣١/١٢ — ٤:٣٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3658,7 +3658,7 @@ function tplSubSheet(si,mi,xi){
 /* اختيار البنود وقت إنشاء المشروع */
 var PK={k:'villa',sel:{},P:null,pid:null,open:{}};
 function pickOpen(k,P,pid){
-  PK.k=k;PK.P=P||null;PK.pid=pid||null;PK.sel={};PK.open={0:1};
+  PK.k=k;PK.P=P||null;PK.pid=pid||null;PK.sel={};PK.open={};PK.mopen={};
   if(!pid)tplOf(k).forEach(function(sec,si){sec.mains.forEach(function(m,mi){m.subs.forEach(function(x,xi){PK.sel[si+':'+mi+':'+xi]=1})})});
   go('#/pick/'+k+(pid?'/'+pid:''));
 }
@@ -3686,8 +3686,13 @@ function viewPick(){
        (sec.b?'<span style="margin-inline-start:auto"></span>':'<button class="btn sm ghost" data-act="pick-sec" data-id="'+si+'" style="margin-inline-start:auto;padding:6px 10px;font-size:11.5px">'+(on===subs?'إزالة القسم':'حدد القسم')+'</button>')+'</div>';
     if(!open)return;
     sec.mains.forEach(function(mn,mi){
-      h+='<div style="display:flex;align-items:center;gap:8px;margin:8px 3px 5px"><b style="font-size:13px">'+esc(mn.n)+'</b>'+
-         (sec.b?'':'<button class="btn sm ghost" data-act="pick-main" data-sec="'+si+'" data-main="'+mi+'" style="margin-inline-start:auto;padding:5px 9px;font-size:11px">'+(mn.subs.every(function(x,xi){return PK.sel[si+':'+mi+':'+xi]})?'إزالة':'حدد')+'</button>')+'</div>';
+      var mkey=si+':'+mi,mopen=!!PK.mopen[mkey],mon=0;
+      mn.subs.forEach(function(x,xi){if(PK.sel[mkey+':'+xi])mon++});
+      h+='<div data-act="pick-mtoggle" data-sec="'+si+'" data-main="'+mi+'" style="display:flex;align-items:center;gap:8px;margin:8px 3px 5px;cursor:pointer">'+
+         '<b style="font-size:13px">'+(mopen?'▾ ':'▸ ')+esc(mn.n)+'</b>'+
+         '<span class="tiny muted" style="font-size:11px">'+mon+'/'+mn.subs.length+'</span>'+
+         (sec.b?'':'<button class="btn sm ghost" data-act="pick-main" data-sec="'+si+'" data-main="'+mi+'" style="margin-inline-start:auto;padding:5px 9px;font-size:11px">'+(mn.subs.every(function(x,xi){return PK.sel[mkey+':'+xi]})?'إزالة':'حدد')+'</button>')+'</div>';
+      if(!mopen)return;
       h+='<div class="card" style="padding:2px 12px">'+mn.subs.map(function(x,xi){
         var key=si+':'+mi+':'+xi,onc=!!PK.sel[key];
         return '<div class="row"'+(sec.b?'':' data-act="pick-tog" data-id="'+key+'"')+' style="'+(sec.b?'':'cursor:pointer')+'">'+
@@ -4733,6 +4738,10 @@ document.addEventListener('click',function(e){
     return;
   }
   if(act==='pick-toggle'){PK.open[id]=PK.open[id]?0:1;render(false);return}
+  if(act==='pick-mtoggle'&&t.getAttribute('data-act')==='pick-mtoggle'){
+    var msi=t.getAttribute('data-sec'),mmi=t.getAttribute('data-main'),mk=msi+':'+mmi;
+    PK.mopen[mk]=PK.mopen[mk]?0:1;render(false);return;
+  }
   if(act==='pick-sec'){
     var psi=+id,ts=tplOf(PK.k)[psi],all=true;
     if(ts.b)return;
