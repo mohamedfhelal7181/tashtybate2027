@@ -492,7 +492,7 @@ body.cmode{padding-bottom:10px}
         COLS.forEach(function(c){st[c]=(data.cols[c]||[]).map(function(r){return r})});
         CLOUD.dels=data.dels||{};
       }
-      CLOUD.ready=true;CLOUD.active=true;CLOUD.cbState=st;
+      CLOUD.ready=true;CLOUD.active=true;CLOUD.serverHasData=!!data.cols;CLOUD.cbState=st;
       CLOUD.cb(st);pill('متزامن ✓','ok');
       if(!data.cols)doPush();
     }).catch(function(e){
@@ -532,6 +532,8 @@ body.cmode{padding-bottom:10px}
     Object.keys(CLOUD.stamp).forEach(function(k){
       if(!seen[k]){CLOUD.dels[k.split('/')[1]]=t;delete CLOUD.stamp[k]}
     });
+    var total=0;COLS.forEach(function(c){total+=(cols[c]||[]).length});
+    if(total===0&&CLOUD.serverHasData){pill('متزامن ✓','ok');return}
     var payload=JSON.stringify({cols:cols,dels:CLOUD.dels,updatedAt:t,schema:1});
     CLOUD.busy=true;
     api('PATCH','vaults/'+CLOUD.uid+'?updateMask.fieldPaths=json',{fields:{json:{stringValue:payload}}})
