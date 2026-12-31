@@ -1163,6 +1163,7 @@ function itemTotal(it){
 /* إجمالي المنفذ: على الكمية المنفذة مش المطلوبة */
 function itemDoneTotal(it){
   var cum=itemCum(it.projectId,it.id);
+  if(!(cum>0))return 0;
   var base;
   if(it.daysOn)base=num(it.qty)*itemDays(it)*num(it.price);
   else base=(it.unit==='مقطوعية')?num(it.price):cum*num(it.price);
@@ -2172,7 +2173,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١/١ — ٥:٣٠ ص';
+var BUILD_STAMP='١/١ — ٥:٤٠ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
