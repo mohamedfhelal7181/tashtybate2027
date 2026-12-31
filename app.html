@@ -1000,6 +1000,44 @@ function logShare(){
   logCopy();
 }
 
+/* ترحيل مرة واحدة: المصنعية تبقى إجمالي للبند وداخلة في إجمالي البند، من غير ما تتغير فلوسه */
+function migrateLumpLabor(){
+  if(!S||!Array.isArray(S.items))return false;
+  if((S.lumpV||0)>=1)return false;
+  var byProj={},count=0;
+  S.items.forEach(function(it){
+    if(!it||it.wLump)return;
+    var qty=num(it.qty),price=num(it.price),w=num(it.wprice);
+    var oldTotal=itemTotal(it);
+    var lump=(it.unit==='مقطوعية')?w:Math.round(qty*w*100)/100;
+    var before='';
+    if(qty)before=qty+' × '+price;
+    if(w)before+=(before?' · ':'')+'مصنعية '+w+' للوحدة';
+    it.wLump=true;it.wprice=lump;it.wmig=1;
+    var newTotal=itemTotal(it);
+    if(w>0){
+      count++;
+      logAdd('تحويل المصنعية لإجمالي البند',it.name||'',
+        (before||'—')+' · إجمالي '+fmt(oldTotal),
+        'مصنعية '+fmt(lump)+' إجمالي · إجمالي '+fmt(newTotal));
+      var pid=it.projectId||'';
+      if(!byProj[pid])byProj[pid]={before:0,after:0};
+      byProj[pid].before+=oldTotal;byProj[pid].after+=newTotal;
+    }
+  });
+  Object.keys(byProj).forEach(function(pid){
+    var pr=byId(S.projects,pid);
+    logAdd('إجمالي مشروع اتغيّر',pr?pr.name:'مشروع',
+      'قبل '+fmt(byProj[pid].before),'بعد '+fmt(byProj[pid].after));
+  });
+  S.lumpV=1;
+  try{save()}catch(e){}
+  if(count){
+    try{toast('اتحوّل '+count+' بند لنظام المصنعية الإجمالية — التفاصيل في «سجل التعديلات»')}catch(e){}
+  }
+  return count>0;
+}
+
 /* ترحيل: أي بند سقالة وحدته بالشهر ومتر مربع → «حطة/يوم». مرة واحدة لكل بند */
 function isScaffoldName(n){return /سقال/.test(String(n||''))}
 function isMonthAreaUnit(u){
@@ -1231,6 +1269,7 @@ function enterApp(){
   try{history.replaceState(null,'','#/projects')}catch(e){}
   applyIdleFromState();
   try{fixScaffoldUnits()}catch(e){}
+  try{migrateLumpLabor()}catch(e){}
   render(true);
   setTimeout(function(){try{photoSync()}catch(e){}},1500);
 }
@@ -2077,7 +2116,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١/١ — ٢:٣٠ ص';
+var BUILD_STAMP='١/١ — ٢:٥٠ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
