@@ -496,6 +496,7 @@ body.cmode{padding-bottom:10px}
       CLOUD.ready=true;CLOUD.active=true;CLOUD.serverHasData=!!data.cols;CLOUD.cbState=st;
       CLOUD.cb(st);pill('متزامن ✓','ok');
       try{publishMirror(st)}catch(e){}
+      try{pullLog()}catch(e){}
       if(!data.cols)doPush();
     }).catch(function(e){
       if(e&&e.status===403){
