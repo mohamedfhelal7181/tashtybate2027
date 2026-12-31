@@ -1000,16 +1000,40 @@ function logShare(){
   logCopy();
 }
 
-/* ترحيل: أي بند سقالة إيجار لسه بوحدة «م²/شهر» القديمة → «حطة/يوم» */
+/* ترحيل: أي بند سقالة وحدته بالشهر ومتر مربع → «حطة/يوم». مرة واحدة لكل بند */
+function isScaffoldName(n){return /سقال/.test(String(n||''))}
+function isMonthAreaUnit(u){
+  var s=String(u||'').replace(/\u00a0/g,' ').replace(/\s+/g,'');
+  if(!s)return false;
+  if(/شهر/.test(s)&&/(م2|م²|مترمربع|مترمربّع)/.test(s))return true;
+  return false;
+}
 function fixScaffoldUnits(){
-  if(!S||!Array.isArray(S.items))return false;
+  if(!S)return false;
   var changed=false;
-  S.items.forEach(function(it){
-    if(!it||!it.name)return;
-    if(String(it.name).indexOf('سقالات معدنية إيجار')!==0)return;
-    var u=String(it.unit||'');
-    if(u==='م²/شهر'||u==='م2/شهر'){it.unit='حطة/يوم';changed=true}
+  function fixObj(o){
+    if(!o||o.umig)return;
+    if(!isScaffoldName(o.n||o.name))return;
+    if(!isMonthAreaUnit(o.u||o.unit))return;
+    if(o.u!==undefined)o.u='حطة/يوم'; else o.unit='حطة/يوم';
+    o.umig=1;changed=true;
+  }
+  if(Array.isArray(S.items))S.items.forEach(function(it){
+    if(!it||it.umig)return;
+    if(!isScaffoldName(it.name))return;
+    if(!isMonthAreaUnit(it.unit))return;
+    it.unit='حطة/يوم';it.umig=1;changed=true;
   });
+  try{
+    if(S.tpl&&typeof S.tpl==='object'){
+      Object.keys(S.tpl).forEach(function(k){
+        (S.tpl[k]||[]).forEach(function(sc){
+          (sc.mains||[]).forEach(function(m){(m.subs||[]).forEach(fixObj)});
+          (sc.items||[]).forEach(fixObj);
+        });
+      });
+    }
+  }catch(e){}
   if(changed){try{save()}catch(e){}}
   return changed;
 }
@@ -2045,7 +2069,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١/١ — ١:٠٥ ص';
+var BUILD_STAMP='١/١ — ١:٢٠ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4827,7 +4851,7 @@ function importFile(file){
     var d;
     try{d=JSON.parse(String(fr.result))}catch(e){toast('الملف مش نسخة صحيحة');return}
     if(d&&d.kind==='full'&&d.env&&d.env.data){askImportFull(d);return}
-    if(d&&d.kind==='fullplain'&&d.state&&Array.isArray(d.state.projects)){restoreFull(d.state,d.photos||{});return}
+    if(d&&d.kind==='fullplain'&&d.state&&Array.isArray(d.state.projects)){restoreFull(d.state,d.photos||{});setTimeout(function(){try{fixScaffoldUnits()}catch(e){}},50);return}
     if(d&&d.kind==='encrypted'&&d.env&&d.env.data){askImportSecret(d.env);return}
     var st=(d&&d.state&&Array.isArray(d.state.projects))?d.state:(Array.isArray(d.projects)?d:null);
     if(!st){toast('الملف مش نسخة صحيحة');return}
