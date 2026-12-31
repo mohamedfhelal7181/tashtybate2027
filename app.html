@@ -470,6 +470,7 @@ body.cmode{padding-bottom:10px}
       '<div id="cv-msg" class="cloudv-msg"></div>'+
       '<button id="cv-go" class="cloudv-btn">دخول</button>'+
       '<button id="cv-new" class="cloudv-link">أول مرة؟ اعمل حساب جديد</button>'+
+      '<button id="cv-skip" class="cloudv-link" style="opacity:.85">متابعة من غير حساب — شغل على الجهاز ده بس</button>'+
       '<div class="cloudv-note">بعد الدخول هيسألك الـ PIN بتاعك — هو اللي بيفك تشفير شغلك، ونفسه على كل أجهزتك.</div>'+
       '</div></div>';
     var m=document.getElementById('cv-msg');
@@ -494,6 +495,11 @@ body.cmode{padding-bottom:10px}
     }
     document.getElementById('cv-go').onclick=function(){go(false)};
     document.getElementById('cv-new').onclick=function(){go(true)};
+    var sk=document.getElementById('cv-skip');
+    if(sk)sk.onclick=function(){
+      try{localStorage.setItem('tashyibat2.nocloud.v1','1')}catch(e){}
+      if(onDone)onDone();
+    };
   };
   V.init();
 })();
@@ -1915,7 +1921,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٦:٤٠ م';
+var BUILD_STAMP='٣١/١٢ — ٦:٤٥ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -5358,7 +5364,8 @@ window.addEventListener('hashchange',function(){var h=String(location.hash||'');
 /* ============ بدء ============ */
 function boot(){
   if(CLIENT){clientBoot();return}
-  if(!readEnv()&&window.CLOUDV&&!CLOUDV.signedIn()){
+  var noCloud=false;try{noCloud=localStorage.getItem('tashyibat2.nocloud.v1')==='1'}catch(e){}
+  if(!readEnv()&&!noCloud&&window.CLOUDV&&!CLOUDV.signedIn()){
     CLOUDV.renderLogin(function(){boot()});
     return;
   }
