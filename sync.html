@@ -5284,8 +5284,11 @@ if('serviceWorker' in navigator){
         if(!f.pid)throw {empty:true};
         SITE.pid=f.pid.stringValue;SITE.role=(f.role&&f.role.stringValue)||'site';
         SITE.name=nm;SITE.mode=true;
+        var ver=1;try{var jj=JSON.parse(f.json.stringValue);ver=jj.version||1}catch(e){}
         try{localStorage.setItem('site.name',nm);localStorage.setItem('site.pid',SITE.pid);localStorage.setItem('site.role',SITE.role)}catch(e){}
-        loadSite();
+        CLOUD.api('PATCH','projects/'+SITE.pid+'/staff/'+CLOUD.uid+'?updateMask.fieldPaths=role&updateMask.fieldPaths=hash&updateMask.fieldPaths=version&updateMask.fieldPaths=name',
+          {fields:{role:{stringValue:'site'},hash:{stringValue:h},version:{integerValue:String(ver)},name:{stringValue:nm}}})
+          .catch(function(){}).then(loadSite);
       });
     }).catch(function(e){msg('cp-msg',e&&e.empty?'PIN غلط — راجعه مع محمد':'مش قادر يدخل — جرّب تاني')});
   }
@@ -5384,7 +5387,7 @@ if('serviceWorker' in navigator){
     Promise.all([CLOUD.sha(sp),op?CLOUD.sha(op):Promise.resolve('')]).then(function(hs){
       var siteHash=hs[0],ownerHash=hs[1];
       var secret={ownerHash:ownerHash,siteHash:siteHash,version:ver};
-      return CLOUD.api('PATCH','pinsecrets/'+pid+'?updateMask.fieldPaths=json',{fields:{json:{stringValue:JSON.stringify(secret)}}})
+      return CLOUD.api('PATCH','pinsecrets/'+pid+'?updateMask.fieldPaths=json&updateMask.fieldPaths=siteHash&updateMask.fieldPaths=ownerHash&updateMask.fieldPaths=version',{fields:{json:{stringValue:JSON.stringify(secret)},siteHash:{stringValue:siteHash},ownerHash:{stringValue:ownerHash||''},version:{integerValue:String(ver)}}})
         .then(function(){return CLOUD.api('PATCH','pinhits/'+siteHash+'?updateMask.fieldPaths=pid&updateMask.fieldPaths=json',{fields:{pid:{stringValue:pid},json:{stringValue:JSON.stringify({pid:pid,role:'site',version:ver})}}})})
         .then(function(){if(!ownerHash)return;return CLOUD.api('PATCH','pinhits/'+ownerHash+'?updateMask.fieldPaths=pid&updateMask.fieldPaths=json',{fields:{pid:{stringValue:pid},json:{stringValue:JSON.stringify({pid:pid,role:'owner',version:ver})}}})})
         .then(function(){
@@ -5401,6 +5404,7 @@ if('serviceWorker' in navigator){
     if(t.id==='pin-close'){var h=document.getElementById('pin-sheet');if(h)h.innerHTML='';return}
     if(t.id==='pin-setup'){e.preventDefault();openPinSheet();return}
   },true);
+  window.__savePins=savePins;window.__enterSite=enterSite;window.__openPinSheet=openPinSheet;
   window.SITE.render=renderSite;
 })();
 </script>
