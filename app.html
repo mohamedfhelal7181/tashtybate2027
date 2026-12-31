@@ -1070,9 +1070,13 @@ function itemsOf(pid){return S.items.filter(function(x){return x.projectId===pid
 function tasksOf(pid){return S.tasks.filter(function(x){return x.projectId===pid})}
 function plansOf(pid){return S.plans.filter(function(x){return x.projectId===pid})}
 function pointsOf(pid){return S.points.filter(function(x){return x.projectId===pid})}
-function itemTotal(it){return it.unit==='مقطوعية'?num(it.price):num(it.qty)*num(it.price)}
-/* سعر الصنايعي/التكلفة للوحدة (بدون هالك) */
-function itemCost(it){return it.unit==='مقطوعية'?num(it.wprice):num(it.qty)*num(it.wprice)}
+function itemTotal(it){
+  var base=it.unit==='مقطوعية'?num(it.price):num(it.qty)*num(it.price);
+  if(it.wLump)base+=num(it.wprice);
+  return base;
+}
+/* تكلفة الصنايعي (بدون هالك): إجمالي للبند لو wLump، وإلا لكل وحدة */
+function itemCost(it){return it.wLump?num(it.wprice):(it.unit==='مقطوعية'?num(it.wprice):num(it.qty)*num(it.wprice))}
 function wastePctOf(p){return p&&p.wastePct!=null?num(p.wastePct):5}
 function markupPctOf(p){return p&&p.markupPct!=null?num(p.markupPct):0}
 /* الهالك بيتحسب على البنود اللي فيها خامات (مش المصنعية بس) */
@@ -2073,7 +2077,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١/١ — ٢:٠٥ ص';
+var BUILD_STAMP='١/١ — ٢:٣٠ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -2231,7 +2235,7 @@ function tabItems(p){
           '<span class="tiny muted">× '+fmt(it.price)+' ج.م</span>'+
         '</div>'+
         '<div class="row-sub tiny">'+(it.unit==='مقطوعية'?('المنفذ '+(itemCum(p.id,it.id)>0?'خلص':'لسه')):('المطلوب '+num(it.qty)+' '+esc(it.unit||'')+' · المنفذ '+itemCum(p.id,it.id)))+((itemPct(it,p.id)!==null)?' · '+Math.round(itemPct(it,p.id))+'%':'')+'</div>'+
-        (num(it.wprice)>0?'<div class="row-sub tiny">الشركة '+fmt(it.price)+' · الصنايعي '+fmt(it.wprice)+' · فرق الوحدة '+fmt(num(it.price)-num(it.wprice))+' ج.م</div>':'' )+
+        (num(it.wprice)>0?'<div class="row-sub tiny">الشركة '+fmt(it.price)+' × '+num(it.qty)+' · المصنعية '+(it.wLump?'':'للوحدة ')+fmt(it.wprice)+' ج.م · إجمالي البند '+fmt(itemTotal(it))+' ج.م</div>':'' )+
         (it.grp?'<div class="row-tags"><span class="chip gray">'+esc(it.grp)+'</span></div>':'')+
         (it.showClient?'':'<div class="row-tags"><span class="chip gray">مش ظاهر للعميل</span></div>')+
         '</div><div class="row-end"><div class="amt">'+fmt(t)+' <small>ج.م</small></div>'+
@@ -4232,7 +4236,7 @@ function pickDone(){
           picked++;
           if(have[x.n]){dups++;return}
           S.items.push({id:uid('it'),projectId:ep.id,name:x.n,unit:x.u,qty:0,price:0,wprice:0,
-            kind:(x.k||'مصنعية + خامة'),showClient:true,tpl:true,sec:sec.s,grp:mn.n,price:num(x.p),wprice:num(x.w)});
+            kind:(x.k||'مصنعية + خامة'),showClient:true,tpl:true,sec:sec.s,grp:mn.n,price:num(x.p),wprice:num(x.w),wLump:true});
           n++;
         });
       });
@@ -4253,7 +4257,7 @@ function pickDone(){
       mn.subs.forEach(function(x,xi){
         if(!PK.sel[si+':'+mi+':'+xi])return;
         S.items.push({id:uid('it'),projectId:p.id,name:x.n,unit:x.u,qty:0,price:0,wprice:0,
-          kind:(x.k||'مصنعية + خامة'),showClient:true,tpl:true,sec:sec.s,grp:mn.n,price:num(x.p),wprice:num(x.w)});
+          kind:(x.k||'مصنعية + خامة'),showClient:true,tpl:true,sec:sec.s,grp:mn.n,price:num(x.p),wprice:num(x.w),wLump:true});
         n++;
       });
     });
@@ -4498,22 +4502,23 @@ function projectForm(p){
 /* --- بند --- */
 function itemForm(pid,it){
   var isNew=!it;
-  it=it||{unit:'م²',showClient:true,qty:1,price:0,wprice:0,kind:'مصنعية + خامة'};
+  it=it||{unit:'م²',showClient:true,qty:1,price:0,wprice:0,wLump:true,kind:'مصنعية + خامة'};
   var body=
     fld('اسم البند','<input id="f-name" type="text" value="'+esc(it.name||'')+'" placeholder="مثال: محارة حوائط وأسقف">')+
     fld('الوحدة','<input id="f-unit" type="text" value="'+esc(it.unit||'')+'" placeholder="م² / شباك / حطة / باليوم… اكتبها زي ما بتتعامل بيها">','اختار من القايمة أو اكتب وحدة من عندك — بتتحفظ وتفضل موجودة بعد كده')+
     '<div class="grid2">'+
-      fld('الكمية المطلوبة','<input id="f-qty" type="text" inputmode="decimal" value="'+num(it.qty)+'"'+(it.unit==='مقطوعية'?' disabled':'')+'>','من العقد — دي أساس نسبة الإنجاز')+
+      fld('الكمية المطلوبة','<input id="f-qty" type="text" inputmode="decimal" value="'+(num(it.qty)||'')+'" placeholder="اكتب الكمية"'+(it.unit==='مقطوعية'?' disabled':'')+'>','من العقد — دي أساس نسبة الإنجاز')+
       fld('الكمية المنفذة','<input id="f-done" type="text" inputmode="decimal" value="'+(isNew?'0':itemCum(pid,it.id))+'">','بتتجمع لوحدها من «المنفذ النهاردة» في التقرير اليومي — وتقدر تكتبها بإيدك هنا لو عايز')+
     '</div>'+
     '<div class="grid2">'+
-      fld('سعر الوحدة — سعر الشركة (اختياري)','<input id="f-price" type="text" inputmode="decimal" value="'+(num(it.price)||'')+'" placeholder="0.00">','ده اللي بتتحاسب بيه العميل')+
+      fld('سعر الوحدة — سعر الشركة (ج.م) اختياري','<input id="f-price" type="text" inputmode="decimal" value="'+(num(it.price)||'')+'" placeholder="0.00 ج.م">','ده اللي بتتحاسب بيه العميل — للوحدة الواحدة')+
       fld('نوع البند','<select id="f-kind">'+opts(['مصنعية + خامة','مصنعية','خامة'],it.kind||'مصنعية + خامة')+'</select>','الهالك بيتحسب على أي بند فيه خامة')+
     '</div>'+
     '<div class="grid2">'+
-      fld('المصنعية — سعر الصنايعي (اختياري)','<input id="f-wprice" type="text" inputmode="decimal" value="'+(num(it.wprice)||'')+'" placeholder="0.00">','ده اللي بتدفعه إنت — داخلي')+
+      fld('المصنعية — سعر الصنايعي (ج.م) اختياري','<input id="f-wprice" type="text" inputmode="decimal" value="'+(num(it.wprice)||'')+'" placeholder="0.00 ج.م">','إجمالي للبند كله — بيتضاف على إجمالي البند')+
       '<div></div>'+
     '</div>'+
+    switchRow('f-wlump','المصنعية إجمالي للبند كله','مش لكل وحدة — مثال: ٣ حطات × ٥٠ + مصنعية ٣٠٠ = ٤٥٠',it.wLump!==false)+
     '<div class="card" style="box-shadow:none;background:#f4f8fa;padding:10px 12px;margin:0 0 11px;display:flex;justify-content:space-between;align-items:center"><span class="tiny muted">إجمالي البند</span><b id="f-total" class="brand">0 ج.م</b></div>'+
     switchRow('f-show','يظهر للعميل','البند يظهر في تقرير العميل بالكمية فقط',it.showClient!==false)+
     (isNew?'':delBtn('del-item',it.id));
@@ -4524,7 +4529,7 @@ function itemForm(pid,it){
     var qty=unit==='مقطوعية'?1:num(val('f-qty'));
     var price=num(val('f-price'));
     var note='';
-    var rec={name:name,unit:unit,note:(it.note||''),qty:qty,price:price,wprice:num(val('f-wprice')),kind:val('f-kind')||'مصنعية + خامة',showClient:chk('f-show')};
+    var rec={name:name,unit:unit,note:(it.note||''),qty:qty,price:price,wprice:num(val('f-wprice')),wLump:chk('f-wlump'),kind:val('f-kind')||'مصنعية + خامة',showClient:chk('f-show')};
     rememberUnit(unit);
     if(!isNew){
       var doneVal=num(val('f-done')),base=itemCum(pid,it.id);
