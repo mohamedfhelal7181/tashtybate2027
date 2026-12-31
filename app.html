@@ -4635,12 +4635,20 @@ function itemForm(pid,it){
     }
     save();render(false);
   });
-  setTimeout(updItemTotal,0);
+  setTimeout(function(){
+    updItemTotal();
+    var sw=el('f-dayson');
+    if(sw)sw.addEventListener('change',function(){
+      var w=el('f-days-wrap');if(w)w.style.display=sw.checked?'block':'none';
+      updItemTotal();
+    });
+  },0);
 }
 function updItemTotal(){
   var t=el('f-total');if(!t)return;
   var unit=val('f-unit');
   var q=unit==='مقطوعية'?1:num(val('f-qty'));
+  var daysOn=chk('f-dayson'),days=daysOn?num(val('f-days')):1;
   var p=num(val('f-price'));
   var w=num(val('f-wprice'));
   var kind=val('f-kind');
@@ -4650,7 +4658,8 @@ function updItemTotal(){
   var waste=wastePctOf(proj);
   var cost=w*(unit==='مقطوعية'?1:q);
   if(kind!=='مصنعية')cost=cost*(1+waste/100);
-  var tot=q*p;
+  var tot=q*p*(daysOn?days:1);
+  if(chk('f-wlump'))tot+=w;
   var margin=tot-cost;
   t.innerHTML=money(tot)+(w>0?'<span class="tiny muted" style="font-weight:400"> · تكلفتك '+fmt(cost)+' · هامش '+fmt(margin)+'</span>':'');
 }
