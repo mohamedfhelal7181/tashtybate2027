@@ -427,8 +427,16 @@ body.cmode{padding-bottom:10px}
     if(timer)clearTimeout(timer);
     timer=setTimeout(function(){
       var v=last;if(!v)return;
-      api('PATCH','vaults/'+V.uid+'?updateMask.fieldPaths=env',{fields:{env:{stringValue:v}}}).catch(function(){});
+      api('PATCH','vaults/'+V.uid+'?updateMask.fieldPaths=env',{fields:{env:{stringValue:v}}}).then(markSync).catch(function(){});
     },1200);
+  };
+  var SYNCK='tashyibat2.cloud.sync.v1';
+  function markSync(){try{localStorage.setItem(SYNCK,String(Date.now()))}catch(e){}}
+  V.syncAt=function(){try{return parseInt(localStorage.getItem(SYNCK)||'0',10)||0}catch(e){return 0}};
+  V.mail=function(){return V.email||''};
+  V.pushNow=function(envStr){
+    if(!V.signedIn())return Promise.reject(new Error('nosignin'));
+    return api('PATCH','vaults/'+V.uid+'?updateMask.fieldPaths=env',{fields:{env:{stringValue:envStr}}}).then(function(r){markSync();return r});
   };
   V.signOut=function(){try{localStorage.removeItem(TK)}catch(e){};V.tok=null;V.uid=''};
   V.renderLogin=function(onDone,note){
@@ -843,6 +851,17 @@ function openVault(secret,mode){
     sessSave(r.dek);
     return r.state;
   });
+}
+
+function syncWhen(ts){
+  try{
+    var d=new Date(ts),now=Date.now(),diff=Math.round((now-ts)/60000);
+    if(diff<1)return 'دلوقتي';
+    if(diff<60)return 'من '+diff+' دقيقة';
+    var t=d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+    var sameDay=d.toDateString()===new Date().toDateString();
+    return (sameDay?'النهارده '+t:d.toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit'})+' — '+t);
+  }catch(e){return ''}
 }
 
 /* الحفظ: تشفير الحالة الحالية بالمفتاح، على طابور عشان مايحصلش تعارض */
@@ -1781,7 +1800,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٦:١٥ م';
+var BUILD_STAMP='٣١/١٢ — ٦:٣٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3567,6 +3586,24 @@ function viewSettings(){
       (SELF.state==='none'?'':'<div style="height:10px"></div>'+selfStepsHTML())+
       (ENV.quickLock?'':'<div class="tiny muted" style="margin-top:9px">عندك بيانات في الجلسة دي؟ صدّر «نسخة عادية» الأول، وبعد ما تفتح النسخة الجديدة استوردها.</div>')+
     '</div>';
+  if(window.CLOUDV){
+    var cvOn=CLOUDV.signedIn(),cvMail=(CLOUDV.mail?CLOUDV.mail():'')||'';
+    var cvSync=(CLOUDV.syncAt?CLOUDV.syncAt():0);
+    h+='<div class="sec-head"><h2>حسابي</h2></div>';
+    h+='<div class="card">'+
+        '<div style="font-size:13.5px;font-weight:800;margin-bottom:5px">'+(cvOn?'حسابك مربوط':'اربط حسابك وارفع شغلك')+'</div>'+
+        '<div class="tiny muted" style="line-height:1.9;margin-bottom:10px">'+
+          (cvOn?('مسجّل بـ '+esc(cvMail)+' — شغلك بيترفع مشفّر على حسابك، وأي جهاز تاني بيدخل بنفس الإيميل ونفس الـ PIN بيشوفه.')
+               :'شغلك على الجهاز ده بس دلوقتي. اربطه بحسابك عشان يترفع مشفّر وتلاقيه على أي جهاز تاني — بنفس الـ PIN.')+
+        '</div>'+
+        (cvOn?'<button class="btn" data-act="cloud-push">ارفع شغلي على حسابي دلوقتي</button>'
+             :'<button class="btn" data-act="cloud-link">اربط حسابي وارفع شغلي</button>')+
+        '<div style="height:8px"></div>'+
+        (cvOn?'<button class="btn ghost" data-act="cloud-out">تسجيل خروج من الحساب</button>':'')+
+        '<div class="tiny muted" style="margin-top:7px">اللي على السيرفر مشفّر بالـ PIN بتاعك — إحنا مش بنشوفه.</div>'+
+        (cvOn?'<div class="tiny" style="margin-top:5px;font-weight:700;color:#17695e">'+(cvSync?'آخر رفع: '+syncWhen(cvSync):'لسه مرفعتش شغلك من الجهاز ده')+'</div>':'')+
+      '</div>';
+  }
   if(ENV.quickLock){
     h+='<div class="card" style="display:flex;align-items:center;gap:11px">'+
         '<div class="lockic">'+IC.lock+'</div>'+
@@ -4696,13 +4733,40 @@ document.addEventListener('click',function(e){
   if(act==='open-link')return;
   if(act==='pin'){pinDigit(t.getAttribute('data-d'));return}
   if(act==='pin-go'){pinSubmit();return}
+  if(act==='cloud-link'){
+    if(!window.CLOUDV)return;
+    CLOUDV.renderLogin(function(){
+      toast('اتربط — بيرفع شغلك…');
+      save().then(function(){return CLOUDV.pushNow(JSON.stringify(A.env))})
+        .then(function(){toast('شغلك اترفع على حسابك ✓');render(false)})
+        .catch(function(){toast('اتربط، بس الرفع مكملش — اتأكد من النت ودوس «ارفع شغلي»');render(false)});
+    });
+    return;
+  }
+  if(act==='cloud-push'){
+    if(!window.CLOUDV)return;
+    toast('بيرفع شغلك…');
+    save().then(function(){return CLOUDV.pushNow(JSON.stringify(A.env))})
+      .then(function(){toast('شغلك اترفع على حسابك ✓');render(false)})
+      .catch(function(){toast('مش قادر يرفع — اتأكد من النت وجرب تاني')});
+    return;
+  }
+  if(act==='cloud-out'){
+    openSheet('تسجيل خروج من الحساب','<div class="tiny muted" style="line-height:2">هيخرج من الحساب على الجهاز ده بس. الخزنة المحلية وشغلك هيفضلوا زي ما هم، ومش هيتمسح أي حاجة على السيرفر.</div>',function(){
+      if(window.CLOUDV&&CLOUDV.signOut)CLOUDV.signOut();
+      toast('خرجت من الحساب');render(false);return true;
+    },'اخرج','إلغاء');
+    return;
+  }
   if(act==='cloud-entry'||act==='fresh-pull'){
     if(!(window.CLOUDV&&CLOUDV.signedIn())){
       CLOUDV.renderLogin(function(){boot()});
       return;
     }
     openSheet('ابدأ من جديد واسحب شغلك',
-      '<div class="tiny muted" style="line-height:2">ده بيمسح الخزنة المحلية اللي على الجهاز ده بس (اللي مش عارف بينها)، وبعدين ينزّل نسخة شغلك من حسابك ويسألك الـ PIN بتاعها.<br><br><b>مفيش أي حاجة بتتمسح من حسابك أو من الأجهزة التانية.</b></div>',
+      '<div class="tiny muted" style="line-height:2">ده بيمسح الخزنة المحلية اللي على الجهاز ده بس (اللي مش عارف بينها)، وبعدين ينزّل نسخة شغلك من حسابك ويسألك الـ PIN بتاعها.</div>'+
+      '<div class="lock-warn" style="margin-top:8px">⚠️ لو على الجهاز ده شغل مش مرفوع على حسابك، هيتشال من الجهاز ده ومش هيرجع.</div>'+
+      '<div class="tiny muted" style="line-height:2;margin-top:8px"><b>اللي على حسابك وعلى الأجهزة التانية مش هيتأثر.</b></div>',
       function(){
         try{localStorage.removeItem(VKEY)}catch(e){}
         A.env=null;A.dek=null;A.unlocked=false;S=null;
