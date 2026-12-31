@@ -5385,8 +5385,8 @@ if('serviceWorker' in navigator){
       var siteHash=hs[0],ownerHash=hs[1];
       var secret={ownerHash:ownerHash,siteHash:siteHash,version:ver};
       return CLOUD.api('PATCH','pinsecrets/'+pid+'?updateMask.fieldPaths=json',{fields:{json:{stringValue:JSON.stringify(secret)}}})
-        .then(function(){return CLOUD.api('PATCH','pinhits/'+siteHash+'?updateMask.fieldPaths=json',{fields:{json:{stringValue:JSON.stringify({pid:pid,role:'site',version:ver})}}})})
-        .then(function(){if(!ownerHash)return;return CLOUD.api('PATCH','pinhits/'+ownerHash+'?updateMask.fieldPaths=json',{fields:{json:{stringValue:JSON.stringify({pid:pid,role:'owner',version:ver})}}})})
+        .then(function(){return CLOUD.api('PATCH','pinhits/'+siteHash+'?updateMask.fieldPaths=pid&updateMask.fieldPaths=json',{fields:{pid:{stringValue:pid},json:{stringValue:JSON.stringify({pid:pid,role:'site',version:ver})}}})})
+        .then(function(){if(!ownerHash)return;return CLOUD.api('PATCH','pinhits/'+ownerHash+'?updateMask.fieldPaths=pid&updateMask.fieldPaths=json',{fields:{pid:{stringValue:pid},json:{stringValue:JSON.stringify({pid:pid,role:'owner',version:ver})}}})})
         .then(function(){
           m.textContent='اتحفظ ✓ — ادي PIN الموقع للمشرف';
           setTimeout(function(){var h=document.getElementById('pin-sheet');if(h)h.innerHTML=''},1400);
