@@ -377,7 +377,7 @@ body.cmode{padding-bottom:10px}
 
 /* ============ ثوابت ============ */
 var PHASES=['التعديلات المعمارية','المحارة: بؤج وأوتار','تأسيسات السباكة','تأسيسات الكهرباء','استكمال المحارة','الجيبسم بورد والتكييفات','الأرضيات','النقاشة','التشطيبات النهائية','الفرش'];
-var UNITS=['م²','متر طولي','نقطة','عدد','م³','طن','لفة','وحدة','مقطوعية'];
+var UNITS=['م²','متر طولي','نقطة','عدد','م³','طن','لفة','شيكارة','وحدة','مقطوعية'];
 var FLOORS=['بدروم','أرضي','أول','ثاني','رووف'];
 var PLAN_KINDS=['معماري','سباكة','كهرباء','جبسم بورد','فرش','تكييفات','أرضيات','أخرى'];
 var FORMATS=['PDF','DWG'];
@@ -782,6 +782,7 @@ function parseHashStr(str){
   if(p[0]==='client'&&p[1])return {screen:'client',id:p[1]};
   if(p[0]==='tpl')return {screen:'tpl',k:p[1]||''};
   if(p[0]==='pick')return {screen:'pick',k:p[1]||'',pid:p[2]||''};
+  if(p[0]==='calc')return {screen:'calc',id:p[1]||''};
   if(['summary','report','settings'].indexOf(p[0])>=0)return {screen:p[0]};
   return {screen:'projects'};
 }
@@ -811,6 +812,7 @@ function render(resetScroll){
   else if(r.screen==='settings'){html=viewSettings()}
   else if(r.screen==='tpl'){if(r.k)TPLV.k=r.k;html=viewTpl()}
   else if(r.screen==='pick'){if(r.k)PK.k=r.k;if(r.pid)PK.pid=r.pid;html=viewPick()}
+  else if(r.screen==='calc'){html=viewCalc(byId(S.projects,r.id))}
   else if(r.screen==='client'){
     var pc=byId(S.projects,r.id);
     if(!pc){ROUTE={screen:'projects'};render(true);return}
@@ -818,6 +820,7 @@ function render(resetScroll){
   }
   else{html=viewProjects()}
   app.innerHTML=html;
+  if(r.screen==='calc')calcRun();
   hydratePhotos();
   bindClientExit();
   bindPricingPreview();
@@ -1607,7 +1610,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ١:٣٥ م';
+var BUILD_STAMP='٣١/١٢ — ٢:١٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -1745,7 +1748,9 @@ function tabItems(p){
   var total=its.reduce(function(a,b){return a+itemTotal(b)},0);
   var hidden=its.filter(function(x){return !x.showClient}).reduce(function(a,b){return a+itemTotal(b)},0);
   var h=head('البنود','إضافة بند','add-item');
-  h+='<button class="btn soft" data-act="lib-pick" data-id="'+p.id+'" style="margin-bottom:9px">📚 اختار من المكتبة</button>';
+  h+='<div style="display:flex;gap:8px;margin-bottom:9px">'+
+     '<button class="btn soft" data-act="lib-pick" data-id="'+p.id+'" style="flex:1">📚 اختار من المكتبة</button>'+
+     '<button class="btn soft" data-act="calc-open" data-id="'+p.id+'" style="flex:1">🧮 حاسبة الكميات</button></div>';
   var pi=pctInfo(p.id);
   if(pi.src==='items'&&pi.missing>0)h+='<div class="callout">فيه '+pi.missing+' بند من غير كمية أو سعر — نسبة الإنجاز محسوبة من باقي البنود. كمّل الكمية والسعر عشان النسبة تبقى مظبوطة.</div>';
   if(pi.src!=='items')h+='<div class="callout">نسبة الإنجاز محسوبة من المراحل، لأن البنود لسه من غير كميات. اكتب «الكمية المنفذة» في البنود وتتحسب من الشغل نفسه.</div>';
@@ -1754,14 +1759,20 @@ function tabItems(p){
   }else{
     var rowOf=function(it){
       var t=itemTotal(it);
-      return '<div class="row" data-act="edit-item" data-id="'+it.id+'">'+
-        '<div class="row-main"><div class="row-title">'+esc(it.name)+'</div>'+
-        '<div class="row-sub">'+(it.unit==='مقطوعية'?'مقطوعية':'<b>'+num(it.qty)+'</b> '+esc(it.unit)+' × '+fmt(it.price)+' ج.م')+'</div>'+
+      return '<div class="row">'+
+        '<div class="row-main">'+
+        '<input class="inl-name" data-dk="iname" data-id="'+it.id+'" value="'+esc(it.name)+'" aria-label="اسم البند" style="width:100%;border:0;border-bottom:1px dashed #cfdad7;background:transparent;padding:2px 0;font:inherit;font-size:14px;font-weight:600;color:inherit">'+
+        '<div class="row-sub" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px">'+
+          '<input class="inl-qty" data-dk="iqty" data-id="'+it.id+'" type="text" inputmode="decimal" value="'+num(it.qty)+'" aria-label="الكمية المطلوبة" style="width:66px;text-align:center;border:1.5px solid #dfe6e4;border-radius:8px;padding:4px 6px;font:inherit;font-size:13px">'+
+          '<select class="inl-unit" data-dk="iunit" data-id="'+it.id+'" aria-label="الوحدة" style="border:1.5px solid #dfe6e4;border-radius:8px;padding:4px 6px;font:inherit;font-size:12px;background:#fff">'+opts(UNITS,it.unit)+'</select>'+
+          '<span class="tiny muted">× '+fmt(it.price)+' ج.م</span>'+
+        '</div>'+
         '<div class="row-sub tiny">'+(it.unit==='مقطوعية'?('المنفذ '+(itemCum(p.id,it.id)>0?'خلص':'لسه')):('المطلوب '+num(it.qty)+' '+esc(it.unit||'')+' · المنفذ '+itemCum(p.id,it.id)))+((itemPct(it,p.id)!==null)?' · '+Math.round(itemPct(it,p.id))+'%':'')+'</div>'+
         (num(it.wprice)>0?'<div class="row-sub tiny">الشركة '+fmt(it.price)+' · الصنايعي '+fmt(it.wprice)+' · فرق الوحدة '+fmt(num(it.price)-num(it.wprice))+' ج.م</div>':'' )+
         (it.grp?'<div class="row-tags"><span class="chip gray">'+esc(it.grp)+'</span></div>':'')+
         (it.showClient?'':'<div class="row-tags"><span class="chip gray">مش ظاهر للعميل</span></div>')+
-        '</div><div class="row-end"><div class="amt">'+fmt(t)+' <small>ج.م</small></div></div></div>';
+        '</div><div class="row-end"><div class="amt">'+fmt(t)+' <small>ج.م</small></div>'+
+        '<button class="icon-btn" data-act="edit-item" data-id="'+it.id+'" aria-label="تفاصيل البند">'+IC.edit+'</button></div></div>';
     };
     var order=[],gmap={};
     its.forEach(function(it){var gk=it.sec||'';if(!gmap[gk]){gmap[gk]=[];order.push(gk)}gmap[gk].push(it)});
@@ -3730,6 +3741,101 @@ function pickDone(){
   go('#/p/'+p.id+'/items');
   toast(n?('اتضافت '+n+' بند — اكتب الكميات'):'المشروع اتعمل من غير بنود');
 }
+
+/* ============ v2.8: حاسبة الكميات ============ */
+var CALC={mode:'brick',type:'cem20',waste:5};
+function brickTypes(){return [
+  {k:'cem20',n:'طوب أسمنتي مفرغ 20×20×40',per:12.5,cem:4,sand:0.4},
+  {k:'cem12',n:'طوب أسمنتي 10×20×40 (قاطوع)',per:12.5,cem:3.5,sand:0.35},
+  {k:'red',n:'طوب أحمر 25×12×6',per:60,cem:3,sand:0.3},
+  {k:'ley',n:'طوب لي رملي 25×12×6',per:60,cem:3,sand:0.3}
+]}
+function calcVals(){
+  var L=num(val('c-l')),W=num(val('c-w')),T=num(val('c-t')),waste=num(val('c-waste'));
+  if(waste<0)waste=0;
+  var k=1+waste/100;
+  if(CALC.mode==='brick'){
+    var bt=brickTypes().filter(function(x){return x.k===CALC.type})[0]||brickTypes()[0];
+    var area=L*W;
+    var bricks=Math.ceil(area*bt.per*k);
+    var bags=Math.ceil(bricks/1000*bt.cem*k);
+    var sand=bricks/1000*bt.sand*k;
+    return {area:area,bricks:bricks,bags:bags,sand:sand,gravel:0,bt:bt,waste:waste};
+  }
+  var vol=L*W*T/100;
+  return {vol:vol,bags:Math.ceil(vol*350/50*k),sand:vol*0.4*k,gravel:vol*0.8*k,waste:waste};
+}
+function calcRun(){
+  var o=el('calc-out');if(!o)return;
+  var r=calcVals();
+  var rows='';
+  if(CALC.mode==='brick'){
+    rows+='<div class="kv"><span>المساحة</span><b>'+fmt(r.area)+' م²</b></div>';
+    rows+='<div class="kv"><span>عدد الطوب</span><b>'+fmt(r.bricks)+' طوبة</b></div>';
+    rows+='<div class="kv"><span>شكاير الأسمنت</span><b>'+fmt(r.bags)+' شيكارة</b></div>';
+    rows+='<div class="kv"><span>الرمل</span><b>'+r.sand.toFixed(2)+' م³</b></div>';
+  }else{
+    rows+='<div class="kv"><span>الحجم</span><b>'+r.vol.toFixed(2)+' م³</b></div>';
+    rows+='<div class="kv"><span>شكاير الأسمنت</span><b>'+fmt(r.bags)+' شيكارة</b></div>';
+    rows+='<div class="kv"><span>الرمل</span><b>'+r.sand.toFixed(2)+' م³</b></div>';
+    rows+='<div class="kv"><span>الزلط</span><b>'+r.gravel.toFixed(2)+' م³</b></div>';
+  }
+  o.innerHTML=rows;
+}
+function viewCalc(p){
+  var h=topbar('حاسبة الكميات',p?p.name:'',{back:true});
+  h+='<main class="main">';
+  h+='<div class="card" style="padding:11px 12px"><div style="display:flex;gap:8px">'+
+     '<button class="btn sm '+(CALC.mode==='brick'?'':'ghost')+'" data-act="calc-mode" data-k="brick" style="flex:1">مباني طوب</button>'+
+     '<button class="btn sm '+(CALC.mode==='concrete'?'':'ghost')+'" data-act="calc-mode" data-k="concrete" style="flex:1">خرسانة</button></div></div>';
+  h+='<div class="card">';
+  if(CALC.mode==='brick'){
+    h+='<div class="grid2">'+
+       fld('الطول (م)','<input id="c-l" data-dk="calc" type="text" inputmode="decimal" placeholder="مثال: 6">')+
+       fld('الارتفاع (م)','<input id="c-w" data-dk="calc" type="text" inputmode="decimal" placeholder="مثال: 3">')+
+       '</div>';
+    h+='<div class="field"><label>نوع الطوب</label><select id="c-type" data-dk="calc">'+
+       brickTypes().map(function(x){return '<option value="'+x.k+'"'+(x.k===CALC.type?' selected':'')+'>'+esc(x.n)+'</option>'}).join('')+
+       '</select></div>';
+  }else{
+    h+='<div class="grid2">'+
+       fld('الطول (م)','<input id="c-l" data-dk="calc" type="text" inputmode="decimal" placeholder="مثال: 5">')+
+       fld('العرض (م)','<input id="c-w" data-dk="calc" type="text" inputmode="decimal" placeholder="مثال: 4">')+
+       '</div>'+
+       fld('السُمك (سم)','<input id="c-t" data-dk="calc" type="text" inputmode="decimal" placeholder="مثال: 15">');
+  }
+  h+=fld('نسبة الهالك %','<input id="c-waste" data-dk="calc" type="text" inputmode="decimal" value="'+CALC.waste+'">','المتعارف عليه 5% — غيّرها لو حابب');
+  h+='</div>';
+  h+='<div class="card" id="calc-out"></div>';
+  h+='<button class="btn" data-act="calc-add" data-id="'+(p?p.id:'')+'">ضيفها كبند في المشروع</button>';
+  h+='<div class="tiny muted" style="margin:9px 2px 0;line-height:1.9">الحساب مبني على مقاسات الطوب الشائعة في السوق المصري، والمونة ١:٥ للمباني و٣٥٠ كجم أسمنت للمتر المكعب في الخرسانة.</div>';
+  h+='<div style="height:18px"></div></main>';
+  return h;
+}
+function calcAdd(pid){
+  var p=byId(S.projects,pid);if(!p)return;
+  var r=calcVals(),made=0;
+  function add(name,unit,qty,grp){
+    if(!qty||qty<=0)return;
+    S.items.push({id:uid('it'),projectId:p.id,name:name,unit:unit,qty:qty,price:0,wprice:0,
+      kind:'مصنعية + خامة',showClient:true,sec:CALC.mode==='brick'?'مباني وخرسانة':'مباني وخرسانة',grp:grp});
+    made++;
+  }
+  if(CALC.mode==='brick'){
+    add('مباني طوب — '+(r.bt?r.bt.n:''),'م²',Math.round(r.area*100)/100,'مباني');
+    add('طوب','عدد',r.bricks,'مباني');
+    add('أسمنت','شيكارة',r.bags,'مباني');
+    add('رمل','م³',Math.round(r.sand*100)/100,'مباني');
+  }else{
+    add('خرسانة','م³',Math.round(r.vol*100)/100,'خرسانة');
+    add('أسمنت','شيكارة',r.bags,'خرسانة');
+    add('رمل','م³',Math.round(r.sand*100)/100,'خرسانة');
+    add('زلط','م³',Math.round(r.gravel*100)/100,'خرسانة');
+  }
+  save();
+  go('#/p/'+p.id+'/items');
+  toast(made?('اتضافت '+made+' بند من الحاسبة'):'اكتب المقاسات الأول');
+}
 /* --- مشروع --- *//* --- مشروع --- */
 function projectForm(p){
   var isNew=!p;
@@ -4328,6 +4434,7 @@ document.addEventListener('click',function(e){
   if(act==='nav'){closeSheet();go(t.getAttribute('data-h'));return}
   if(act==='back'){
     var pr0=parseHash();
+    if(pr0.screen==='calc'){go(pr0.id?'#/p/'+pr0.id+'/items':'#/projects');return}
     if(pr0.screen==='pick'){
       var keep=PK.pid;PK.P=null;PK.pid=null;
       go(keep?'#/p/'+keep+'/items':'#/projects');
@@ -4535,6 +4642,9 @@ document.addEventListener('click',function(e){
     var hh=el('f-withtpl-hint');if(hh)hh.textContent=tplCount(kk)+' بند لـ '+tplName(kk)+' — تشيل اللي مش موجود وتكتب الكميات';
     return;
   }
+  if(act==='calc-open'){go('#/calc/'+id);return}
+  if(act==='calc-mode'){CALC.mode=t.getAttribute('data-k')||'brick';render(false);calcRun();return}
+  if(act==='calc-add'){calcAdd(t.getAttribute('data-id')||'');return}
   if(act==='lib-pick'){var lp=byId(S.projects,id);if(lp)pickOpen(lp.tplKey||tplTypeOf(lp.type),null,lp.id);return}
   if(act==='pick-tog'){
     var pk=String(id||'');
@@ -4652,6 +4762,18 @@ document.addEventListener('change',function(e){
     }
     updItemTotal();
   }
+  if(e.target&&e.target.id==='c-type'){CALC.type=e.target.value;calcRun();return}
+  var dk0=e.target&&e.target.getAttribute?e.target.getAttribute('data-dk'):null;
+  if(dk0==='iname'||dk0==='iqty'||dk0==='iunit'){
+    var it0=byId(S.items,e.target.getAttribute('data-id'));
+    if(it0){
+      if(dk0==='iname'){var nv=String(e.target.value||'').trim();if(nv)it0.name=nv;else e.target.value=it0.name}
+      else if(dk0==='iqty'){it0.qty=it0.unit==='مقطوعية'?1:num(e.target.value)}
+      else {it0.unit=e.target.value;if(it0.unit==='مقطوعية')it0.qty=1}
+      save();render(false);
+    }
+    return;
+  }
   if(e.target&&e.target.id==='import-file'){
     var f=e.target.files&&e.target.files[0];
     if(f)importFile(f);
@@ -4659,6 +4781,12 @@ document.addEventListener('change',function(e){
   }
 });
 document.addEventListener('input',function(e){
+  if(e.target&&e.target.getAttribute&&e.target.getAttribute('data-dk')==='calc'){
+    if(e.target.id==='c-type')CALC.type=e.target.value;
+    if(e.target.id==='c-waste')CALC.waste=num(e.target.value);
+    calcRun();
+    return;
+  }
   if(e.target&&(e.target.id==='f-qty'||e.target.id==='f-price'||e.target.id==='f-unit'))updItemTotal();
   var t=e.target;
   if(!t)return;
