@@ -1005,10 +1005,18 @@ function revertLumpLabor(){
   /* رجوع: أي بند اتحوّل بالغلط نرجّع مصنعيته لكل وحدة زي ما كانت */
   if(!S||!Array.isArray(S.items))return false;
   var fixed=0;
+  var fromLog={};
+  try{(S.log||[]).forEach(function(e){
+    if(e&&e.k==='تحويل المصنعية لإجمالي البند'&&e.n&&e.b){
+      var m=String(e.b).match(/مصنعية\s+([0-9.]+)\s+للوحدة/);
+      if(m)fromLog[e.n]=parseFloat(m[1]);
+    }
+  })}catch(e){}
   S.items.forEach(function(it){
     if(!it||!it.wmig)return;
     var qty=num(it.qty),lump=num(it.wprice);
-    if(it.unit!=='مقطوعية'&&qty>0)it.wprice=Math.round((lump/qty)*100)/100;
+    if(Object.prototype.hasOwnProperty.call(fromLog,it.name))it.wprice=fromLog[it.name];
+    else if(it.unit!=='مقطوعية'&&qty>0)it.wprice=Math.round((lump/qty)*100)/100;
     delete it.wLump;delete it.wmig;fixed++;
   });
   if(S.lumpV)S.lumpV=0;
@@ -2154,7 +2162,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١/١ — ٣:٤٥ ص';
+var BUILD_STAMP='١/١ — ٤:١٥ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3789,6 +3797,18 @@ function tabLog(p){
   h+='<div class="tiny muted center" style="margin-top:10px">دوس على أي يوم يفتح تقريره كامل زي ما كان، وفيه زرار PDF وزرار سماع.</div>';
   return h;
 }
+function recentItems(pid){
+  var ids=[],seen={};
+  try{
+    var recs=dailyAll().filter(function(r){return r&&r.projectId===pid}).sort(function(a,b){return String(b.date||'')<String(a.date||'')?-1:1}).slice(0,6);
+    recs.forEach(function(r){Object.keys(r.itemDone||{}).forEach(function(k){if(num(r.itemDone[k])>0&&!seen[k]){seen[k]=1;ids.push(k)}})});
+  }catch(e){}
+  var out=ids.map(function(id){return byId(S.items,id)}).filter(Boolean).slice(0,10);
+  if(!out.length){
+    out=itemsOf(pid).filter(function(x){return num(x.qty)>0}).slice(-8).reverse();
+  }
+  return out;
+}
 function tabDaily(p){
   if(DR.pid!==p.id)DR.pid=p.id;
   if(!DR.date)DR.date=todayISO();
@@ -3851,6 +3871,13 @@ function tabDaily(p){
     var pctNow=pctInfo(p.id);
     h+='<div class="sec-head"><h2>٤ب. الكميات المنفذة النهاردة</h2><button class="btn sm" data-act="daily-lib-add">+ بند من المكتبة</button></div>';
     if(pctNow.over>0)h+='<div class="callout">فيه '+pctNow.over+' بند المنفذ فيه أكتر من الكمية الكلية — راجع الأرقام، غالباً فيه غلطة في الكتابة.</div>';
+    var recent=recentItems(p.id);
+    if(recent.length){
+      h+='<div style="margin:0 2px 8px"><div class="tiny muted" style="margin-bottom:5px">آخر بنود استخدمتها</div>'+
+         '<div style="display:flex;flex-wrap:wrap;gap:6px">'+recent.map(function(it){
+           return '<button class="chip" data-act="daily-jump" data-id="'+esc(it.id)+'" style="font-size:12px;padding:6px 10px">'+esc(it.name)+'</button>';
+         }).join('')+'</div></div>';
+    }
     h+='<div class="card tight">'+itsQ.map(function(it){
       var cum=itemCum(p.id,it.id);
       var today=(rec.itemDone&&rec.itemDone[it.id])?num(rec.itemDone[it.id]):'';
@@ -4251,9 +4278,9 @@ function tplSubSheet(si,mi,xi){
     },'تم');
 }
 /* اختيار البنود وقت إنشاء المشروع */
-var PK={k:'villa',sel:{},P:null,pid:null,open:{}};
+var PK={k:'villa',sel:{},P:null,pid:null,open:{},q:''};
 function pickOpen(k,P,pid){
-  PK.k=k;PK.P=P||null;PK.pid=pid||null;PK.sel={};PK.open={};PK.mopen={};
+  PK.k=k;PK.P=P||null;PK.pid=pid||null;PK.sel={};PK.open={};PK.mopen={};PK.q='';
   /* كل حاجة بتبدأ غير مختارة — هو اللي يعلّم اللي عايزه */
   go('#/pick/'+k+(pid?'/'+pid:''));
 }
@@ -4268,12 +4295,19 @@ function viewPick(){
     {back:true,right:'<button class="icon-btn" data-act="pick-close" aria-label="قفل">'+IC.x+'</button>'});
   h+='<main class="main">';
   h+='<div class="tiny muted" style="margin:0 2px 10px;line-height:1.9">'+(PK.pid?'دوس على البنود اللي شغال فيها في المشروع ده — اللي تختاره بيتضاف، واللي تسيبه مش هيدخل.':'شيل علامة ✓ من أي بند مش موجود عند العميل ده — القايمة مقترح مش إلزام. اللي تشيله مش هيدخل المشروع، والمكتبة الأصلية زي ما هي.')+'</div>';
+  h+='<div style="margin-bottom:8px"><input id="pick-q" type="text" value="'+esc(PK.q||'')+'" placeholder="دوّر على بند — مثال: كهربا" style="width:100%;border:1.5px solid #dfe6e4;border-radius:11px;padding:10px 12px;font:inherit;font-size:13.5px"></div>';
   h+='<div style="display:flex;gap:8px;margin-bottom:10px">'+
      '<button class="btn sm ghost" data-act="pick-all" style="flex:1">حدد الكل</button>'+
      '<button class="btn sm ghost" data-act="pick-none" style="flex:1">إزالة الكل</button>'+
      '<button class="btn sm" data-act="pick-editlib" style="flex:0 0 auto;padding:8px 12px" aria-label="تعديل المكتبة">'+IC.edit+' تعديل</button></div>';
+  var q=String(PK.q||'').trim();
   t.forEach(function(sec,si){
-    var open=(PK.open[si]===undefined?false:!!PK.open[si]),subs=0,on=0;
+    if(q){
+      var hit=false;
+      sec.mains.forEach(function(m){if(m.n.indexOf(q)>-1)hit=true;m.subs.forEach(function(x){if(x.n.indexOf(q)>-1)hit=true})});
+      if(!hit&&sec.s.indexOf(q)<0)return;
+    }
+    var open=q?true:(PK.open[si]===undefined?false:!!PK.open[si]),subs=0,on=0;
     sec.mains.forEach(function(m){m.subs.forEach(function(x,xi){})});
     sec.mains.forEach(function(m,mi){m.subs.forEach(function(x,xi){subs++;if(PK.sel[si+':'+mi+':'+xi])on++})});
     h+='<div class="sec-head" data-act="pick-toggle" data-id="'+si+'" style="cursor:pointer">'+
@@ -4282,7 +4316,8 @@ function viewPick(){
        '<button class="btn sm ghost" data-act="pick-sec" data-id="'+si+'" style="margin-inline-start:auto;padding:6px 10px;font-size:11.5px">'+(on===subs?'إزالة القسم':'حدد القسم')+'</button></div>';
     if(!open)return;
     sec.mains.forEach(function(mn,mi){
-      var mkey=si+':'+mi,mopen=(PK.mopen[mkey]===undefined?false:!!PK.mopen[mkey]),mon=0;
+      var mkey=si+':'+mi,mopen=q?true:(PK.mopen[mkey]===undefined?false:!!PK.mopen[mkey]),mon=0;
+      if(q&&mn.n.indexOf(q)<0&&!mn.subs.some(function(x){return x.n.indexOf(q)>-1}))return;
       mn.subs.forEach(function(x,xi){if(PK.sel[mkey+':'+xi])mon++});
       h+='<div data-act="pick-mtoggle" data-sec="'+si+'" data-main="'+mi+'" style="display:flex;align-items:center;gap:8px;margin:8px 3px 5px;cursor:pointer">'+
          '<b style="font-size:13px">'+(mopen?'▾ ':'▸ ')+esc(mn.n)+'</b>'+
@@ -5455,6 +5490,7 @@ document.addEventListener('click',function(e){
   if(act==='calc-src'){qcSources();return}
   if(act==='calc-add'){calcAdd(t.getAttribute('data-id')||'');return}
   if(act==='lib-pick'){var lp=byId(S.projects,id);if(lp)pickOpen(lp.tplKey||tplTypeOf(lp.type),null,lp.id);return}
+  if(act==='pick-search'){PK.q=String(t.value||'');render(false);return}
   if(act==='pick-tog'){
     var pk=String(id||'');
     var bsi=+String(pk).split(':')[0];
@@ -5482,6 +5518,11 @@ document.addEventListener('click',function(e){
     tm.subs.forEach(function(x,xi){if(!PK.sel[ms+':'+mm+':'+xi])al=false});
     tm.subs.forEach(function(x,xi){PK.sel[ms+':'+mm+':'+xi]=al?0:1});
     render(false);return;
+  }
+  if(act==='daily-jump'){
+    var jr=document.querySelector('[data-dk="itemdone"][data-did="'+id+'"]');
+    if(jr){jr.scrollIntoView({block:'center'});try{jr.focus()}catch(e){}}
+    return;
   }
   if(act==='daily-lib-add'){
     var dp=byId(S.projects,r.id);
@@ -5617,6 +5658,12 @@ document.addEventListener('change',function(e){
   }
 });
 document.addEventListener('input',function(e){
+  if(e.target&&e.target.id==='pick-q'){
+    PK.q=e.target.value;render(false);
+    var f=document.getElementById('pick-q');
+    if(f){f.focus();try{f.setSelectionRange(f.value.length,f.value.length)}catch(err){}}
+    return;
+  }
   if(e.target&&e.target.getAttribute&&e.target.getAttribute('data-dk')==='qc'){
     var qid=e.target.id;
     if(qid==='m-type')QC.type=e.target.value;
