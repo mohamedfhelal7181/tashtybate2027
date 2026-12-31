@@ -1992,7 +1992,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٩:٥٥ م';
+var BUILD_STAMP='١/١ — ١٢:١٠ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3990,7 +3990,8 @@ function tplAddSub(k,secName,mainName,name,unit){
 var TPLV={k:'villa',open:{}};
 function viewTpl(){
   var k=TPLV.k,t=tplOf(k),st=tplStats(k);
-  var h=topbar('مكتبة البنود','قسم ← بند رئيسي ← بند فرعي',{back:true});
+  var backBtn=PK.fromPick?'<button class="btn sm" data-act="tpl-topick" style="padding:8px 12px">رجوع للاختيار</button>':'';
+  var h=topbar('مكتبة البنود',(PK.fromPick?'عدّل أي بند — الحفظ أوتوماتيك':'قسم ← بند رئيسي ← بند فرعي'),{back:true,right:backBtn});
   h+='<main class="main">';
   h+='<div class="card" style="padding:11px 12px">'+
      '<div class="tiny muted" style="margin-bottom:9px;line-height:1.9">التعديل هنا بيمشي على أي مشروع جديد من النوع ده. المشاريع القديمة مش بتتأثر.</div>'+
@@ -4049,17 +4050,37 @@ function tplMainSheet(si){
 function tplSubSheet(si,mi,xi){
   var k=TPLV.k,t=tplOf(k),editing=(xi!=null&&xi!==undefined);
   var cur=editing?t[si].mains[mi].subs[xi]:{n:'',u:'م²'};
-  openSheet(editing?'تعديل بند فرعي':'بند فرعي جديد',
+  openSheet(editing?'تعديل بند في المكتبة':'بند فرعي جديد',
     fld('اسم البند','<input id="t-name" type="text" value="'+esc(cur.n)+'" placeholder="مثال: عزل أسطح رولات">')+
     fld('الوحدة','<input id="t-unit" type="text" list="units-dl" value="'+esc(cur.u||'')+'">'+unitsDatalist())+
-    '<div class="tiny muted" style="line-height:1.9">جوه «'+esc(t[si].s)+'» ← «'+esc(t[si].mains[mi].n)+'». من غير سعر ومن غير كمية.</div>',
+    '<div class="grid2">'+
+      fld('سعر الوحدة (اختياري)','<input id="t-price" type="text" inputmode="decimal" value="'+(num(cur.p)||'')+'" placeholder="اتركه فاضي لو مش ثابت">')+
+      fld('مصنعية الوحدة (اختياري)','<input id="t-wage" type="text" inputmode="decimal" value="'+(num(cur.w)||'')+'" placeholder="اتركه فاضي">')+
+    '</div>'+
+    fld('نوع البند','<select id="t-kind">'+opts(['مصنعية + خامة','مصنعية','خامة'],cur.k||'مصنعية + خامة')+'</select>','«خامة» يعني البند ده مفيهوش مصنعية')+
+    '<div class="tiny muted" style="line-height:1.9">جوه «'+esc(t[si].s)+'» ← «'+esc(t[si].mains[mi].n)+'». السعر هنا افتراضي بيتنقل للمشاريع الجديدة — تقدر تغيّره في أي مشروع.</div>',
     function(){
       var nm=val('t-name'),u=val('t-unit');
       if(!nm){toast('اكتب اسم البند');return false}
-      if(editing){t[si].mains[mi].subs[xi].n=nm;t[si].mains[mi].subs[xi].u=u}
-      else t[si].mains[mi].subs.push({n:nm,u:u});
-      save();toast('اتحفظ');render(true);
-    },'حفظ');
+      var obj={n:nm,u:u,p:num(val('t-price')),w:num(val('t-wage')),k:val('t-kind')||'مصنعية + خامة'};
+      var oldName=editing?t[si].mains[mi].subs[xi].n:'';
+      if(editing){for(var q in obj)t[si].mains[mi].subs[xi][q]=obj[q]}
+      else t[si].mains[mi].subs.push(obj);
+      /* لو البند موجود بالفعل في مشروع مفتوح من نفس المكتبة، نحدّثه */
+      try{
+        if(oldName){
+          S.items.forEach(function(it){
+            if(it&&it.name===oldName){
+              if(obj.u)it.unit=obj.u;
+              if(num(obj.p)>0)it.price=num(obj.p);
+              if(num(obj.w)>0)it.wprice=num(obj.w);
+              if(obj.k)it.kind=obj.k;
+            }
+          });
+        }
+      }catch(e){}
+      save();toast('اتحفظ في المكتبة');render(true);
+    },'تم');
 }
 /* اختيار البنود وقت إنشاء المشروع */
 var PK={k:'villa',sel:{},P:null,pid:null,open:{}};
@@ -4081,7 +4102,8 @@ function viewPick(){
   h+='<div class="tiny muted" style="margin:0 2px 10px;line-height:1.9">'+(PK.pid?'دوس على البنود اللي شغال فيها في المشروع ده — اللي تختاره بيتضاف، واللي تسيبه مش هيدخل.':'شيل علامة ✓ من أي بند مش موجود عند العميل ده — القايمة مقترح مش إلزام. اللي تشيله مش هيدخل المشروع، والمكتبة الأصلية زي ما هي.')+'</div>';
   h+='<div style="display:flex;gap:8px;margin-bottom:10px">'+
      '<button class="btn sm ghost" data-act="pick-all" style="flex:1">حدد الكل</button>'+
-     '<button class="btn sm ghost" data-act="pick-none" style="flex:1">إزالة الكل</button></div>';
+     '<button class="btn sm ghost" data-act="pick-none" style="flex:1">إزالة الكل</button>'+
+     '<button class="btn sm" data-act="pick-editlib" style="flex:0 0 auto;padding:8px 12px" aria-label="تعديل المكتبة">'+IC.edit+' تعديل</button></div>';
   t.forEach(function(sec,si){
     var open=(PK.open[si]===undefined?false:!!PK.open[si]),subs=0,on=0;
     sec.mains.forEach(function(m){m.subs.forEach(function(x,xi){})});
@@ -4127,7 +4149,7 @@ function pickDone(){
           picked++;
           if(have[x.n]){dups++;return}
           S.items.push({id:uid('it'),projectId:ep.id,name:x.n,unit:x.u,qty:0,price:0,wprice:0,
-            kind:(x.k||'مصنعية + خامة'),showClient:true,tpl:true,sec:sec.s,grp:mn.n});
+            kind:(x.k||'مصنعية + خامة'),showClient:true,tpl:true,sec:sec.s,grp:mn.n,price:num(x.p),wprice:num(x.w)});
           n++;
         });
       });
@@ -4147,7 +4169,7 @@ function pickDone(){
       mn.subs.forEach(function(x,xi){
         if(!PK.sel[si+':'+mi+':'+xi])return;
         S.items.push({id:uid('it'),projectId:p.id,name:x.n,unit:x.u,qty:0,price:0,wprice:0,
-          kind:(x.k||'مصنعية + خامة'),showClient:true,tpl:true,sec:sec.s,grp:mn.n});
+          kind:(x.k||'مصنعية + خامة'),showClient:true,tpl:true,sec:sec.s,grp:mn.n,price:num(x.p),wprice:num(x.w)});
         n++;
       });
     });
@@ -5264,6 +5286,11 @@ document.addEventListener('click',function(e){
     tm.subs.forEach(function(x,xi){PK.sel[ms+':'+mm+':'+xi]=al?0:1});
     render(false);return;
   }
+  if(act==='pick-editlib'){
+    PK.fromPick=true;TPLV.k=PK.k;TPLV.open={};
+    tplOf(PK.k).forEach(function(sc,si){TPLV.open[si]=1});
+    go('#/tpl/'+PK.k);return;
+  }
   if(act==='pick-all'){tplOf(PK.k).forEach(function(sc,si){sc.mains.forEach(function(m,mi){m.subs.forEach(function(x,xi){PK.sel[si+':'+mi+':'+xi]=1})})});render(false);return}
   if(act==='pick-none'){
     tplOf(PK.k).forEach(function(sc,si){
@@ -5277,6 +5304,7 @@ document.addEventListener('click',function(e){
   if(act==='pick-back'){var back=PK.pid;PK.P=null;PK.pid=null;go(back?'#/p/'+back+'/items':'#/projects');return}
   if(act==='tpl-open'){TPLV.k=t.getAttribute('data-k')||'villa';closeSheet();go('#/tpl/'+TPLV.k);return}
   if(act==='tpl-type'){TPLV.k=t.getAttribute('data-k')||'villa';TPLV.open={};go('#/tpl/'+TPLV.k);return}
+  if(act==='tpl-topick'){go('#/pick/'+PK.k+(PK.pid?'/'+PK.pid:''));return}
   if(act==='tpl-toggle'){TPLV.open[id]=TPLV.open[id]?0:1;render(false);return}
   if(act==='tpl-add-sec'){tplSecSheet();return}
   if(act==='tpl-add-main'){tplMainSheet(+t.getAttribute('data-sec'));return}
