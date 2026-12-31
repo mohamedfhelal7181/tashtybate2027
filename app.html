@@ -1945,7 +1945,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٧:٤٥ م';
+var BUILD_STAMP='٣١/١٢ — ٧:٥٥ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -2334,7 +2334,7 @@ function clientSnapshot(p){
     client:p.client||'',
     date:todayISO(),
     pct:projectPct(p.id),
-    items:its.map(function(it){return {name:it.name,unit:it.unit,qty:num(it.qty),flat:it.unit==='مقطوعية'}}),
+    items:its.map(function(it){return {name:it.name,unit:it.unit,note:it.note||'',qty:num(it.qty),flat:it.unit==='مقطوعية'}}),
     phases:phases,
     nextPhase:nextPhase,
     money:{contract:c,paid:Math.round(paid),remaining:Math.round(c-paid)},
@@ -2690,7 +2690,7 @@ function clientPageHTML(p){
     }
     if(sn.items.length){
       h+='<div class="card"><div class="ttl">البنود المنفذة</div><ul>'+sn.items.map(function(it){
-        return '<li>'+esc(it.name)+' — '+(it.flat?'مقطوعية':it.qty+' '+esc(it.unit))+'</li>';
+        return '<li>'+esc(it.name)+' — '+(it.flat?'مقطوعية':it.qty+' '+esc(it.unit))+(it.note?' · '+esc(it.note):'')+'</li>';
       }).join('')+'</ul></div>';
     }
     if(sn.phases.length){
