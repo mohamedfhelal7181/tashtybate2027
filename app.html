@@ -3839,6 +3839,14 @@ function qcConcrete(){
     sand:vol*0.4*k,gravel:vol*0.8*k,water:vol*g.w,reb:QC.rebOn?vol*reb*k:0,rebRate:reb,rebOn:QC.rebOn};
 }
 function qcVals(){return QC.sec==='concrete'?qcConcrete():qcMasonry()}
+function qcSnap(){
+  var ids=['k-vol','k-l','k-w','k-t','k-waste','k-grade','k-reb','k-reb-p','m-l','m-h','m-area','m-open','m-waste','m-mix','m-th','m-type'],o={};
+  ids.forEach(function(i){var e=document.getElementById(i);if(e)o[i]=e.value});
+  return o;
+}
+function qcRestore(o){
+  Object.keys(o||{}).forEach(function(i){var e=document.getElementById(i);if(e&&o[i]!==undefined)e.value=o[i]});
+}
 function calcRun(){
   var o=el('calc-out');if(!o)return;
   var r=qcVals(),rows='';
@@ -4920,7 +4928,7 @@ document.addEventListener('change',function(e){
     if(ww){ww.phase=String(e.target.value||'');save();render(false)}
     return;
   }
-  if(e.target&&e.target.id==='k-rebon'){QC.rebOn=!!e.target.checked;render(false);calcRun();return}
+  if(e.target&&e.target.id==='k-rebon'){var snap=qcSnap();QC.rebOn=!!e.target.checked;render(false);qcRestore(snap);calcRun();return}
   if(e.target&&e.target.id==='f-idle'){
     setLockMinutes(num(e.target.value)||30);
     toast('هيقفل بعد '+Math.round(IDLE_MS/60000)+' دقيقة من غير حركة');
