@@ -375,6 +375,112 @@ body.cmode{padding-bottom:10px}
 <div id="sheet-root"></div>
 <div id="toast"><span></span></div>
 <script>
+/* ===== حساب المالك + سحب الخزنة من السحابة (بدون مكتبات) ===== */
+(function(){
+  var PROJ='tashtebaty-6b91e',KEY='AIzaSyDltQd96T5inSGoHwrE7HxcQcJM7c_qLQQ';
+  var BASE='https://firestore.googleapis.com/v1/projects/'+PROJ+'/databases/(default)/documents/';
+  var AUTH='https://identitytoolkit.googleapis.com/v1/accounts:';
+  var TK='tashyibat2.cloud.v1';
+  var V={tok:null,uid:'',email:''};
+  window.CLOUDV=V;
+  function load(){try{var r=localStorage.getItem(TK);return r?JSON.parse(r):null}catch(e){return null}}
+  function save(t){try{localStorage.setItem(TK,JSON.stringify(t))}catch(e){}}
+  function num(x){var n=parseFloat(x);return isFinite(n)?n:0}
+  function refresh(){
+    if(!V.tok||!V.tok.refreshToken)return Promise.reject({status:401});
+    return fetch('https://securetoken.googleapis.com/v1/token?key='+KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(V.tok.refreshToken)})
+      .then(function(r){return r.json().then(function(j){if(!r.ok)throw{status:r.status,body:j};
+        V.tok={idToken:j.id_token,refreshToken:j.refresh_token,uid:j.user_id,email:V.tok.email,exp:Date.now()+(num(j.expires_in)||3600)*1000-60000};
+        V.uid=j.user_id;save(V.tok);return V.tok})});
+  }
+  function ensure(){if(V.tok&&V.tok.exp&&V.tok.exp>Date.now())return Promise.resolve(V.tok);return refresh()}
+  function api(method,path,body){
+    return ensure().then(function(tk){
+      var opt={method:method,headers:{'Authorization':'Bearer '+tk.idToken}};
+      if(body){opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(body)}
+      return fetch(BASE+path,opt).then(function(r){
+        if(r.status===401)return refresh().then(function(){return api(method,path,body)});
+        return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw{status:r.status,body:j};return j});
+      });
+    });
+  }
+  V.init=function(){var t=load();if(t&&t.refreshToken){V.tok=t;V.uid=t.uid||'';V.email=t.email||''}return !!V.tok};
+  V.signedIn=function(){return !!(V.tok&&V.tok.refreshToken)};
+  V.signIn=function(email,pass,isNew){
+    return fetch(AUTH+(isNew?'signUp':'signInWithPassword')+'?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email,password:pass,returnSecureToken:true})})
+      .then(function(r){return r.json().then(function(j){
+        if(!r.ok)throw{status:r.status,code:(j&&j.error&&j.error.message)||''};
+        V.tok={idToken:j.idToken,refreshToken:j.refreshToken,uid:j.localId,email:j.email,exp:Date.now()+(num(j.expiresIn)||3600)*1000-60000};
+        V.uid=j.localId;V.email=j.email;save(V.tok);return V.tok;
+      })});
+  };
+  V.pull=function(){
+    return api('GET','vaults/'+V.uid).then(function(doc){
+      var raw=doc&&doc.fields&&doc.fields.env?doc.fields.env.stringValue:'';
+      return raw?JSON.parse(raw):null;
+    }).catch(function(e){if(e&&e.status===404)return null;throw e});
+  };
+  var last=null,timer=null;
+  V.push=function(envStr){
+    if(!V.signedIn())return;
+    last=envStr;
+    if(timer)clearTimeout(timer);
+    timer=setTimeout(function(){
+      var v=last;if(!v)return;
+      api('PATCH','vaults/'+V.uid+'?updateMask.fieldPaths=env',{fields:{env:{stringValue:v}}}).catch(function(){});
+    },1200);
+  };
+  V.signOut=function(){try{localStorage.removeItem(TK)}catch(e){};V.tok=null;V.uid=''};
+  V.renderLogin=function(onDone,note){
+    var app=document.getElementById('app');
+    app.innerHTML='<div class="cloudv"><div class="cloudv-card">'+
+      '<div class="cloudv-logo">تشطيباتي</div>'+
+      '<div class="cloudv-sub">'+(note||'دخل بإيميلك عشان شغلك ينزل على الجهاز ده من حسابك')+'</div>'+
+      '<input id="cv-email" class="cloudv-in" type="email" dir="ltr" placeholder="الإيميل" autocomplete="username">'+
+      '<input id="cv-pass" class="cloudv-in" type="password" dir="ltr" placeholder="الباسورد" autocomplete="current-password">'+
+      '<div id="cv-msg" class="cloudv-msg"></div>'+
+      '<button id="cv-go" class="cloudv-btn">دخول</button>'+
+      '<button id="cv-new" class="cloudv-link">أول مرة؟ اعمل حساب جديد</button>'+
+      '<div class="cloudv-note">بعد الدخول هيسألك الـ PIN بتاعك — هو اللي بيفك تشفير شغلك، ونفسه على كل أجهزتك.</div>'+
+      '</div></div>';
+    var m=document.getElementById('cv-msg');
+    function go(isNew){
+      var em=document.getElementById('cv-email').value.trim(),pw=document.getElementById('cv-pass').value;
+      if(!em||!pw){m.textContent='اكتب الإيميل والباسورد';return}
+      m.textContent='بيدخل…';
+      V.signIn(em,pw,isNew).then(function(){
+        m.textContent='بينزّل شغلك…';
+        return V.pull().then(function(env){
+          if(env){try{localStorage.setItem('tashyibat2_v2',JSON.stringify(env))}catch(e){}}
+          onDone();
+        });
+      }).catch(function(e){
+        var c=(e&&e.code)||'';
+        if(c.indexOf('EMAIL_NOT_FOUND')>=0)m.textContent='مفيش حساب بالإيميل ده — اضغط «اعمل حساب جديد»';
+        else if(c.indexOf('INVALID_PASSWORD')>=0||c.indexOf('INVALID_LOGIN_CREDENTIALS')>=0)m.textContent='الباسورد غلط';
+        else if(c.indexOf('EMAIL_EXISTS')>=0)m.textContent='الإيميل ده ليه حساب — سجّل دخول';
+        else if(c.indexOf('WEAK_PASSWORD')>=0)m.textContent='الباسورد لازم ٦ حروف على الأقل';
+        else m.textContent='مش عارف يدخل — جرّب تاني';
+      });
+    }
+    document.getElementById('cv-go').onclick=function(){go(false)};
+    document.getElementById('cv-new').onclick=function(){go(true)};
+  };
+  V.init();
+})();
+</script>
+<style>
+.cloudv{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:#f3f6f5}
+.cloudv-card{background:#fff;border-radius:18px;padding:22px 18px;max-width:360px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.08)}
+.cloudv-logo{font-weight:900;font-size:22px;color:#0b6b5f;text-align:center}
+.cloudv-sub{font-size:13px;color:#6b7c78;text-align:center;margin:6px 0 16px;line-height:1.8}
+.cloudv-in{width:100%;padding:12px;border:1.5px solid #d7e0dd;border-radius:12px;margin-bottom:9px;font-size:15px;text-align:left}
+.cloudv-btn{width:100%;padding:13px;border:0;border-radius:12px;background:#0b6b5f;color:#fff;font-weight:800;font-size:15px}
+.cloudv-link{width:100%;padding:11px;border:0;background:none;color:#0b6b5f;font-weight:700;font-size:13.5px}
+.cloudv-msg{min-height:18px;font-size:12.5px;color:#b3261e;text-align:center;margin-bottom:6px}
+.cloudv-note{font-size:11.5px;color:#8a9a96;text-align:center;margin-top:10px;line-height:1.8}
+</style>
+<script>
 (function(){
 'use strict';
 
@@ -722,6 +828,7 @@ function save(){
     return encBytes(A.dek,enc8.encode(snapshot)).then(function(d){
       A.env.data=d;
       writeEnv(A.env);
+      try{if(window.CLOUDV&&CLOUDV.push)CLOUDV.push(JSON.stringify(A.env))}catch(e){}
     });
   }).catch(function(){});
   return saveQ;
@@ -1645,7 +1752,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٥:٣٨ م';
+var BUILD_STAMP='٣١/١٢ — ٥:٥٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -5017,6 +5124,15 @@ window.addEventListener('hashchange',function(){var h=String(location.hash||'');
 /* ============ بدء ============ */
 function boot(){
   if(CLIENT){clientBoot();return}
+  if(!readEnv()&&window.CLOUDV&&!CLOUDV.signedIn()){
+    CLOUDV.renderLogin(function(){boot()});
+    return;
+  }
+  if(!readEnv()&&window.CLOUDV&&CLOUDV.signedIn()&&!A.pulled){
+    A.pulled=true;
+    CLOUDV.pull().then(function(env){if(env){writeEnv(env)}boot()}).catch(function(){boot()});
+    return;
+  }
   if(!readEnv()){var _cp=clientRemembered();if(_cp){CLIENT=_cp;clientBoot();return}}
   else{clientForget()}
   if(!ENV.quickLock){
