@@ -1127,8 +1127,27 @@ function itemsOf(pid){return S.items.filter(function(x){return x.projectId===pid
 function tasksOf(pid){return S.tasks.filter(function(x){return x.projectId===pid})}
 function plansOf(pid){return S.plans.filter(function(x){return x.projectId===pid})}
 function pointsOf(pid){return S.points.filter(function(x){return x.projectId===pid})}
+function daysAuto(pid,itemId){
+  var n=0,seen={};
+  dailyAll().forEach(function(r){
+    if(!r||r.projectId!==pid)return;
+    var v=(r.itemDone&&r.itemDone[itemId])?num(r.itemDone[itemId]):0;
+    if(v>0){var d=String(r.date||'');if(!seen[d]){seen[d]=1;n++}}
+  });
+  return n;
+}
+function itemDays(it){
+  if(it.daysOverride!=null)return num(it.daysOverride);
+  return daysAuto(it.projectId,it.id);
+}
 function itemTotal(it){
-  var base=it.unit==='مقطوعية'?num(it.price):num(it.qty)*num(it.price);
+  var base;
+  if(it.daysOn){
+    var d=itemDays(it);
+    base=num(it.qty)*d*num(it.price);
+  }else{
+    base=it.unit==='مقطوعية'?num(it.price):num(it.qty)*num(it.price);
+  }
   if(it.wLump)base+=num(it.wprice);
   return base;
 }
@@ -2135,7 +2154,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١/١ — ٣:٠٥ ص';
+var BUILD_STAMP='١/١ — ٣:٢٥ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4577,6 +4596,10 @@ function itemForm(pid,it){
       '<div></div>'+
     '</div>'+
     switchRow('f-wlump','المصنعية إجمالي للبند كله','مش لكل وحدة — مثال: ٣ حطات × ٥٠ + مصنعية ٣٠٠ = ٤٥٠',it.wLump!==false)+
+    switchRow('f-dayson','إيجار بالأيام (حطة × يوم)','بيتحسب: عدد الحطات × عدد الأيام × سعر الحطة في اليوم',!!it.daysOn)+
+    '<div id="f-days-wrap" style="display:'+(it.daysOn?'block':'none')+'">'+
+      fld('عدد الأيام','<input id="f-days" type="text" inputmode="numeric" value="'+(isNew?'':(it.daysOverride!=null?it.daysOverride:daysAuto(pid,it.id)))+'" placeholder="اكتب عدد الأيام">','بيزيد لوحده مع كل تقرير يومي فيه البند ده — وتقدر تكتبه بإيدك')+
+    '</div>'+
     '<div class="card" style="box-shadow:none;background:#f4f8fa;padding:10px 12px;margin:0 0 11px;display:flex;justify-content:space-between;align-items:center"><span class="tiny muted">إجمالي البند</span><b id="f-total" class="brand">0 ج.م</b></div>'+
     switchRow('f-show','يظهر للعميل','البند يظهر في تقرير العميل بالكمية فقط',it.showClient!==false)+
     (isNew?'':delBtn('del-item',it.id));
@@ -4587,7 +4610,11 @@ function itemForm(pid,it){
     var qty=unit==='مقطوعية'?1:num(val('f-qty'));
     var price=num(val('f-price'));
     var note='';
-    var rec={name:name,unit:unit,note:(it.note||''),qty:qty,price:price,wprice:num(val('f-wprice')),wLump:chk('f-wlump'),kind:val('f-kind')||'مصنعية + خامة',showClient:chk('f-show')};
+    var rec={name:name,unit:unit,note:(it.note||''),qty:qty,price:price,wprice:num(val('f-wprice')),wLump:chk('f-wlump'),kind:val('f-kind')||'مصنعية + خامة',showClient:chk('f-show'),daysOn:chk('f-dayson')};
+    if(rec.daysOn){
+      var dv=num(val('f-days')),auto=(isNew?0:daysAuto(pid,it.id));
+      if(dv!==auto)rec.daysOverride=dv;
+    }
     rememberUnit(unit);
     if(!isNew){
       var doneVal=num(val('f-done')),base=itemCum(pid,it.id);
