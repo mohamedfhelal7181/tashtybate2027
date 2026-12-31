@@ -1921,7 +1921,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٦:٤٥ م';
+var BUILD_STAMP='٣١/١٢ — ٧:٠٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4013,7 +4013,7 @@ function viewPick(){
      '<button class="btn sm ghost" data-act="pick-all" style="flex:1">حدد الكل</button>'+
      '<button class="btn sm ghost" data-act="pick-none" style="flex:1">إزالة الكل</button></div>';
   t.forEach(function(sec,si){
-    var open=(PK.open[si]===undefined?true:!!PK.open[si]),subs=0,on=0;
+    var open=(PK.open[si]===undefined?false:!!PK.open[si]),subs=0,on=0;
     sec.mains.forEach(function(m){m.subs.forEach(function(x,xi){})});
     sec.mains.forEach(function(m,mi){m.subs.forEach(function(x,xi){subs++;if(PK.sel[si+':'+mi+':'+xi])on++})});
     h+='<div class="sec-head" data-act="pick-toggle" data-id="'+si+'" style="cursor:pointer">'+
@@ -4022,7 +4022,7 @@ function viewPick(){
        '<button class="btn sm ghost" data-act="pick-sec" data-id="'+si+'" style="margin-inline-start:auto;padding:6px 10px;font-size:11.5px">'+(on===subs?'إزالة القسم':'حدد القسم')+'</button></div>';
     if(!open)return;
     sec.mains.forEach(function(mn,mi){
-      var mkey=si+':'+mi,mopen=(PK.mopen[mkey]===undefined?true:!!PK.mopen[mkey]),mon=0;
+      var mkey=si+':'+mi,mopen=(PK.mopen[mkey]===undefined?false:!!PK.mopen[mkey]),mon=0;
       mn.subs.forEach(function(x,xi){if(PK.sel[mkey+':'+xi])mon++});
       h+='<div data-act="pick-mtoggle" data-sec="'+si+'" data-main="'+mi+'" style="display:flex;align-items:center;gap:8px;margin:8px 3px 5px;cursor:pointer">'+
          '<b style="font-size:13px">'+(mopen?'▾ ':'▸ ')+esc(mn.n)+'</b>'+
