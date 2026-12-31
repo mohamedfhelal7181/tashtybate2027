@@ -5227,6 +5227,9 @@ window.__ingest=function(e){
   var d=dailyEnsure(e.pid,e.date||todayISO());
   if(!d.itemDone)d.itemDone={};
   d.itemDone[e.itemId]=num(d.itemDone[e.itemId])+num(e.qty);
+  var itm=byId(S.items,e.itemId);
+  var line='سجّل '+(e.name||'مشرف الموقع')+': '+num(e.qty)+' '+(itm?(itm.unit||''):'')+' — '+(itm?itm.name:'');
+  d.note=(d.note?d.note+'\n':'')+line;
   S.applied.push(e.ts);save();
 };
 var _pill=document.createElement('div');_pill.id='cloud-pill';_pill.className='cloud-pill';_pill.textContent='بيتصل…';document.body.appendChild(_pill);
