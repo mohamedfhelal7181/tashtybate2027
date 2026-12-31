@@ -416,7 +416,7 @@ var CATT=[
 ];
 var PROJ_TYPES=['فيلا','شقة','مكتب','محل','أخرى'];
 var KEY='tashyibat2_v1', VKEY='tashyibat2_v2';
-var ITER=250000, IDLE_MS=60*60*1000;
+var ITER=250000, IDLE_MS=30*60*1000;
 var IDLE_KEY='tashyibat2.idle.v1';
 function idleLoad(){
   try{var v=localStorage.getItem(IDLE_KEY);if(v!=null){var n=parseInt(v,10);if(isFinite(n)&&n>=0)IDLE_MS=n}}catch(e){}
@@ -843,6 +843,18 @@ function render(resetScroll){
 var L={mode:'unlock',buf:'',first:'',msg:'',code:'',busy:false};
 var idleT=null;
 
+function setLockMinutes(mins){
+  IDLE_MS=(num(mins)>0?num(mins):30)*60000;
+  try{if(S){if(!S.settings)S.settings={};S.settings.idleMin=Math.round(IDLE_MS/60000);save()}}catch(e){}
+  try{localStorage.setItem(IDLE_KEY,String(IDLE_MS))}catch(e){}
+  armIdle();
+}
+function applyIdleFromState(){
+  try{
+    if(S&&S.settings&&S.settings.idleMin>0){IDLE_MS=S.settings.idleMin*60000;localStorage.setItem(IDLE_KEY,String(IDLE_MS))}
+  }catch(e){}
+  armIdle();
+}
 function armIdle(){
   clearTimeout(idleT);
   if(!A.unlocked)return;
@@ -875,7 +887,7 @@ function lockNow(){
 function enterApp(){
   L.busy=false;L.buf='';L.first='';L.msg='';
   try{history.replaceState(null,'','#/projects')}catch(e){}
-  armIdle();
+  applyIdleFromState();
   render(true);
 }
 function dotsHTML(n,total){
@@ -1633,7 +1645,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٤:٣٥ م';
+var BUILD_STAMP='٣١/١٢ — ٤:٤٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3427,11 +3439,12 @@ function viewSettings(){
         '<button class="btn sm" data-act="lock-now">قفل</button>'+
       '</div>';
     h+='<div class="sec-head"><h2>الأمان</h2></div>';
-    h+='<div class="card" style="padding:11px 12px"><div class="tiny muted" style="margin-bottom:7px">يقفل التطبيق لوحده بعد ما تسيبه من غير شغل</div>'+
-       '<div style="display:flex;gap:7px;flex-wrap:wrap">'+
-       [['ساعة',3600000],['٤ ساعات',14400000],['ما يقفلش لوحده',0]].map(function(o){
-         return '<button class="btn sm'+(IDLE_MS===o[1]?'':' ghost')+'" data-act="set-idle" data-ms="'+o[1]+'" style="flex:1 1 auto;padding:9px 10px;font-size:12.5px">'+o[0]+'</button>';
-       }).join('')+'</div></div>';
+    h+=fld('قفل التطبيق بعد',
+        '<select id="f-idle">'+[[1,'دقيقة'],[3,'٣ دقايق'],[5,'٥ دقايق'],[10,'١٠ دقايق'],[30,'٣٠ دقيقة'],[60,'ساعة'],[120,'ساعتين']].map(function(o){
+          var ms=o[0]*60000;
+          return '<option value="'+o[0]+'"'+(IDLE_MS===ms?' selected':'')+'>'+o[1]+'</option>';
+        }).join('')+'</select>',
+        'القفل بيحصل بعد المدة دي من غير أي حركة — وأي دوسة أو تمرير بتصفّر العدّاد.');
     h+='<button class="btn ghost" data-act="change-pin">تغيير الـ PIN</button>';
     h+='<div style="height:9px"></div>';
     h+='<button class="btn ghost" data-act="new-recovery">كود استرجاع جديد</button>';
@@ -4531,6 +4544,11 @@ document.addEventListener('click',function(e){
     enterApp();return;
   }
   if(act==='lock-now'){lockNow();return}
+  if(act==='set-idle-sel'){
+    var mins=num(t.value)||30;
+    setLockMinutes(mins);
+    render(false);return;
+  }
   if(act==='set-idle'){
     var ms=num(t.getAttribute('data-ms'));
     IDLE_MS=ms;
@@ -4865,6 +4883,11 @@ document.addEventListener('change',function(e){
   if(e.target&&e.target.getAttribute&&e.target.getAttribute('data-dk')==='workphase'){
     var rr=dailyEnsure(DR.pid,DR.date),ww=dailyFind(rr.work,e.target.getAttribute('data-did'));
     if(ww){ww.phase=String(e.target.value||'');save();render(false)}
+    return;
+  }
+  if(e.target&&e.target.id==='f-idle'){
+    setLockMinutes(num(e.target.value)||30);
+    toast('هيقفل بعد '+Math.round(IDLE_MS/60000)+' دقيقة من غير حركة');
     return;
   }
   if(e.target&&e.target.id==='f-unit'){
