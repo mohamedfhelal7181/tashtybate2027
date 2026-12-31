@@ -1610,7 +1610,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ١:٥٨ م';
+var BUILD_STAMP='٣١/١٢ — ٢:٠٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3866,9 +3866,8 @@ function viewCalc(p){
   }
   h+='</div>';
   h+='<div class="card" id="calc-out"></div>';
-  h+='<div style="display:flex;gap:8px">'+
-     '<button class="btn" data-act="calc-add" data-id="'+(p?p.id:'')+'" style="flex:1">ضيفها كبند في المشروع</button>'+
-     '<button class="btn ghost" data-act="calc-src" style="flex:0 0 auto;padding:12px 14px">📚 المصادر</button></div>';
+  h+='<button class="btn" data-act="calc-add" data-id="'+(p?p.id:'')+'">ضيفها كبند في المشروع</button>';
+  h+='<button class="btn ghost" data-act="calc-src" style="margin-top:8px">📚 المصادر وطريقة الحساب</button>';
   h+='<div style="height:18px"></div></main>';
   return h;
 }
