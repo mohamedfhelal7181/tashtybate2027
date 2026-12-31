@@ -1645,7 +1645,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٥:٣٥ م';
+var BUILD_STAMP='٣١/١٢ — ٥:٣٨ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4920,6 +4920,7 @@ document.addEventListener('change',function(e){
     if(ww){ww.phase=String(e.target.value||'');save();render(false)}
     return;
   }
+  if(e.target&&e.target.id==='k-rebon'){QC.rebOn=!!e.target.checked;render(false);calcRun();return}
   if(e.target&&e.target.id==='f-idle'){
     setLockMinutes(num(e.target.value)||30);
     toast('هيقفل بعد '+Math.round(IDLE_MS/60000)+' دقيقة من غير حركة');
