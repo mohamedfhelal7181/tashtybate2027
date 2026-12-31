@@ -1023,7 +1023,8 @@ function viewLock(){
     sub='ادخل الـ PIN';
     body=dotsHTML(L.buf.length,(A.env&&A.env.len)||0);
     btnLabel='فتح';
-    extra='<button class="lock-link" data-act="pin-forgot">نسيت الـ PIN؟</button>';
+    extra='<button class="lock-link" data-act="pin-forgot">نسيت الـ PIN؟</button>'+
+          '<button class="lock-link" data-act="fresh-pull" style="opacity:.9">مش عارف البين؟ ابدأ من جديد واسحب شغلك من حسابك</button>';
   }else if(m==='forgot'){
     sub='ادخل كود الاسترجاع اللي حفظته';
     body='<input id="rec-input" type="text" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" value="'+esc(L.buf)+'">';
@@ -1752,7 +1753,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٥:٥٥ م';
+var BUILD_STAMP='٣١/١٢ — ٦:٠٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4667,6 +4668,25 @@ document.addEventListener('click',function(e){
   if(act==='open-link')return;
   if(act==='pin'){pinDigit(t.getAttribute('data-d'));return}
   if(act==='pin-go'){pinSubmit();return}
+  if(act==='fresh-pull'){
+    openSheet('ابدأ من جديد واسحب شغلك',
+      '<div class="tiny muted" style="line-height:2">ده بيمسح الخزنة المحلية اللي على الجهاز ده بس (اللي مش عارف بينها)، وبعدين ينزّل نسخة شغلك من حسابك ويسألك الـ PIN بتاعها.<br><br><b>مفيش أي حاجة بتتمسح من حسابك أو من الأجهزة التانية.</b></div>',
+      function(){
+        try{localStorage.removeItem(VKEY)}catch(e){}
+        A.env=null;A.dek=null;A.unlocked=false;S=null;
+        if(window.CLOUDV&&CLOUDV.signedIn()){
+          CLOUDV.pull().then(function(env){
+            if(env){writeEnv(env);toast('اتنزل شغلك — اكتب الـ PIN')}
+            else toast('مفيش نسخة على حسابك لسه');
+            boot();
+          }).catch(function(){toast('مش قادر يوصل للسحابة');boot()});
+        }else{
+          CLOUDV.renderLogin(function(){boot()});
+        }
+        return true;
+      },'امسح ونزّل','إلغاء');
+    return;
+  }
   if(act==='pin-forgot'){L.mode='forgot';L.buf='';L.msg='';renderLock();return}
   if(act==='pin-back'){L.mode='unlock';L.buf='';L.msg='';renderLock();return}
   if(act==='rec-submit'){recoverSubmit();return}
