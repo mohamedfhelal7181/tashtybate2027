@@ -551,7 +551,7 @@ body.cmode{padding-bottom:10px}
     (S.projects||[]).forEach(function(p){
       var items=(S.items||[]).filter(function(i){return i.projectId===p.id}).map(moneyFreeItem);
       var payload=JSON.stringify({name:p.name,client:p.client,city:p.city,type:p.type,items:items,updatedAt:Date.now()});
-      api('PATCH','projects/'+p.id+'?updateMask.fieldPaths=json',{fields:{json:{stringValue:JSON.stringify({ownerUid:CLOUD.uid,name:p.name})}}}).catch(function(){});
+      api('PATCH','projects/'+p.id+'?updateMask.fieldPaths=ownerUid&updateMask.fieldPaths=name',{fields:{ownerUid:{stringValue:CLOUD.uid},name:{stringValue:String(p.name||'')}}}).catch(function(){});
       api('PATCH','pub/'+p.id+'?updateMask.fieldPaths=json',{fields:{json:{stringValue:payload}}}).catch(function(){});
     });
   }
