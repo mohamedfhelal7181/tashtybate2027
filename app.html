@@ -781,7 +781,7 @@ function parseHashStr(str){
   if(p[0]==='p'&&p[1])return {screen:'project',id:p[1],tab:p[2]||'items'};
   if(p[0]==='client'&&p[1])return {screen:'client',id:p[1]};
   if(p[0]==='tpl')return {screen:'tpl',k:p[1]||''};
-  if(p[0]==='pick')return {screen:'pick',k:p[1]||''};
+  if(p[0]==='pick')return {screen:'pick',k:p[1]||'',pid:p[2]||''};
   if(['summary','report','settings'].indexOf(p[0])>=0)return {screen:p[0]};
   return {screen:'projects'};
 }
@@ -810,7 +810,7 @@ function render(resetScroll){
   else if(r.screen==='report'){html=viewReport()}
   else if(r.screen==='settings'){html=viewSettings()}
   else if(r.screen==='tpl'){if(r.k)TPLV.k=r.k;html=viewTpl()}
-  else if(r.screen==='pick'){if(r.k)PK.k=r.k;html=viewPick()}
+  else if(r.screen==='pick'){if(r.k)PK.k=r.k;if(r.pid)PK.pid=r.pid;html=viewPick()}
   else if(r.screen==='client'){
     var pc=byId(S.projects,r.id);
     if(!pc){ROUTE={screen:'projects'};render(true);return}
@@ -1606,7 +1606,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ١٢:٤٥ م';
+var BUILD_STAMP='٣١/١٢ — ١٢:٣٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3642,8 +3642,8 @@ function tplSubSheet(si,mi,xi){
 var PK={k:'villa',sel:{},P:null,pid:null,open:{}};
 function pickOpen(k,P,pid){
   PK.k=k;PK.P=P||null;PK.pid=pid||null;PK.sel={};PK.open={0:1};
-  tplOf(k).forEach(function(sec,si){sec.mains.forEach(function(m,mi){m.subs.forEach(function(x,xi){PK.sel[si+':'+mi+':'+xi]=1})})});
-  go('#/pick/'+k);
+  if(!pid)tplOf(k).forEach(function(sec,si){sec.mains.forEach(function(m,mi){m.subs.forEach(function(x,xi){PK.sel[si+':'+mi+':'+xi]=1})})});
+  go('#/pick/'+k+(pid?'/'+pid:''));
 }
 function pickCount(){
   var n=0;
@@ -3654,7 +3654,7 @@ function viewPick(){
   var k=PK.k,t=tplOf(k),n=pickCount(),st=tplStats(k);
   var h=topbar(PK.pid?'اختار من المكتبة':'القايمة المقترحة — '+tplName(k),n+' بند مختار من '+st.subs,{back:true});
   h+='<main class="main">';
-  h+='<div class="tiny muted" style="margin:0 2px 10px;line-height:1.9">شيل علامة ✓ من أي بند مش موجود عند العميل ده — القايمة مقترح مش إلزام. اللي تشيله مش هيدخل المشروع، والمكتبة الأصلية زي ما هي.</div>';
+  h+='<div class="tiny muted" style="margin:0 2px 10px;line-height:1.9">'+(PK.pid?'دوس على البنود اللي شغال فيها في المشروع ده — اللي تختاره بيتضاف، واللي تسيبه مش هيدخل.':'شيل علامة ✓ من أي بند مش موجود عند العميل ده — القايمة مقترح مش إلزام. اللي تشيله مش هيدخل المشروع، والمكتبة الأصلية زي ما هي.')+'</div>';
   h+='<div style="display:flex;gap:8px;margin-bottom:10px">'+
      '<button class="btn sm ghost" data-act="pick-all" style="flex:1">حدد الكل</button>'+
      '<button class="btn sm ghost" data-act="pick-none" style="flex:1">إزالة الكل</button></div>';
@@ -3702,9 +3702,10 @@ function pickDone(){
         });
       });
     });
+    if(!n){toast('اختار بند أو أكتر الأول');return}
     save();PK.pid=null;
     go('#/p/'+ep.id+'/items');
-    toast(n?('اتضافت '+n+' بند للمشروع'):'مفيش بنود جديدة');
+    toast('اتضافت '+n+' بند للمشروع');
     return;
   }
   if(!PK.P){go('#/projects');return}
