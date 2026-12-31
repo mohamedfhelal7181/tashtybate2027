@@ -772,6 +772,30 @@ function writeEnv(env){
   catch(e){toast('مش قادر أحفظ — مساحة التخزين مليانة');return false}
 }
 
+/* جلسة مفتوحة: الريفريش على نفس التاب مايرجعش لشاشة القفل، والقفل يرجع بالخمول أو لما التاب يتقفل */
+var SKEY='tashyibat2_sess.v1';
+function sessSave(dek){
+  try{
+    return crypto.subtle.exportKey('raw',dek).then(function(rb){
+      var b=b64(new Uint8Array(rb));
+      var fp=(A.env&&A.env.saltP)||'';
+      try{sessionStorage.setItem(SKEY,JSON.stringify({k:b,fp:fp}))}catch(e){}
+    }).catch(function(){});
+  }catch(e){return Promise.resolve()}
+}
+function sessClear(){try{sessionStorage.removeItem(SKEY)}catch(e){}}
+function sessBytes(){
+  try{
+    var raw=sessionStorage.getItem(SKEY);if(!raw)return null;
+    var d=JSON.parse(raw);if(!d||!d.k)return null;
+    var env=A.env||readEnv();if(!env)return null;
+    if((env.saltP||'')!==(d.fp||''))return null;
+    var bin=atob(d.k),u=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    return u;
+  }catch(e){return null}
+}
+
 /* إنشاء الخزنة: مفتاح بيانات عشوائي، مغلّف مرتين (PIN + كود الاسترجاع) */
 function makeVault(pin,state){
   var dekBytes=rnd(32);
@@ -791,6 +815,7 @@ function makeVault(pin,state){
       if(!writeEnv(env))throw new Error('store');
       try{localStorage.removeItem(KEY)}catch(e){}
       A.env=env;A.dek=dek;A.unlocked=true;S=state;
+      sessSave(dek);
       return code;
     });
 }
@@ -815,6 +840,7 @@ function openVault(secret,mode){
   if(!env)return Promise.reject(new Error('no vault'));
   return openEnvelope(env,secret,mode).then(function(r){
     A.env=env;A.dek=r.dek;A.unlocked=true;S=r.state;
+    sessSave(r.dek);
     return r.state;
   });
 }
@@ -985,6 +1011,7 @@ window.__idle=function(ms){IDLE_MS=ms;armIdle()};
 
 function lockNow(){
   S=null;A.dek=null;A.unlocked=false;
+  sessClear();
   clearTimeout(idleT);
   closeSheet();
   L={mode:'unlock',buf:'',first:'',msg:'',code:'',busy:false};
@@ -1015,6 +1042,7 @@ function viewLock(){
   if(m==='setup1'||m==='newpin1'){
     sub=(m==='setup1'?'اختار PIN يحمي بياناتك':'اختار PIN جديد')+' — ٤ أرقام على الأقل، و٦ أأمن';
     body=dotsHTML(L.buf.length);
+    if(m==='setup1')extra='<div style="margin-top:12px;width:100%;max-width:320px">'+'<button class="btn ghost" data-act="cloud-entry" style="width:100%">دخل بإيميلك واسحب شغلك من حسابك</button>'+'<div class="tiny muted center" style="margin-top:6px;font-size:11px">بيجيب نسخة شغلك المشفّرة من حسابك — مش بيمسح حاجة على السيرفر</div></div>';
   }else if(m==='setup2'||m==='newpin2'){
     sub='أكد الـ PIN';
     body=dotsHTML(L.buf.length);
@@ -1023,8 +1051,8 @@ function viewLock(){
     sub='ادخل الـ PIN';
     body=dotsHTML(L.buf.length,(A.env&&A.env.len)||0);
     btnLabel='فتح';
-    extra='<button class="lock-link" data-act="pin-forgot">نسيت الـ PIN؟</button>'+
-          '<button class="lock-link" data-act="fresh-pull" style="opacity:.9">مش عارف البين؟ ابدأ من جديد واسحب شغلك من حسابك</button>';
+    extra='<div style="margin-top:12px;width:100%;max-width:320px">'+'<button class="btn ghost" data-act="cloud-entry" style="width:100%">دخل بإيميلك واسحب شغلك من حسابك</button>'+'<div class="tiny muted center" style="margin-top:6px;font-size:11px">بيجيب نسخة شغلك المشفّرة من حسابك — مش بيمسح حاجة على السيرفر</div></div>'+
+          '<button class="lock-link" data-act="pin-forgot">نسيت الـ PIN؟</button>';
   }else if(m==='forgot'){
     sub='ادخل كود الاسترجاع اللي حفظته';
     body='<input id="rec-input" type="text" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" value="'+esc(L.buf)+'">';
@@ -1753,7 +1781,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٦:٠٥ م';
+var BUILD_STAMP='٣١/١٢ — ٦:١٥ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4668,7 +4696,11 @@ document.addEventListener('click',function(e){
   if(act==='open-link')return;
   if(act==='pin'){pinDigit(t.getAttribute('data-d'));return}
   if(act==='pin-go'){pinSubmit();return}
-  if(act==='fresh-pull'){
+  if(act==='cloud-entry'||act==='fresh-pull'){
+    if(!(window.CLOUDV&&CLOUDV.signedIn())){
+      CLOUDV.renderLogin(function(){boot()});
+      return;
+    }
     openSheet('ابدأ من جديد واسحب شغلك',
       '<div class="tiny muted" style="line-height:2">ده بيمسح الخزنة المحلية اللي على الجهاز ده بس (اللي مش عارف بينها)، وبعدين ينزّل نسخة شغلك من حسابك ويسألك الـ PIN بتاعها.<br><br><b>مفيش أي حاجة بتتمسح من حسابك أو من الأجهزة التانية.</b></div>',
       function(){
@@ -5161,6 +5193,20 @@ function boot(){
     return;
   }
   A.env=readEnv();
+  var sb=sessBytes();
+  if(sb){
+    crypto.subtle.importKey('raw',sb,{name:'AES-GCM'},true,['encrypt','decrypt']).then(function(dek){
+      return decBytes(dek,A.env.data).then(function(pt){
+        A.dek=dek;A.unlocked=true;S=normalize(JSON.parse(dec8.decode(pt)));
+        try{history.replaceState(null,'','#/projects')}catch(e){}
+        applyIdleFromState();render(true);
+      });
+    }).catch(function(){sessClear();lockScreen()});
+    return;
+  }
+  lockScreen();
+}
+function lockScreen(){
   L.mode=A.env?'unlock':'setup1';
   L.buf='';L.first='';L.msg='';L.code='';L.busy=false;
   renderLock();
