@@ -54,9 +54,12 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/projects/$(pid)/staff/$(request.auth.uid));
     }
 
-    // خزنة المالك: هو بس
+    // خزنة المالك: هو بس (والصور المشفّرة جواها)
     match /vaults/{uid} {
       allow read, write: if request.auth != null &amp;&amp; request.auth.uid == uid;
+      match /photos/{pid} {
+        allow read, write: if request.auth != null &amp;&amp; request.auth.uid == uid;
+      }
     }
 
     // أسرار الـ PIN: مفيش قراءة لأي حد، والكتابة للمالك بس

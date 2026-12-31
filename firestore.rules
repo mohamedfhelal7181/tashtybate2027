@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(pid) {
+      return request.auth != null &&
+        get(/databases/$(database)/documents/projects/$(pid)).data.ownerUid == request.auth.uid;
+    }
+    function isStaff(pid) {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/projects/$(pid)/staff/$(request.auth.uid));
+    }
+
+    // خزنة المالك: هو بس
+    match /vaults/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // أسرار الـ PIN: مفيش قراءة لأي حد، والكتابة للمالك بس
+    match /pinsecrets/{pid} {
+      allow read: if false;
+      allow write: if isOwner(pid);
+    }
+
+    // دليل الـ PIN: بصمة الـ PIN بتوصل لصاحبها
+    match /pinhits/{h} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.resource.data.pid is string && isOwner(request.resource.data.pid);
+    }
+
+    // نسخة الموقع بدون أي فلوس
+    match /pub/{pid} {
+      allow read: if request.auth != null && (isOwner(pid) || isStaff(pid));
+      allow write: if isOwner(pid);
+    }
+
+    // سجل الموقع: جوه المشروع، إضافة بس، مفيش تعديل ولا مسح
+    match /projects/{pid}/sitelog/{id} {
+      allow read: if isOwner(pid) || isStaff(pid);
+      allow create: if isStaff(pid)
+        && request.resource.data.keys().hasOnly(['pid','name','ts','date','kind','itemId','qty','note']);
+      allow update, delete: if false;
+    }
+
+    match /projects/{pid} {
+      allow read: if isOwner(pid) || isStaff(pid);
+      allow create: if request.auth != null && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if isOwner(pid);
+
+      match /items/{itemId} {
+        allow read: if isOwner(pid) || isStaff(pid);
+        allow write: if isOwner(pid);
+      }
+      match /cost/{cid} {
+        allow read, write: if isOwner(pid);
+      }
+      match /staff/{sid} {
+        allow read: if request.auth != null && (request.auth.uid == sid || isOwner(pid));
+        allow create: if request.auth != null && request.auth.uid == sid
+          && request.resource.data.role == 'site'
+          && get(/databases/$(database)/documents/pinsecrets/$(pid)).data.siteHash == request.resource.data.hash
+          && get(/databases/$(database)/documents/pinsecrets/$(pid)).data.version == request.resource.data.version;
+        allow update, delete: if isOwner(pid);
+      }
+    }
+  }
+}

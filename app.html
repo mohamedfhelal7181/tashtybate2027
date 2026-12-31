@@ -438,6 +438,27 @@ body.cmode{padding-bottom:10px}
     if(!V.signedIn())return Promise.reject(new Error('nosignin'));
     return api('PATCH','vaults/'+V.uid+'?updateMask.fieldPaths=env',{fields:{env:{stringValue:envStr}}}).then(function(r){markSync();return r});
   };
+  var PHBASE=function(){return 'vaults/'+V.uid+'/photos'};
+  V.photoPut=function(id,objStr){
+    if(!V.signedIn())return Promise.reject(new Error('nosignin'));
+    return api('PATCH',PHBASE()+'/'+encodeURIComponent(id),{fields:{d:{stringValue:objStr}}});
+  };
+  V.photoDel=function(id){
+    if(!V.signedIn())return Promise.resolve();
+    return api('DELETE',PHBASE()+'/'+encodeURIComponent(id)).catch(function(){});
+  };
+  V.photoIds=function(){
+    if(!V.signedIn())return Promise.resolve([]);
+    return api('GET',PHBASE()+'?pageSize=300&mask.fieldPaths=d').then(function(j){
+      return (j.documents||[]).map(function(d){return d.name.split('/').pop()});
+    }).catch(function(){return []});
+  };
+  V.photoGet=function(id){
+    if(!V.signedIn())return Promise.resolve(null);
+    return api('GET',PHBASE()+'/'+encodeURIComponent(id)+'?mask.fieldPaths=d').then(function(j){
+      var f=j.fields&&j.fields.d;return f&&f.stringValue?f.stringValue:null;
+    }).catch(function(){return null});
+  };
   V.signOut=function(){try{localStorage.removeItem(TK)}catch(e){};V.tok=null;V.uid=''};
   V.renderLogin=function(onDone,note){
     var app=document.getElementById('app');
@@ -853,6 +874,17 @@ function openVault(secret,mode){
   });
 }
 
+function phSummary(){
+  try{
+    var total=(S&&S.photos)?S.photos.length:0;
+    if(!total)return 'مفيش صور لسه';
+    var st=phStatus(),big=0,ok=0;
+    (S.photos||[]).forEach(function(x){if(st[x.id]==='big')big++;else if(st[x.id]==='ok')ok++});
+    var dev=total-ok;
+    return 'الصور: '+ok+' على حسابك · '+dev+' لسه على الجهاز ده بس'+(big?' ('+big+' كبيرة على المزامنة)':'');
+  }catch(e){return ''}
+}
+
 function syncWhen(ts){
   try{
     var d=new Date(ts),now=Date.now(),diff=Math.round((now-ts)/60000);
@@ -1042,6 +1074,7 @@ function enterApp(){
   try{history.replaceState(null,'','#/projects')}catch(e){}
   applyIdleFromState();
   render(true);
+  setTimeout(function(){try{photoSync()}catch(e){}},1500);
 }
 function dotsHTML(n,total){
   var t=total||Math.max(n,4),out='';
@@ -1287,8 +1320,18 @@ function phPut(id,blob){
         return new Promise(function(res){
           try{
             var tx=db.transaction('p','readwrite');
-            tx.objectStore('p').put({iv:enc.iv,ct:enc.ct,type:blob.type||''},id);
-            tx.oncomplete=function(){res(true)};
+            var rec={iv:enc.iv,ct:enc.ct,type:blob.type||''};
+            tx.objectStore('p').put(rec,id);
+            tx.oncomplete=function(){
+              try{
+                if(window.CLOUDV&&CLOUDV.signedIn()){
+                  var str=JSON.stringify(rec);
+                  if(str.length>PHMAX){phSetStatus(id,'big')}
+                  else CLOUDV.photoPut(id,str).then(function(){phSetStatus(id,'ok')}).catch(function(){phSetStatus(id,'err')});
+                }
+              }catch(e){}
+              res(true)
+            };
             tx.onerror=function(){PH.mem[id]=blob;res(true)};
           }catch(e){PH.mem[id]=blob;res(true)}
         });
@@ -1319,6 +1362,8 @@ function phGet(id){
 }
 function phDel(id){
   delete PH.mem[id];
+  phSetStatus(id,null);
+  try{if(window.CLOUDV&&CLOUDV.signedIn())CLOUDV.photoDel(id)}catch(e){}
   if(PH.urls[id]){try{URL.revokeObjectURL(PH.urls[id])}catch(e){};delete PH.urls[id]}
   return phOpen().then(function(db){
     if(!db)return;
@@ -1333,6 +1378,76 @@ function phURL(id){
     PH.urls[id]=u;
     return u;
   });
+}
+/* ===== مزامنة الصور: كل صورة مشفّرة تطلع لوحدها على حسابك ===== */
+var PHMAX=900000, PSYNC='tashyibat2.photosync.v1';
+function phStatus(){try{return JSON.parse(localStorage.getItem(PSYNC)||'{}')}catch(e){return {}}}
+function phSetStatus(id,v){var st=phStatus();if(v)st[id]=v;else delete st[id];try{localStorage.setItem(PSYNC,JSON.stringify(st))}catch(e){}}
+function phAllIds(){
+  return phOpen().then(function(db){
+    if(!db)return [];
+    return new Promise(function(res){
+      try{
+        var tx=db.transaction('p','readonly'),rq=tx.objectStore('p').getAllKeys();
+        rq.onsuccess=function(){res(rq.result||[])};rq.onerror=function(){res([])};
+      }catch(e){res([])}
+    });
+  }).catch(function(){return []});
+}
+function phRawGet(id){
+  return phOpen().then(function(db){
+    if(!db)return null;
+    return new Promise(function(res){
+      try{
+        var tx=db.transaction('p','readonly'),g=tx.objectStore('p').get(id);
+        g.onsuccess=function(){res(g.result||null)};g.onerror=function(){res(null)};
+      }catch(e){res(null)}
+    });
+  }).catch(function(){return null});
+}
+function phRawPut(id,rec){
+  return phOpen().then(function(db){
+    if(!db)return false;
+    return new Promise(function(res){
+      try{
+        var tx=db.transaction('p','readwrite');
+        tx.objectStore('p').put(rec,id);
+        tx.oncomplete=function(){res(true)};tx.onerror=function(){res(false)};
+      }catch(e){res(false)}
+    });
+  }).catch(function(){return false});
+}
+/* ترفع اللي محلي ومش مرفوع، وتنزّل اللي مرفوع ومش محلي */
+function photoSync(){
+  if(!(window.CLOUDV&&CLOUDV.signedIn()&&A.dek))return Promise.resolve({ok:false});
+  return Promise.all([CLOUDV.photoIds(),phAllIds()]).then(function(r){
+    var cloud=r[0]||[],local=r[1]||[];
+    var inCloud={},inLocal={};
+    cloud.forEach(function(x){inCloud[x]=1});local.forEach(function(x){inLocal[x]=1});
+    var up=local.filter(function(x){return !inCloud[x]}),down=cloud.filter(function(x){return !inLocal[x]});
+    var chain=Promise.resolve(),pushed=0,big=0;
+    up.forEach(function(id){
+      chain=chain.then(function(){
+        return phRawGet(id).then(function(rec){
+          if(!rec)return;
+          var str=JSON.stringify(rec);
+          if(str.length>PHMAX){phSetStatus(id,'big');big++;return}
+          return CLOUDV.photoPut(id,str).then(function(){phSetStatus(id,'ok');pushed++}).catch(function(){phSetStatus(id,'err')});
+        });
+      });
+    });
+    down.forEach(function(id){
+      chain=chain.then(function(){
+        return CLOUDV.photoGet(id).then(function(str){
+          if(!str)return;
+          var rec;try{rec=JSON.parse(str)}catch(e){return}
+          if(!rec||!rec.ct)return;
+          return phRawPut(id,rec).then(function(ok){if(ok)phSetStatus(id,'ok')});
+        });
+      });
+    });
+    return chain.then(function(){return {ok:true,pushed:pushed,downloaded:down.length,big:big}});
+  }).catch(function(){return {ok:false}});
 }
 /* ضغط الصورة قبل الحفظ */
 function compressImage(file,maxSide,quality){
@@ -1800,7 +1915,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٦:٣٠ م';
+var BUILD_STAMP='٣١/١٢ — ٦:٤٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3602,6 +3717,8 @@ function viewSettings(){
         (cvOn?'<button class="btn ghost" data-act="cloud-out">تسجيل خروج من الحساب</button>':'')+
         '<div class="tiny muted" style="margin-top:7px">اللي على السيرفر مشفّر بالـ PIN بتاعك — إحنا مش بنشوفه.</div>'+
         (cvOn?'<div class="tiny" style="margin-top:5px;font-weight:700;color:#17695e">'+(cvSync?'آخر رفع: '+syncWhen(cvSync):'لسه مرفعتش شغلك من الجهاز ده')+'</div>':'')+
+        (cvOn?'<div class="tiny muted" style="margin-top:4px">'+phSummary()+'</div>'+
+              '<div style="height:8px"></div><button class="btn ghost" data-act="cloud-phsync">زامن الصور دلوقتي</button>':'')+
       '</div>';
   }
   if(ENV.quickLock){
@@ -4743,6 +4860,15 @@ document.addEventListener('click',function(e){
     });
     return;
   }
+  if(act==='cloud-phsync'){
+    toast('بيزامن الصور…');
+    photoSync().then(function(r){
+      if(!r||!r.ok)toast('مش قادر يزامن — اتأكد من النت');
+      else toast('الصور اتزامنت — '+r.pushed+' طلعت، '+r.downloaded+' نزلت');
+      render(false);
+    });
+    return;
+  }
   if(act==='cloud-push'){
     if(!window.CLOUDV)return;
     toast('بيرفع شغلك…');
@@ -5264,6 +5390,7 @@ function boot(){
         A.dek=dek;A.unlocked=true;S=normalize(JSON.parse(dec8.decode(pt)));
         try{history.replaceState(null,'','#/projects')}catch(e){}
         applyIdleFromState();render(true);
+        setTimeout(function(){try{photoSync()}catch(e){}},1500);
       });
     }).catch(function(){sessClear();lockScreen()});
     return;
