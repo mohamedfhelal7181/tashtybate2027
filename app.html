@@ -462,6 +462,11 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
       var f=j.fields&&j.fields.d;return f&&f.stringValue?f.stringValue:null;
     }).catch(function(){return null});
   };
+  V.sendPasswordReset=function(email){
+    return fetch(AUTH+'sendOobCode?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({requestType:'PASSWORD_RESET',email:String(email||'').trim()})})
+      .then(function(r){return r.json().then(function(j){if(r.ok)return true;throw (j&&j.error)||{code:'FAILED'}})});
+  };
   V.signOut=function(){try{localStorage.removeItem(TK)}catch(e){};V.tok=null;V.uid=''};
   V.renderLogin=function(onDone,note){
     var app=document.getElementById('app');
@@ -474,6 +479,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
       '<div id="cv-msg" class="cloudv-msg"></div>'+
       '<button id="cv-go" class="cloudv-btn">دخول</button>'+
       '<button id="cv-new" class="cloudv-btn2">حساب جديد</button>'+
+      '<button id="cv-forgot" class="cloudv-link" style="margin-top:10px;font-weight:700">نسيت الباسورد؟</button>'+
       '<div style="height:14px"></div>'+
       '<button id="cv-skip" class="cloudv-link" style="opacity:.85;font-size:12px">متابعة من غير حساب — شغل على الجهاز ده بس</button>'+
       '<div class="cloudv-note">بعد الدخول هيسألك الـ PIN بتاعك — هو اللي بيفك تشفير شغلك، ونفسه على كل أجهزتك.</div>'+
@@ -508,6 +514,17 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
         else m.textContent='مش عارف يدخل — اتأكد من النت وجرّب تاني';
       });
     }
+    var fg=document.getElementById('cv-forgot');
+    if(fg)fg.onclick=function(){
+      var em=document.getElementById('cv-email').value.trim();
+      if(!em){m.textContent='اكتب الإيميل الأول فوق';try{document.getElementById('cv-email').focus()}catch(e){};return}
+      m.textContent='بيبعت رابط…';
+      V.sendPasswordReset(em).then(function(){
+        m.innerHTML='لو الإيميل ده عليه حساب، بعتنا عليه رابط تظبط منه الباسورد.<br>الرابط ممكن ياخد دقيقة — بص كمان في مجلد الـ Spam.';
+      }).catch(function(){
+        m.innerHTML='لو الإيميل ده عليه حساب، بعتنا عليه رابط تظبط منه الباسورد.<br>الرابط ممكن ياخد دقيقة — بص كمان في مجلد الـ Spam.';
+      });
+    };
     document.getElementById('cv-go').onclick=function(){go(false)};
     document.getElementById('cv-new').onclick=function(){go(true)};
     var sk=document.getElementById('cv-skip');
@@ -1960,7 +1977,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٨:٥٥ م';
+var BUILD_STAMP='٣١/١٢ — ٩:٠٥ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
