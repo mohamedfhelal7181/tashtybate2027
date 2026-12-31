@@ -5552,7 +5552,7 @@ document.addEventListener('click',function(e){
     render(false);return;
   }
   if(act==='daily-add-free'){
-    var rp=byId(S.projects,r.id),rr=rp?dailyGet(rp.id,DR.date):null;
+    var rp=byId(S.projects,r.id),rr=rp?dailyEnsure(rp.id,DR.date):null;
     if(rr){rr.free=rr.free||[];rr.free.push({id:uid('fr'),text:'',qty:'',unit:''});save();render(false)}
     return;
   }
