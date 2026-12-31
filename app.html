@@ -1407,6 +1407,10 @@ function itemCum(pid,itemId,upto){
     var v=(r.itemDone&&r.itemDone[itemId])?num(r.itemDone[itemId]):0;
     if(v)t+=v;
   });
+  if(!upto){
+    var it=byId(S.items,itemId);
+    if(it&&it.doneAdj)t+=num(it.doneAdj);
+  }
   return Math.round(t*1000)/1000;
 }
 function itemPct(it,pid,upto){
@@ -2069,7 +2073,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١/١ — ١:٣٥ ص';
+var BUILD_STAMP='١/١ — ٢:٠٥ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -2226,7 +2230,6 @@ function tabItems(p){
           '<input class="inl-unit" data-dk="iunit" data-id="'+it.id+'" type="text" value="'+esc(it.unit||'')+'" aria-label="الوحدة" style="width:88px;text-align:center;border:1.5px solid #dfe6e4;border-radius:8px;padding:4px 6px;font:inherit;font-size:12px;background:#fff">'+
           '<span class="tiny muted">× '+fmt(it.price)+' ج.م</span>'+
         '</div>'+
-        (it.note?'<div class="row-sub tiny" style="color:#64748b">'+esc(it.note)+'</div>':'')+
         '<div class="row-sub tiny">'+(it.unit==='مقطوعية'?('المنفذ '+(itemCum(p.id,it.id)>0?'خلص':'لسه')):('المطلوب '+num(it.qty)+' '+esc(it.unit||'')+' · المنفذ '+itemCum(p.id,it.id)))+((itemPct(it,p.id)!==null)?' · '+Math.round(itemPct(it,p.id))+'%':'')+'</div>'+
         (num(it.wprice)>0?'<div class="row-sub tiny">الشركة '+fmt(it.price)+' · الصنايعي '+fmt(it.wprice)+' · فرق الوحدة '+fmt(num(it.price)-num(it.wprice))+' ج.م</div>':'' )+
         (it.grp?'<div class="row-tags"><span class="chip gray">'+esc(it.grp)+'</span></div>':'')+
@@ -2814,7 +2817,7 @@ function clientPageHTML(p){
     }
     if(sn.items.length){
       h+='<div class="card"><div class="ttl">البنود المنفذة</div><ul>'+sn.items.map(function(it){
-        return '<li>'+esc(it.name)+' — '+(it.flat?'مقطوعية':it.qty+' '+esc(it.unit))+(it.note?' · '+esc(it.note):'')+'</li>';
+        return '<li>'+esc(it.name)+' — '+(it.flat?'مقطوعية':it.qty+' '+esc(it.unit))+'</li>';
       }).join('')+'</ul></div>';
     }
     if(sn.phases.length){
@@ -2874,7 +2877,7 @@ function viewClient(p){
   }
   if(s.items.length){
     h+='<div class="card tight"><div class="tiny muted" style="padding:0 4px 6px">البنود</div>'+s.items.map(function(it){
-      return '<div class="row"><div class="row-main"><div class="row-title">'+esc(it.name)+'</div><div class="row-sub">'+(it.flat?'مقطوعية':it.qty+' '+esc(it.unit))+(it.note?' · '+esc(it.note):'')+'</div></div></div>';
+      return '<div class="row"><div class="row-main"><div class="row-title">'+esc(it.name)+'</div><div class="row-sub">'+(it.flat?'مقطوعية':it.qty+' '+esc(it.unit))+'</div></div></div>';
     }).join('')+'</div>';
   }
   if(s.phases.length){
@@ -3306,7 +3309,7 @@ function dailyText(p,rec){
     if(qs.length){
       L.push('الكميات المنفذة النهاردة:');
       qs.forEach(function(it){
-        L.push('• '+it.name+(it.note?' ('+it.note+')':'')+' — '+num(rec.itemDone[it.id])+' '+String(it.unit||'')+' (التراكمي '+itemCum(p.id,it.id)+' من '+num(it.qty)+')');
+        L.push('• '+it.name+' — '+num(rec.itemDone[it.id])+' '+String(it.unit||'')+' (التراكمي '+itemCum(p.id,it.id)+' من '+num(it.qty)+')');
       });
     }
   }catch(e){}
@@ -4499,10 +4502,9 @@ function itemForm(pid,it){
   var body=
     fld('اسم البند','<input id="f-name" type="text" value="'+esc(it.name||'')+'" placeholder="مثال: محارة حوائط وأسقف">')+
     fld('الوحدة','<input id="f-unit" type="text" value="'+esc(it.unit||'')+'" placeholder="م² / شباك / حطة / باليوم… اكتبها زي ما بتتعامل بيها">','اختار من القايمة أو اكتب وحدة من عندك — بتتحفظ وتفضل موجودة بعد كده')+
-    fld('المقاس / ملاحظة (اختياري)','<input id="f-note" type="text" value="'+esc(it.note||'')+'" placeholder="مثال: سقالات شباك ٣×٢">','بتظهر تحت اسم البند وفي تقرير العميل والتقرير اليومي')+
     '<div class="grid2">'+
       fld('الكمية المطلوبة','<input id="f-qty" type="text" inputmode="decimal" value="'+num(it.qty)+'"'+(it.unit==='مقطوعية'?' disabled':'')+'>','من العقد — دي أساس نسبة الإنجاز')+
-      fld('الكمية المنفذة','<input id="f-done" type="text" value="'+(isNew?'0':itemCum(pid,it.id))+' من '+num(it.qty)+'" disabled>','بتتجمع لوحدها من «المنفذ النهاردة» في التقرير اليومي')+
+      fld('الكمية المنفذة','<input id="f-done" type="text" inputmode="decimal" value="'+(isNew?'0':itemCum(pid,it.id))+'">','بتتجمع لوحدها من «المنفذ النهاردة» في التقرير اليومي — وتقدر تكتبها بإيدك هنا لو عايز')+
     '</div>'+
     '<div class="grid2">'+
       fld('سعر الوحدة — سعر الشركة (اختياري)','<input id="f-price" type="text" inputmode="decimal" value="'+(num(it.price)||'')+'" placeholder="0.00">','ده اللي بتتحاسب بيه العميل')+
@@ -4521,9 +4523,14 @@ function itemForm(pid,it){
     var unit=val('f-unit');
     var qty=unit==='مقطوعية'?1:num(val('f-qty'));
     var price=num(val('f-price'));
-    var note=val('f-note');
-    var rec={name:name,unit:unit,note:note,qty:qty,price:price,wprice:num(val('f-wprice')),kind:val('f-kind')||'مصنعية + خامة',showClient:chk('f-show')};
+    var note='';
+    var rec={name:name,unit:unit,note:(it.note||''),qty:qty,price:price,wprice:num(val('f-wprice')),kind:val('f-kind')||'مصنعية + خامة',showClient:chk('f-show')};
     rememberUnit(unit);
+    if(!isNew){
+      var doneVal=num(val('f-done')),base=itemCum(pid,it.id);
+      it.doneAdj=Math.round((doneVal-base)*1000)/1000;
+      if(!it.doneAdj)delete it.doneAdj;
+    }
     if(isNew){
       rec.id=uid('i');rec.projectId=pid;S.items.push(rec);
       var pr=byId(S.projects,pid);
