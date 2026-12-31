@@ -416,7 +416,13 @@ var CATT=[
 ];
 var PROJ_TYPES=['فيلا','شقة','مكتب','محل','أخرى'];
 var KEY='tashyibat2_v1', VKEY='tashyibat2_v2';
-var ITER=250000, IDLE_MS=5*60*1000;
+var ITER=250000, IDLE_MS=60*60*1000;
+var IDLE_KEY='tashyibat2.idle.v1';
+function idleLoad(){
+  try{var v=localStorage.getItem(IDLE_KEY);if(v!=null){var n=parseInt(v,10);if(isFinite(n)&&n>=0)IDLE_MS=n}}catch(e){}
+  try{var q=(location.search.match(/[?&]idle=(\d+)/)||[])[1];if(q){IDLE_MS=parseInt(q,10)*1000}}catch(e){}
+}
+idleLoad();
 
 /* بيئة التشغيل: هل المتصفح بيسمح بتخزين وقفل PIN؟ لو لأ بنشتغل في الذاكرة */
 var ENV=(function(){
@@ -840,8 +846,22 @@ var idleT=null;
 function armIdle(){
   clearTimeout(idleT);
   if(!A.unlocked)return;
+  if(!IDLE_MS||IDLE_MS<=0)return;
   idleT=setTimeout(lockNow,IDLE_MS);
 }
+/* أي نشاط بيصفّر العدّاد — القفل بعد خمول حقيقي مش مؤقت من لحظة الفتح */
+(function(){
+  var last=0;
+  function touch(){
+    var t=Date.now();
+    if(t-last<1000)return;
+    last=t;armIdle();
+  }
+  ['pointerdown','keydown','wheel','scroll','touchstart','input','mousemove'].forEach(function(ev){
+    document.addEventListener(ev,touch,{passive:true});
+  });
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)armIdle()});
+})();
 window.__idle=function(ms){IDLE_MS=ms;armIdle()};
 
 function lockNow(){
@@ -1613,7 +1633,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٤:٣٠ م';
+var BUILD_STAMP='٣١/١٢ — ٤:٣٥ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3407,6 +3427,11 @@ function viewSettings(){
         '<button class="btn sm" data-act="lock-now">قفل</button>'+
       '</div>';
     h+='<div class="sec-head"><h2>الأمان</h2></div>';
+    h+='<div class="card" style="padding:11px 12px"><div class="tiny muted" style="margin-bottom:7px">يقفل التطبيق لوحده بعد ما تسيبه من غير شغل</div>'+
+       '<div style="display:flex;gap:7px;flex-wrap:wrap">'+
+       [['ساعة',3600000],['٤ ساعات',14400000],['ما يقفلش لوحده',0]].map(function(o){
+         return '<button class="btn sm'+(IDLE_MS===o[1]?'':' ghost')+'" data-act="set-idle" data-ms="'+o[1]+'" style="flex:1 1 auto;padding:9px 10px;font-size:12.5px">'+o[0]+'</button>';
+       }).join('')+'</div></div>';
     h+='<button class="btn ghost" data-act="change-pin">تغيير الـ PIN</button>';
     h+='<div style="height:9px"></div>';
     h+='<button class="btn ghost" data-act="new-recovery">كود استرجاع جديد</button>';
@@ -4506,6 +4531,12 @@ document.addEventListener('click',function(e){
     enterApp();return;
   }
   if(act==='lock-now'){lockNow();return}
+  if(act==='set-idle'){
+    var ms=num(t.getAttribute('data-ms'));
+    IDLE_MS=ms;
+    try{localStorage.setItem(IDLE_KEY,String(ms))}catch(e){}
+    armIdle();render(false);toast(ms?('هيقفل بعد '+Math.round(ms/60000)+' دقيقة خمول'):'مش هيقفل لوحده');return;
+  }
   if(act==='change-pin'){changePinSheet();return}
   if(act==='new-recovery'){newRecoverySheet();return}
   if(act==='nav'){closeSheet();go(t.getAttribute('data-h'));return}
