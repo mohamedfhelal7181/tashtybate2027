@@ -2045,7 +2045,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١/١ — ١٢:٥٠ ص';
+var BUILD_STAMP='١/١ — ١:٠٥ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4107,8 +4107,8 @@ function tplSubSheet(si,mi,xi){
     fld('اسم البند','<input id="t-name" type="text" value="'+esc(cur.n)+'" placeholder="مثال: عزل أسطح رولات">')+
     fld('الوحدة','<input id="t-unit" type="text" list="units-dl" value="'+esc(cur.u||'')+'">'+unitsDatalist())+
     '<div class="grid2">'+
-      fld('سعر الوحدة (اختياري)','<input id="t-price" type="text" inputmode="decimal" value="'+(num(cur.p)||'')+'">')+
-      fld('مصنعية الوحدة (اختياري)','<input id="t-wage" type="text" inputmode="decimal" value="'+(num(cur.w)||'')+'">')+
+      fld('سعر الوحدة (اختياري)','<input id="t-price" type="text" inputmode="decimal" value="'+(num(cur.p)||'')+'" placeholder="0.00">')+
+      fld('المصنعية (اختياري)','<input id="t-wage" type="text" inputmode="decimal" value="'+(num(cur.w)||'')+'" placeholder="0.00">')+
     '</div>'+
     fld('نوع البند','<select id="t-kind">'+opts(['مصنعية + خامة','مصنعية','خامة'],cur.k||'مصنعية + خامة')+'</select>','«خامة» يعني البند ده مفيهوش مصنعية')+
     '<div class="tiny muted" style="line-height:1.9">جوه «'+esc(t[si].s)+'» ← «'+esc(t[si].mains[mi].n)+'». السعر هنا افتراضي بيتنقل للمشاريع الجديدة — تقدر تغيّره في أي مشروع.</div>',
@@ -4481,11 +4481,11 @@ function itemForm(pid,it){
       fld('الكمية المنفذة','<input id="f-done" type="text" value="'+(isNew?'0':itemCum(pid,it.id))+' من '+num(it.qty)+'" disabled>','بتتجمع لوحدها من «المنفذ النهاردة» في التقرير اليومي')+
     '</div>'+
     '<div class="grid2">'+
-      fld('سعر الشركة للوحدة (ج.م)','<input id="f-price" type="text" inputmode="decimal" value="'+(num(it.price)||'')+'">','ده اللي بتتحاسب بيه العميل')+
+      fld('سعر الوحدة — سعر الشركة (اختياري)','<input id="f-price" type="text" inputmode="decimal" value="'+(num(it.price)||'')+'" placeholder="0.00">','ده اللي بتتحاسب بيه العميل')+
       fld('نوع البند','<select id="f-kind">'+opts(['مصنعية + خامة','مصنعية','خامة'],it.kind||'مصنعية + خامة')+'</select>','الهالك بيتحسب على أي بند فيه خامة')+
     '</div>'+
     '<div class="grid2">'+
-      fld('سعر الصنايعي للوحدة (ج.م)','<input id="f-wprice" type="text" inputmode="decimal" value="'+(num(it.wprice)||'')+'">','ده اللي بتدفعه إنت — داخلي')+
+      fld('المصنعية — سعر الصنايعي (اختياري)','<input id="f-wprice" type="text" inputmode="decimal" value="'+(num(it.wprice)||'')+'" placeholder="0.00">','ده اللي بتدفعه إنت — داخلي')+
       '<div></div>'+
     '</div>'+
     '<div class="card" style="box-shadow:none;background:#f4f8fa;padding:10px 12px;margin:0 0 11px;display:flex;justify-content:space-between;align-items:center"><span class="tiny muted">إجمالي البند</span><b id="f-total" class="brand">0 ج.م</b></div>'+
