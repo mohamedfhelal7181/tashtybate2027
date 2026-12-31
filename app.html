@@ -1606,7 +1606,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ١٢:٢٥ ص';
+var BUILD_STAMP='٣١/١٢ — ١٢:٤٥ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -1744,6 +1744,7 @@ function tabItems(p){
   var total=its.reduce(function(a,b){return a+itemTotal(b)},0);
   var hidden=its.filter(function(x){return !x.showClient}).reduce(function(a,b){return a+itemTotal(b)},0);
   var h=head('البنود','إضافة بند','add-item');
+  h+='<button class="btn soft" data-act="lib-pick" data-id="'+p.id+'" style="margin-bottom:9px">📚 اختار من المكتبة</button>';
   var pi=pctInfo(p.id);
   if(pi.src==='items'&&pi.missing>0)h+='<div class="callout">فيه '+pi.missing+' بند من غير كمية أو سعر — نسبة الإنجاز محسوبة من باقي البنود. كمّل الكمية والسعر عشان النسبة تبقى مظبوطة.</div>';
   if(pi.src!=='items')h+='<div class="callout">نسبة الإنجاز محسوبة من المراحل، لأن البنود لسه من غير كميات. اكتب «الكمية المنفذة» في البنود وتتحسب من الشغل نفسه.</div>';
@@ -3638,9 +3639,9 @@ function tplSubSheet(si,mi,xi){
     },'حفظ');
 }
 /* اختيار البنود وقت إنشاء المشروع */
-var PK={k:'villa',sel:{},P:null,open:{}};
-function pickOpen(k,P){
-  PK.k=k;PK.P=P;PK.sel={};PK.open={0:1};
+var PK={k:'villa',sel:{},P:null,pid:null,open:{}};
+function pickOpen(k,P,pid){
+  PK.k=k;PK.P=P||null;PK.pid=pid||null;PK.sel={};PK.open={0:1};
   tplOf(k).forEach(function(sec,si){sec.mains.forEach(function(m,mi){m.subs.forEach(function(x,xi){PK.sel[si+':'+mi+':'+xi]=1})})});
   go('#/pick/'+k);
 }
@@ -3651,12 +3652,12 @@ function pickCount(){
 }
 function viewPick(){
   var k=PK.k,t=tplOf(k),n=pickCount(),st=tplStats(k);
-  var h=topbar('القايمة المقترحة — '+tplName(k),n+' بند مختار من '+st.subs,{back:true});
+  var h=topbar(PK.pid?'اختار من المكتبة':'القايمة المقترحة — '+tplName(k),n+' بند مختار من '+st.subs,{back:true});
   h+='<main class="main">';
   h+='<div class="tiny muted" style="margin:0 2px 10px;line-height:1.9">شيل علامة ✓ من أي بند مش موجود عند العميل ده — القايمة مقترح مش إلزام. اللي تشيله مش هيدخل المشروع، والمكتبة الأصلية زي ما هي.</div>';
   h+='<div style="display:flex;gap:8px;margin-bottom:10px">'+
      '<button class="btn sm ghost" data-act="pick-all" style="flex:1">حدد الكل</button>'+
-     '<button class="btn sm ghost" data-act="pick-none" style="flex:1">شيل الكل</button></div>';
+     '<button class="btn sm ghost" data-act="pick-none" style="flex:1">إزالة الكل</button></div>';
   t.forEach(function(sec,si){
     var open=!!PK.open[si],subs=0,on=0;
     sec.mains.forEach(function(m){m.subs.forEach(function(x,xi){})});
@@ -3664,11 +3665,11 @@ function viewPick(){
     h+='<div class="sec-head" data-act="pick-toggle" data-id="'+si+'" style="cursor:pointer">'+
        '<h2 style="font-size:14.5px">'+(open?'▾ ':'▸ ')+esc(sec.s)+'</h2>'+
        (sec.b?'<span class="sh-sub" style="background:#e3eeeb;color:#17695e;font-weight:700">أساسي 🔒</span>':'<span class="sh-sub">'+on+'/'+subs+'</span>')+
-       (sec.b?'<span style="margin-inline-start:auto"></span>':'<button class="btn sm ghost" data-act="pick-sec" data-id="'+si+'" style="margin-inline-start:auto;padding:6px 10px;font-size:11.5px">'+(on===subs?'شيل القسم':'حدد القسم')+'</button>')+'</div>';
+       (sec.b?'<span style="margin-inline-start:auto"></span>':'<button class="btn sm ghost" data-act="pick-sec" data-id="'+si+'" style="margin-inline-start:auto;padding:6px 10px;font-size:11.5px">'+(on===subs?'إزالة القسم':'حدد القسم')+'</button>')+'</div>';
     if(!open)return;
     sec.mains.forEach(function(mn,mi){
       h+='<div style="display:flex;align-items:center;gap:8px;margin:8px 3px 5px"><b style="font-size:13px">'+esc(mn.n)+'</b>'+
-         (sec.b?'':'<button class="btn sm ghost" data-act="pick-main" data-sec="'+si+'" data-main="'+mi+'" style="margin-inline-start:auto;padding:5px 9px;font-size:11px">'+(mn.subs.every(function(x,xi){return PK.sel[si+':'+mi+':'+xi]})?'شيل':'حدد')+'</button>')+'</div>';
+         (sec.b?'':'<button class="btn sm ghost" data-act="pick-main" data-sec="'+si+'" data-main="'+mi+'" style="margin-inline-start:auto;padding:5px 9px;font-size:11px">'+(mn.subs.every(function(x,xi){return PK.sel[si+':'+mi+':'+xi]})?'إزالة':'حدد')+'</button>')+'</div>';
       h+='<div class="card" style="padding:2px 12px">'+mn.subs.map(function(x,xi){
         var key=si+':'+mi+':'+xi,onc=!!PK.sel[key];
         return '<div class="row"'+(sec.b?'':' data-act="pick-tog" data-id="'+key+'"')+' style="'+(sec.b?'':'cursor:pointer')+'">'+
@@ -3679,13 +3680,35 @@ function viewPick(){
     });
   });
   h+='<div style="height:14px"></div>';
-  h+='<button class="btn" data-act="pick-done">تمام، اعمل المشروع ('+n+' بند)</button>';
+  h+='<button class="btn" data-act="pick-done">'+(PK.pid?'تمام، ضيفهم للمشروع':'تمام، اعمل المشروع')+' ('+n+' بند)</button>';
   h+='<div style="height:9px"></div><button class="btn ghost" data-act="pick-back">رجوع</button><div style="height:20px"></div></main>';
   return h;
 }
 function pickDone(){
+  var t=tplOf(PK.k),n=0;
+  if(!PK.P&&PK.pid){
+    var ep=byId(S.projects,PK.pid);
+    if(!ep){go('#/projects');return}
+    var have={};
+    itemsOf(ep.id).forEach(function(x){have[x.name]=1});
+    t.forEach(function(sec,si){
+      sec.mains.forEach(function(mn,mi){
+        mn.subs.forEach(function(x,xi){
+          if(!PK.sel[si+':'+mi+':'+xi])return;
+          if(have[x.n])return;
+          S.items.push({id:uid('it'),projectId:ep.id,name:x.n,unit:x.u,qty:0,price:0,wprice:0,
+            kind:'مصنعية + خامة',showClient:true,tpl:true,sec:sec.s,grp:mn.n});
+          n++;
+        });
+      });
+    });
+    save();PK.pid=null;
+    go('#/p/'+ep.id+'/items');
+    toast(n?('اتضافت '+n+' بند للمشروع'):'مفيش بنود جديدة');
+    return;
+  }
   if(!PK.P){go('#/projects');return}
-  var p=PK.P,t=tplOf(PK.k),n=0;
+  var p=PK.P;
   S.projects.push(p);
   t.forEach(function(sec,si){
     sec.mains.forEach(function(mn,mi){
@@ -3721,7 +3744,7 @@ function projectForm(p){
     '<div id="f-floors-wrap" style="display:'+(tinfo.floors?'block':'none')+'">'+
       fld('عدد الأدوار','<input id="f-floors" type="text" value="'+esc(p.floors||'')+'" placeholder="دورين / ٣ / ٤ — اللي إنت عايزه">','ده بيغيّر الاقتراح بس، مش بيمنع حاجة')+
     '</div>'+
-    (isNew?'<label class="switch" for="f-withtpl"><div class="sw-txt"><b>ابدأ بقايمة بنود جاهزة</b><small id="f-withtpl-hint">'+tplCount(tk)+' بند لـ '+esc(tplName(tk))+' — تشيل اللي مش موجود وتكتب الكميات</small></div><span class="sw"><input type="checkbox" id="f-withtpl" checked><i></i></span></label>':'')+
+    (isNew?'<label class="switch" for="f-withtpl"><div class="sw-txt"><b>ابدأ بقايمة بنود جاهزة</b><small id="f-withtpl-hint">'+tplCount(tk)+' بند لـ '+esc(tplName(tk))+' — تشيل اللي مش موجود وتكتب الكميات</small></div><span class="sw"><input type="checkbox" id="f-withtpl"><i></i></span></label>':'')+
     fld('المكان','<input id="f-city" type="text" value="'+esc(p.city||'')+'" placeholder="الحي / المدينة">')+
     fld('ملاحظات','<textarea id="f-note" placeholder="أي تفاصيل تحب تفتكرها">'+esc(p.note||'')+'</textarea>')+
     (isNew?'':'<button type="button" class="btn ghost" data-act="tpl-open" data-k="'+esc(tk)+'" style="margin-bottom:11px">تعديل قايمة بنود النوع</button>')+
@@ -4494,6 +4517,7 @@ document.addEventListener('click',function(e){
     var hh=el('f-withtpl-hint');if(hh)hh.textContent=tplCount(kk)+' بند لـ '+tplName(kk)+' — تشيل اللي مش موجود وتكتب الكميات';
     return;
   }
+  if(act==='lib-pick'){var lp=byId(S.projects,id);if(lp)pickOpen(lp.tplKey||tplTypeOf(lp.type),null,lp.id);return}
   if(act==='pick-tog'){
     var pk=String(id||'');
     var bsi=+String(pk).split(':')[0];
@@ -4526,7 +4550,7 @@ document.addEventListener('click',function(e){
   if(act==='pick-all'){tplOf(PK.k).forEach(function(sc,si){sc.mains.forEach(function(m,mi){m.subs.forEach(function(x,xi){PK.sel[si+':'+mi+':'+xi]=1})})});render(false);return}
   if(act==='pick-none'){tplOf(PK.k).forEach(function(sc,si){if(sc.b)sc.mains.forEach(function(m,mi){m.subs.forEach(function(x,xi){PK.sel[si+':'+mi+':'+xi]=1})})});render(false);return}
   if(act==='pick-done'){pickDone();return}
-  if(act==='pick-back'){PK.P=null;go('#/projects');return}
+  if(act==='pick-back'){var back=PK.pid;PK.P=null;PK.pid=null;go(back?'#/p/'+back+'/items':'#/projects');return}
   if(act==='tpl-open'){TPLV.k=t.getAttribute('data-k')||'villa';closeSheet();go('#/tpl/'+TPLV.k);return}
   if(act==='tpl-type'){TPLV.k=t.getAttribute('data-k')||'villa';TPLV.open={};go('#/tpl/'+TPLV.k);return}
   if(act==='tpl-toggle'){TPLV.open[id]=TPLV.open[id]?0:1;render(false);return}
