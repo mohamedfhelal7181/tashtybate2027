@@ -5110,6 +5110,8 @@ document.addEventListener('keydown',function(e){
   else if(e.key==='Backspace'){pinDigit('del');e.preventDefault()}
   else if(e.key==='Enter'){pinSubmit()}
 });
+window.__seed=seedState;window.__render=render;
+var _pill=document.createElement('div');_pill.id='cloud-pill';_pill.className='cloud-pill';_pill.textContent='بيتصل…';document.body.appendChild(_pill);
 boot();
 })();
 
