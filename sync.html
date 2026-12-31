@@ -598,6 +598,13 @@ body.cmode{padding-bottom:10px}
     }).catch(function(){});
   };
   setInterval(function(){CLOUD.pullNow&&CLOUD.pullNow()},4000);
+  CLOUD.anon=function(){
+    if(CLOUD.tok&&CLOUD.tok.exp>Date.now())return Promise.resolve(CLOUD.tok);
+    return post(AUTH+'signUp?key='+KEY,{returnSecureToken:true}).then(function(j){
+      CLOUD.tok={idToken:j.idToken,refreshToken:j.refreshToken,uid:j.localId,exp:Date.now()+(num(j.expiresIn)||3600)*1000-60000};
+      CLOUD.uid=j.localId;saveTok();return CLOUD.tok;
+    });
+  };
   CLOUD.sha=function(str){
     var b=new TextEncoder().encode(str);
     return crypto.subtle.digest('SHA-256',b).then(function(d){
@@ -5268,7 +5275,7 @@ if('serviceWorker' in navigator){
     if(pin.length<4){msg('cp-msg','PIN الموقع ٤ أرقام على الأقل');return}
     if(!nm){msg('cp-msg','اكتب اسمك عشان محمد يعرف مين سجّل');return}
     msg('cp-msg','بيدور…');
-    CLOUD.sha(pin).then(function(h){
+    (CLOUD.anon?CLOUD.anon():Promise.resolve()).then(function(){return CLOUD.sha(pin)}).then(function(h){
       return CLOUD.api('GET','pinhits/'+h).then(function(doc){
         var f=(doc&&doc.fields)||{};
         if(!f.pid)throw {empty:true};
