@@ -423,6 +423,12 @@ body.cmode{padding-bottom:10px}
   }
   function api(method,path,body){
     if(MOCK)return mockApi(method,path,body);
+    if(method==='POST'){
+      return ensure().then(function(tk){
+        return fetch(BASE+path,{method:'POST',headers:{'Authorization':'Bearer '+tk.idToken,'Content-Type':'application/json'},body:JSON.stringify(body)})
+          .then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw {status:r.status,body:j};return j})});
+      });
+    }
     return ensure().then(function(tk){
       var opt={method:method,headers:{'Authorization':'Bearer '+tk.idToken}};
       if(body){opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(body)}
@@ -561,15 +567,18 @@ body.cmode{padding-bottom:10px}
   function pullLog(){
     if(!CLOUD.uid)return;
     var since=CLOUD.lastLog[CLOUD.uid]||0;
-    api('GET','publog?pageSize=50').then(function(res){
+    var pids=((CLOUD.cbState&&CLOUD.cbState.projects)||[]).map(function(p){return p.id});
+    pids.forEach(function(pid){
+    api('GET','projects/'+pid+'/sitelog?pageSize=100').then(function(res){
       var docs=(res&&res.documents)||[];
       docs.forEach(function(d){
         var f=d.fields||{};var t=num(f.ts&&f.ts.integerValue);
         if(t<=since)return;
         if(window.__ingest){try{window.__ingest({pid:f.pid&&f.pid.stringValue,itemId:f.itemId&&f.itemId.stringValue,qty:num(f.qty&&f.qty.doubleValue||f.qty&&f.qty.integerValue),date:f.date&&f.date.stringValue,name:f.name&&f.name.stringValue,ts:t})}catch(e){}}
       });
-      if(docs.length)CLOUD.lastLog[CLOUD.uid]=Date.now();
     }).catch(function(){});
+    });
+    CLOUD.lastLog[CLOUD.uid]=Date.now();
   }
   CLOUD.api=api;CLOUD.MOCK=MOCK;CLOUD.pill=pill;
   CLOUD.pullNow=function(){
@@ -5327,7 +5336,7 @@ if('serviceWorker' in navigator){
       if(typeof extra[k]==='number')f[k]={doubleValue:extra[k]};
       else f[k]={stringValue:String(extra[k])};
     });
-    return CLOUD.api('POST','publog',{fields:f});
+    return CLOUD.api('POST','projects/'+SITE.pid+'/sitelog',{fields:f});
   }
   function saveQtys(){
     var ins=[].slice.call(document.querySelectorAll('.site-in'));

@@ -77,10 +77,10 @@ service cloud.firestore {
       allow write: if isOwner(pid);
     }
 
-    // سجل الموقع: إضافة بس، مفيش تعديل ولا مسح
-    match /publog/{id} {
-      allow read: if request.auth != null &amp;&amp; isOwner(resource.data.pid);
-      allow create: if request.auth != null &amp;&amp; isStaff(request.resource.data.pid)
+    // سجل الموقع: جوه المشروع، إضافة بس، مفيش تعديل ولا مسح
+    match /projects/{pid}/sitelog/{id} {
+      allow read: if isOwner(pid) || isStaff(pid);
+      allow create: if isStaff(pid)
         &amp;&amp; request.resource.data.keys().hasOnly([&#x27;pid&#x27;,&#x27;name&#x27;,&#x27;ts&#x27;,&#x27;date&#x27;,&#x27;kind&#x27;,&#x27;itemId&#x27;,&#x27;qty&#x27;,&#x27;note&#x27;]);
       allow update, delete: if false;
     }
