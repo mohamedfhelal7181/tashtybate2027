@@ -470,6 +470,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
       '<div class="cloudv-sub">'+(note||'دخل بإيميلك عشان شغلك ينزل على الجهاز ده من حسابك')+'</div>'+
       '<input id="cv-email" class="cloudv-in" type="email" dir="ltr" placeholder="الإيميل" autocomplete="username">'+
       '<input id="cv-pass" class="cloudv-in" type="password" dir="ltr" placeholder="الباسورد" autocomplete="current-password">'+
+      '<div class="cloudv-hint">«دخول» لو عندك حساب بالفعل · «اعمل حساب جديد» لو أول مرة</div>'+
       '<div id="cv-msg" class="cloudv-msg"></div>'+
       '<button id="cv-go" class="cloudv-btn">دخول</button>'+
       '<button id="cv-new" class="cloudv-link">أول مرة؟ اعمل حساب جديد</button>'+
@@ -479,7 +480,12 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
     var m=document.getElementById('cv-msg');
     function go(isNew){
       var em=document.getElementById('cv-email').value.trim(),pw=document.getElementById('cv-pass').value;
-      if(!em||!pw){m.textContent='اكتب الإيميل والباسورد';return}
+      if(!em||!pw){
+        var fe=document.getElementById('cv-email'),fp=document.getElementById('cv-pass');
+        m.textContent=isNew?'اكتب الإيميل والباسورد فوق الأول، وبعدها دوس هنا':'اكتب الإيميل والباسورد فوق الأول';
+        try{(em?fp:fe).focus()}catch(e){}
+        return;
+      }
       m.textContent='بيدخل…';
       V.signIn(em,pw,isNew).then(function(){
         m.textContent='بينزّل شغلك…';
@@ -491,7 +497,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
         var c=(e&&e.code)||'';
         if(c.indexOf('EMAIL_NOT_FOUND')>=0)m.textContent='مفيش حساب بالإيميل ده — اضغط «اعمل حساب جديد»';
         else if(c.indexOf('INVALID_PASSWORD')>=0||c.indexOf('INVALID_LOGIN_CREDENTIALS')>=0)m.textContent='الباسورد غلط';
-        else if(c.indexOf('EMAIL_EXISTS')>=0)m.textContent='الإيميل ده ليه حساب — سجّل دخول';
+        else if(c.indexOf('EMAIL_EXISTS')>=0||c.indexOf('EMAIL_TAKEN')>=0)m.textContent='الإيميل ده ليه حساب بالفعل — دوس «دخول» مش «اعمل حساب جديد»';
         else if(c.indexOf('WEAK_PASSWORD')>=0)m.textContent='الباسورد لازم ٦ حروف على الأقل';
         else m.textContent='مش عارف يدخل — جرّب تاني';
       });
@@ -515,6 +521,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .cloudv-in{width:100%;padding:12px;border:1.5px solid #d7e0dd;border-radius:12px;margin-bottom:9px;font-size:15px;text-align:left}
 .cloudv-btn{width:100%;padding:13px;border:0;border-radius:12px;background:#0b6b5f;color:#fff;font-weight:800;font-size:15px}
 .cloudv-link{width:100%;padding:11px;border:0;background:none;color:#0b6b5f;font-weight:700;font-size:13.5px}
+.cloudv-hint{font-size:11.5px;color:#64748b;text-align:center;margin:2px 0 8px;line-height:1.7}
 .cloudv-msg{min-height:18px;font-size:12.5px;color:#b3261e;text-align:center;margin-bottom:6px}
 .cloudv-note{font-size:11.5px;color:#8a9a96;text-align:center;margin-top:10px;line-height:1.8}
 </style>
@@ -1945,7 +1952,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٧:٥٥ م';
+var BUILD_STAMP='٣١/١٢ — ٨:٥٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
