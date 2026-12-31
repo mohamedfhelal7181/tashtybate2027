@@ -361,6 +361,9 @@ button,input,select,textarea{font-family:inherit}
 .ctd{color:var(--muted);font-size:11px}
 body.cmode .nav,body.cmode .offbar,body.cmode .fab{display:none !important}
 body.cmode{padding-bottom:10px}
+.numfix::-webkit-outer-spin-button,.numfix::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f766e">
@@ -1921,7 +1924,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣١/١٢ — ٧:١٠ م';
+var BUILD_STAMP='٣١/١٢ — ٧:٢٥ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -2024,8 +2027,8 @@ function tabPricing(p){
   h+='<div class="card">'+
       '<div class="tiny muted" style="margin-bottom:8px">الشاشة دي داخلية — فيها تكاليفك وأرباحك. متبعتش صورتها للعميل.</div>'+
       '<div class="grid2">'+
-        fld('هالك البضاعة %','<input id="pr-waste" type="number" step="any" inputmode="decimal" value="'+num(ws)+'">')+
-        fld('زيادة الخسائر %','<input id="pr-markup" type="number" step="any" inputmode="decimal" value="'+num(mk)+'">')+
+        fld('هالك البضاعة %','<input id="pr-waste" type="text" inputmode="decimal" value="'+num(ws)+'">')+
+        fld('زيادة الخسائر %','<input id="pr-markup" type="text" inputmode="decimal" value="'+num(mk)+'">')+
       '</div>'+
       '<div id="pr-prev" class="tiny" style="margin:2px 0 10px;color:#0f766e;font-weight:700"></div>'+
       '<button class="btn sm" data-act="save-pricing" data-id="'+p.id+'">حفظ النسب</button>'+
@@ -2911,12 +2914,12 @@ function priceForm(pid,x,grp){
   var body=
     fld('اسم المادة','<input id="f-mname" type="text" value="'+esc(v.name||'')+'" placeholder="مثال: أسمنت">')+
     '<div class="grid2">'+
-      fld('سعر الوحدة (ج.م)','<input id="f-mprice" type="number" step="any" inputmode="decimal" value="'+(num(v.price)||'')+'" placeholder="5500">')+
+      fld('سعر الوحدة (ج.م)','<input id="f-mprice" type="text" inputmode="decimal" value="'+(num(v.price)||'')+'" placeholder="5500">')+
       fld('الوحدة','<input id="f-munit" type="text" value="'+esc(v.unit||'')+'" placeholder="طن / نقلة / ألف طوبة">')+
     '</div>'+
     '<div class="grid2">'+
       fld('الوحدة الصغيرة (اختياري)','<input id="f-msub" type="text" value="'+esc(v.sub||'')+'" placeholder="شيكارة">')+
-      fld('كام صغيرة في الكبيرة','<input id="f-mper" type="number" step="any" inputmode="numeric" value="'+(num(v.per)||'')+'" placeholder="20">')+
+      fld('كام صغيرة في الكبيرة','<input id="f-mper" type="text" inputmode="numeric" value="'+(num(v.per)||'')+'" placeholder="20">')+
     '</div>'+
     '<div class="tiny muted" style="line-height:1.9">'+(grp==='thaw'?'دي أسعار التشوين للمشروع ده.':'دي أسعار الشراء للمشروع ده.')+' لو الطن بـ 5500 والطن 20 شيكارة، اكتب الوحدة الصغيرة شيكارة وكام صغيرة 20 — والتقرير يحسب لوحده.</div>'+
     (rec?delBtn('del-price',rec.id):'');
@@ -3223,7 +3226,7 @@ function manualMatForm(grp){
   var isThaw=(grp==='thaw');
   var body=
     fld('اسم الحاجة','<input id="f-mname" type="text" placeholder="مثال: لزق سيراميك">')+
-    fld('السعر اللي دفعته (ج.م)','<input id="f-mprice" type="number" step="any" inputmode="decimal" placeholder="0">','لو الحاجة بسعر الوحدة، اكتب سعر الوحدة وبعدها اكتب الكمية في السطر');
+    fld('السعر اللي دفعته (ج.م)','<input id="f-mprice" type="text" inputmode="decimal" placeholder="0">','لو الحاجة بسعر الوحدة، اكتب سعر الوحدة وبعدها اكتب الكمية في السطر');
   openSheet(isThaw?'إضافة تشوين بسعرك':'إضافة مؤنة بسعرك',body,function(){
     var nm=val('f-mname'),pr=num(val('f-mprice'));
     if(!nm){toast('اكتب اسم الحاجة');return false}
@@ -3434,10 +3437,10 @@ function grpRowsHTML(p,rec,grp){
     var perK=!!(pr&&num(pr.per)===1000);
     var cntAll=perK?(num(x.qb)*num(pr.per)+num(x.qs)):0;
     var qtyHTML=perK
-      ? '<input class="dqty" data-dk="matqs" data-did="'+esc(x.id)+'" type="number" step="any" inputmode="numeric" value="'+(cntAll||'')+'" placeholder="العدد بالطوبة — مثال: 1000">'
+      ? '<input class="dqty" data-dk="matqs" data-did="'+esc(x.id)+'" type="text" inputmode="numeric" value="'+(cntAll||'')+'" placeholder="العدد بالطوبة — مثال: 1000">'
       : (hasSub
-      ? '<input class="dqty" data-dk="matqb" data-did="'+esc(x.id)+'" type="number" step="any" inputmode="decimal" value="'+(num(x.qb)||'')+'" placeholder="'+esc(pr.unit||'طن')+'">'+
-        '<input class="dqty" data-dk="matqs" data-did="'+esc(x.id)+'" type="number" step="any" inputmode="decimal" value="'+(num(x.qs)||'')+'" placeholder="'+esc(pr.sub)+'">'
+      ? '<input class="dqty" data-dk="matqb" data-did="'+esc(x.id)+'" type="text" inputmode="decimal" value="'+(num(x.qb)||'')+'" placeholder="'+esc(pr.unit||'طن')+'">'+
+        '<input class="dqty" data-dk="matqs" data-did="'+esc(x.id)+'" type="text" inputmode="decimal" value="'+(num(x.qs)||'')+'" placeholder="'+esc(pr.sub)+'">'
       : '<input class="dqty" data-dk="'+(dk==='thaw'?'thawqty':'matqty')+'" data-did="'+esc(x.id)+'" type="text" inputmode="'+(halfAllowed(pr)?'decimal':'numeric')+'" value="'+esc(x.qty||'')+'" placeholder="'+esc(qtyHint(pr))+'">');
     var ddOpen=!!(DR.dd&&DR.dd.grp===grp&&DR.dd.id===x.id);
     var ddHTML='';
@@ -3452,7 +3455,7 @@ function grpRowsHTML(p,rec,grp){
     }
     return '<div class="ditem"><div class="dnamewrap"><input class="din" data-dk="'+(dk==='thaw'?'thawname':'matname')+'" data-did="'+esc(x.id)+'" type="text" value="'+esc(x.name||'')+'" placeholder="'+(dk==='thaw'?'بند التشوين — مثال: نقلة رمل':'المادة — مثال: أسمنت')+'"><button class="dcv" data-act="dd-toggle" data-grp="'+grp+'" data-id="'+esc(x.id)+'" aria-label="اختار من القايمة">▼</button></div>'+
       '<div class="dsub">'+qtyHTML+
-      '<input class="dam" style="width:'+(hasSub?'80px':'92px')+'" data-dk="'+(dk==='thaw'?'thawamt':'matamt')+'" data-did="'+esc(x.id)+'" type="number" step="any" inputmode="decimal" value="'+(num(x.amount)||'')+'" placeholder="السعر">'+
+      '<input class="dam" style="width:'+(hasSub?'80px':'92px')+'" data-dk="'+(dk==='thaw'?'thawamt':'matamt')+'" data-did="'+esc(x.id)+'" type="text" inputmode="decimal" value="'+(num(x.amount)||'')+'" placeholder="السعر">'+
       '<button class="dx" data-act="daily-del" data-dk="'+(grp==='thaw'?'thaw':'mats')+'" data-id="'+esc(x.id)+'" aria-label="حذف">✕</button></div>'+
       '<div class="tiny muted dcap" data-grp="'+grp+'" data-did="'+esc(x.id)+'">'+esc(capText(p.id,x,grp))+'</div>'+ddHTML+'</div>';
   }).join('')+'<button class="addlink" data-act="daily-add" data-kind="'+(grp==='thaw'?'thaw':'mats')+'"><span style="font-size:15px;line-height:1">+</span> إضافة حقل</button>'+'</div>';
@@ -3583,7 +3586,7 @@ function tabDaily(p){
           '<option value=""'+(tr?'':' selected')+'>الصنعة</option>'+
           list.map(function(t){return '<option value="'+esc(t)+'"'+(t===tr?' selected':'')+'>'+esc(t)+'</option>'}).join('')+
         '</select>'+
-        '<input class="dam" data-dk="labwage" data-did="'+esc(x.id)+'" type="number" step="any" inputmode="decimal" value="'+(num(x.wage)||'')+'" placeholder="السعر (اختياري)">'+
+        '<input class="dam" data-dk="labwage" data-did="'+esc(x.id)+'" type="text" inputmode="decimal" value="'+(num(x.wage)||'')+'" placeholder="السعر (اختياري)">'+
         '<button class="dx" data-act="daily-del" data-dk="lab" data-id="'+esc(x.id)+'" aria-label="حذف">✕</button></div></div>';
     }).join('')+'</div>';
   }
@@ -3623,7 +3626,7 @@ function tabDaily(p){
         '<div class="row-main"><div class="row-title" style="font-size:13.5px">'+esc(it.name)+'</div>'+
         '<div class="row-sub tiny">المنفذ '+cum+' من المطلوب '+num(it.qty)+' '+esc(it.unit||'')+(pctI!==null?' · '+Math.round(pctI)+'%':'')+(over?' · <b style="color:#c0392b">زاد عن المطلوب</b>':'')+'</div></div>'+
         '<div class="dsub" style="margin-top:6px">'+
-          '<input class="dqty" data-dk="itemdone" data-did="'+esc(it.id)+'" type="number" step="any" inputmode="decimal" value="'+today+'" placeholder="المنفذ النهاردة">'+
+          '<input class="dqty" data-dk="itemdone" data-did="'+esc(it.id)+'" type="text" inputmode="decimal" value="'+today+'" placeholder="المنفذ النهاردة">'+
         '</div></div>';
     }).join('')+'</div>';
   }
@@ -4327,15 +4330,15 @@ function itemForm(pid,it){
     fld('اسم البند','<input id="f-name" type="text" value="'+esc(it.name||'')+'" placeholder="مثال: محارة حوائط وأسقف">')+
     fld('الوحدة','<select id="f-unit">'+opts(UNITS,it.unit)+'</select>')+
     '<div class="grid2">'+
-      fld('الكمية المطلوبة','<input id="f-qty" type="number" step="any" inputmode="decimal" value="'+num(it.qty)+'"'+(it.unit==='مقطوعية'?' disabled':'')+'>','من العقد — دي أساس نسبة الإنجاز')+
+      fld('الكمية المطلوبة','<input id="f-qty" type="text" inputmode="decimal" value="'+num(it.qty)+'"'+(it.unit==='مقطوعية'?' disabled':'')+'>','من العقد — دي أساس نسبة الإنجاز')+
       fld('الكمية المنفذة','<input id="f-done" type="text" value="'+(isNew?'0':itemCum(pid,it.id))+' من '+num(it.qty)+'" disabled>','بتتجمع لوحدها من «المنفذ النهاردة» في التقرير اليومي')+
     '</div>'+
     '<div class="grid2">'+
-      fld('سعر الشركة للوحدة (ج.م)','<input id="f-price" type="number" step="any" inputmode="decimal" value="'+num(it.price)+'">','ده اللي بتتحاسب بيه العميل')+
+      fld('سعر الشركة للوحدة (ج.م)','<input id="f-price" type="text" inputmode="decimal" value="'+num(it.price)+'">','ده اللي بتتحاسب بيه العميل')+
       fld('نوع البند','<select id="f-kind">'+opts(['مصنعية + خامة','مصنعية','خامة'],it.kind||'مصنعية + خامة')+'</select>','الهالك بيتحسب على أي بند فيه خامة')+
     '</div>'+
     '<div class="grid2">'+
-      fld('سعر الصنايعي للوحدة (ج.م)','<input id="f-wprice" type="number" step="any" inputmode="decimal" value="'+num(it.wprice)+'">','ده اللي بتدفعه إنت — داخلي')+
+      fld('سعر الصنايعي للوحدة (ج.م)','<input id="f-wprice" type="text" inputmode="decimal" value="'+num(it.wprice)+'">','ده اللي بتدفعه إنت — داخلي')+
       '<div></div>'+
     '</div>'+
     '<div class="card" style="box-shadow:none;background:#f4f8fa;padding:10px 12px;margin:0 0 11px;display:flex;justify-content:space-between;align-items:center"><span class="tiny muted">إجمالي البند</span><b id="f-total" class="brand">0 ج.م</b></div>'+
@@ -4390,10 +4393,10 @@ function taskForm(pid,t){
       fld('إلى تاريخ','<input id="f-end" type="date" value="'+esc(t.end||'')+'">')+
     '</div>'+
     '<div class="grid2">'+
-      fld('التكلفة (ج.م)','<input id="f-cost" type="number" step="any" inputmode="decimal" value="'+num(t.cost)+'">')+
+      fld('التكلفة (ج.م)','<input id="f-cost" type="text" inputmode="decimal" value="'+num(t.cost)+'">')+
       fld('الحالة','<select id="f-status">'+opts(STATUSES,t.status)+'</select>')+
     '</div>'+
-    fld('نسبة الإنجاز %','<input id="f-pct" type="number" min="0" max="100" step="5" inputmode="numeric" value="'+(typeof t.pct==='number'?t.pct:(t.status==='خلصت'?100:(t.status==='جارية'?50:0)))+'">','من ٠ لـ ١٠٠ — بتتحسب في نسبة إنجاز المشروع والتقرير')+
+    fld('نسبة الإنجاز %','<input id="f-pct" type="text" min="0" max="100" step="5" inputmode="numeric" value="'+(typeof t.pct==='number'?t.pct:(t.status==='خلصت'?100:(t.status==='جارية'?50:0)))+'">','من ٠ لـ ١٠٠ — بتتحسب في نسبة إنجاز المشروع والتقرير')+
     fld('لينك صور خارجي (اختياري)','<input id="f-photos" type="text" value="'+esc(t.photos||'')+'" placeholder="لينك فولدر صور على درايف">')+
     switchRow('f-show','يظهر للعميل','المهمة تظهر في تقرير العميل بحالتها وتواريخها',t.showClient!==false)+
     (isNew?'':delBtn('del-task',t.id));
@@ -4415,7 +4418,7 @@ function paymentForm(pid,x){
   var body=
     fld('التاريخ','<input id="f-date" type="date" value="'+esc(x.date||todayISO())+'">')+
     fld('نوع الدفعة','<select id="f-type">'+opts(PAY_TYPES,x.type)+'</select>')+
-    fld('المبلغ (ج.م)','<input id="f-amount" type="number" step="any" inputmode="decimal" value="'+num(x.amount)+'">')+
+    fld('المبلغ (ج.م)','<input id="f-amount" type="text" inputmode="decimal" value="'+num(x.amount)+'">')+
     (isNew?'':delBtn('del-payment',x.id));
   openSheet(isNew?'دفعة جديدة':'تعديل الدفعة',body,function(){
     var amt=num(val('f-amount'));
@@ -4434,7 +4437,7 @@ function expenseForm(pid,x){
   var body=
     fld('التاريخ','<input id="f-date" type="date" value="'+esc(x.date||todayISO())+'">')+
     fld('نوع المصروف','<select id="f-type">'+opts(EXP_TYPES,x.type)+'</select>')+
-    fld('المبلغ (ج.م)','<input id="f-amount" type="number" step="any" inputmode="decimal" value="'+num(x.amount)+'">')+
+    fld('المبلغ (ج.م)','<input id="f-amount" type="text" inputmode="decimal" value="'+num(x.amount)+'">')+
     fld('ملاحظة','<input id="f-note" type="text" value="'+esc(x.note||'')+'" placeholder="مثال: دفعة المحارة">')+
     (isNew?'':delBtn('del-expense',x.id));
   openSheet(isNew?'مصروف جديد':'تعديل المصروف',body,function(){
@@ -4762,7 +4765,7 @@ function dueForm(pid,x){
   var body=
     fld('اسم الدفعة','<input id="d-label" type="text" value="'+esc(x.label||'')+'" placeholder="مقدم / نص / تسليم">')+
     '<div class="grid2">'+
-      fld('المبلغ (ج.م)','<input id="d-amount" type="number" step="any" inputmode="decimal" value="'+num(x.amount)+'">')+
+      fld('المبلغ (ج.م)','<input id="d-amount" type="text" inputmode="decimal" value="'+num(x.amount)+'">')+
       fld('تاريخ الاستحقاق','<input id="d-date" type="date" value="'+esc(x.date||'')+'">')+
     '</div>'+
     '<div class="tiny muted">التاريخ هو اللي بيظهر للعميل في التقرير.</div>'+
@@ -5411,6 +5414,41 @@ function lockScreen(){
   L.buf='';L.first='';L.msg='';L.code='';L.busy=false;
   renderLock();
 }
+/* خانات الأرقام: مفيش تغيير بالعجلة ولا أسهم، والأرقام العربية بتتحول لإنجليزي وهي بتتكتب */
+function isNumInput(t){
+  if(!t||t.tagName!=='INPUT')return false;
+  if(t.type==='number')return true;
+  var m=(t.getAttribute('inputmode')||'').toLowerCase();
+  if(m==='decimal'||m==='numeric')return true;
+  return t.classList.contains('dqty')||t.classList.contains('dam')||t.classList.contains('inl-qty');
+}
+function cleanNumStr(v,noint){
+  var s=String(v==null?'':v);
+  s=s.replace(/[٠-٩]/g,function(d){return String(d.charCodeAt(0)-0x0660)})
+     .replace(/[۰-۹]/g,function(d){return String(d.charCodeAt(0)-0x06F0)})
+     .replace(/[٫،,]/g,'.');
+  var neg=s.charAt(0)==='-';
+  s=s.replace(/[^0-9.]/g,'');
+  var i=s.indexOf('.');
+  if(i>=0)s=s.slice(0,i+1)+s.slice(i+1).replace(/\./g,'');
+  if(noint)s=s.replace(/\./g,'');
+  return (neg?'-':'')+s;
+}
+document.addEventListener('input',function(e){
+  var t=e.target;
+  if(!isNumInput(t))return;
+  var noint=(t.getAttribute('inputmode')||'').toLowerCase()==='numeric';
+  var out=cleanNumStr(t.value,noint);
+  if(out!==t.value){
+    var pos=(t.selectionStart==null?out.length:t.selectionStart)-(t.value.length-out.length);
+    t.value=out;
+    try{t.setSelectionRange(Math.max(0,pos),Math.max(0,pos))}catch(err){}
+  }
+},true);
+document.addEventListener('wheel',function(e){
+  var t=e.target;
+  if(t&&t.tagName==='INPUT'&&(t.type==='number'||isNumInput(t))){try{t.blur()}catch(err){}}
+},{passive:true});
 document.addEventListener('keydown',function(e){
   if(CLIENT)return;
   if(A.unlocked)return;
