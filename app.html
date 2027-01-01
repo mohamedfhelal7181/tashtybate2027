@@ -714,7 +714,7 @@ function byId(arr,id){for(var i=0;i<arr.length;i++)if(arr[i].id===id)return arr[
 var S=null;
 
 function emptyState(){
-  return {v:1,projects:[],items:[],tasks:[],payments:[],expenses:[],plans:[],points:[],dues:[],photos:[],daily:[],prices:[],tpl:{}};
+  return {v:1,projects:[],items:[],tasks:[],payments:[],expenses:[],plans:[],points:[],dues:[],photos:[],daily:[],prices:[],tpl:{},rlog:[]};
 }
 
 function demoState(){
@@ -1287,6 +1287,7 @@ function go(hash){
   render(true);
 }
 function render(resetScroll){
+  if(!S.rlog)S.rlog=[];
   if(CLIENT)return;
   if(ENV.quickLock&&!A.unlocked){renderLock();return}
   var r=parseHash(),app=el('app'),html='';
@@ -2215,7 +2216,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٨:٢٠ م';
+var BUILD_STAMP='٨:٢٢ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3035,6 +3036,7 @@ function viewReport(){
   if(!reportPid||!byId(S.projects,reportPid))reportPid=S.projects[0].id;
   var p=byId(S.projects,reportPid);
   var rec=dailyGet(p.id,DR.date)||{date:DR.date};
+  rlogTouch(p.id,'office');rlogTouch(p.id,'client');
   h+='<div class="sec-head"><h2>اختار المشروع</h2></div>';
   h+='<div class="tabs" style="padding-bottom:6px">'+S.projects.map(function(x){
     return '<button class="'+(x.id===reportPid?'on':'')+'" data-act="pick-report" data-id="'+x.id+'">'+esc(x.name)+'</button>';
@@ -3080,11 +3082,6 @@ function viewReport(){
       '<div style="height:8px"></div>'+
       '<button class="btn soft" data-act="download-client" data-id="'+p.id+'">'+IC.dl+' نسخة العميل (HTML) — لو الطباعة مامفتحتش</button>'+
       '</div>';
-
-  /* ===== سجل التقارير ===== */
-  h+='<div class="sec-head"><h2>سجل التقارير</h2><span class="sh-sub">بالتاريخ</span></div>';
-  h+='<div class="card"><div class="tiny muted" style="line-height:1.9;margin-bottom:10px">كل تقارير المشروع محفوظة بالتاريخ — ترجع لأي يوم وتشوفه أو تصدّره تاني.</div>'+
-      '<button class="btn ghost" data-act="go-log" data-id="'+p.id+'">افتح سجل التقارير</button></div>';
 
   h+='</main>'+nav('report');
   return h;
@@ -3876,16 +3873,12 @@ function recHasWork(r){
   return !!(lab.length||mats.length||thaw.length||work.length||ph||note||r.clientSnap);
 }
 function recSummary(p,r){
-  var lab=(r.lab||[]).filter(function(x){return String(x.name||'').trim()}).length;
-  var work=(r.work||[]).filter(function(x){return String(x.text||'').trim()}).length;
+  var work=(r.work||[]).map(function(x){return String(x.text||'').trim()}).filter(function(x){return x});
   var ph=dayPhotoIds(p,r).length;
   var L=[];
-  if(lab)L.push(lab+' عمال');
-  L.push('مؤن '+money(grpTotal(r,'mat')));
-  if(grpTotal(r,'thaw')>0)L.push('تشوين '+money(grpTotal(r,'thaw')));
-  if(work)L.push(work+' سطور أعمال');
-  if(ph)L.push(ph+' صور');
-  if(typeof r.pct==='number')L.push('نسبة '+r.pct+'%');
+  if(work.length)L.push(work.slice(0,3).join(' · ')+(work.length>3?' …':''));
+  if(ph)L.push('فيها صور');
+  if(!L.length)L.push('مفيش تفاصيل');
   var cumTxt='';
   try{
     var itsQ=itemsOf(p.id).filter(function(it){return num(it.qty)>0&&(r.itemDone&&num(r.itemDone[it.id])>0)});
@@ -3915,14 +3908,8 @@ function freezeClientSnap(p){
 function tabLog(p){
   var t=archiveTotals(p);
   var h='<div class="card" style="padding:12px 14px">'+
-    '<div class="tiny muted" style="margin-bottom:8px">إجمالي المشروع من السجل — كل يوم محفوظ لوحده ومش بيتمسح لوحده.</div>'+
-    '<div class="mini three" style="margin-top:0">'+
-      '<div><div class="ml">إجمالي المؤن</div><div class="mv">'+money(t.mat)+'</div></div>'+
-      '<div><div class="ml">إجمالي التشوين</div><div class="mv amber">'+money(t.thaw)+'</div></div>'+
-      '<div><div class="ml">أيام الشغل</div><div class="mv brand">'+t.days+'</div></div>'+
-    '</div></div>';
-  h+='<div class="tiny muted" style="margin:-4px 4px 8px">نسبة الإنجاز دلوقتي: <b class="brand">'+projectPct(p.id)+'%</b></div>';
-  h+='<div class="sec-head"><h2>سجل التقارير</h2><span class="sh-sub">'+t.recs.length+' يوم مسجّل</span></div>';
+    '<div class="tiny muted" style="line-height:1.9">أرشيف أيام الشغل — كل يوم محفوظ لوحده بتاريخه، ومش بيتمسح لوحده.</div></div>';
+  h+='<div class="sec-head"><h2>سجل أيام الشغل</h2><span class="sh-sub">'+t.recs.length+' يوم مسجّل</span></div>';
   if(!t.recs.length){
     h+='<div class="card">'+emptyBox('مفيش تقارير لسه','افتح «تقرير يومي» واكتب شغل اليوم، وهيتحفظ هنا بتاريخه')+'</div>';
     return h;
@@ -4161,6 +4148,48 @@ function tabMats(p){
 }
 
 /* ============ 5) الإعدادات ============ */
+var RLOGF='all';
+function rlogKindLabel(k){return k==='office'?'تقرير المكتب':'تقرير العميل'}
+function rlogMethodLabel(m){return m==='pdf'?'PDF':(m==='wa'?'واتساب':(m==='copy'?'نسخ':'—'))}
+function rlogEntry(pid,kind){
+  var d=kind==='office'?(DR.date||todayISO()):todayISO();
+  var arr=S.rlog||(S.rlog=[]);
+  var e=arr.filter(function(x){return x.pid===pid&&x.kind===kind&&x.date===d})[0];
+  return {e:e,date:d};
+}
+function rlogTouch(pid,kind){
+  var p=byId(S.projects,pid);if(!p)return;
+  var r=rlogEntry(pid,kind);
+  if(r.e)return;
+  (S.rlog=S.rlog||[]).push({id:'rl-'+Date.now()+'-'+Math.floor(Math.random()*999),pid:pid,pname:p.name||'',kind:kind,date:r.date,ts:Date.now(),status:'draft',method:''});
+  save();
+}
+function rlogSent(pid,kind,method){
+  var p=byId(S.projects,pid);if(!p)return;
+  var r=rlogEntry(pid,kind);
+  var e=r.e;
+  if(!e){e={id:'rl-'+Date.now()+'-'+Math.floor(Math.random()*999),pid:pid,pname:p.name||'',kind:kind,date:r.date,ts:Date.now()};S.rlog.push(e)}
+  e.status='sent';e.method=method||'';e.ts=Date.now();e.pname=p.name||'';
+  save();
+  toast('اتسجل في سجل التقارير');
+}
+function rlogRowsHTML(){
+  var arr=(S.rlog||[]).slice().sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+  if(RLOGF!=='all')arr=arr.filter(function(x){return x.kind===RLOGF});
+  var chips=[['all','الكل'],['office','المكتب'],['client','العميل']].map(function(c){
+    return '<button class="btn sm '+(RLOGF===c[0]?'':'ghost')+'" data-act="rlog-filter" data-f="'+c[0]+'">'+c[1]+'</button>';
+  }).join(' ');
+  var h='<div style="display:flex;gap:6px;margin-bottom:10px">'+chips+'</div>';
+  if(!arr.length)return h+'<div class="tiny muted center">مفيش تقارير مسجلة لسه</div>';
+  h+='<div class="card tight">'+arr.slice(0,60).map(function(x){
+    var sent=x.status==='sent';
+    return '<div class="row">'+
+      '<div class="row-main"><div class="row-title">'+esc(rlogKindLabel(x.kind))+' — '+esc(x.pname||'')+'</div>'+
+      '<div class="row-sub">'+esc(fmtDateFull(x.date))+(sent?' · اتبعت '+(x.kind==='office'?'لصاحب المكتب':'للعميل')+(x.method?' · '+esc(rlogMethodLabel(x.method)):''):'')+'</div></div>'+
+      '<div class="row-end"><span class="chip '+(sent?'ok':'todo')+'">'+(sent?'اتبعت':'مسودة')+'</span></div></div>';
+  }).join('')+'</div>';
+  return h;
+}
 function viewSettings(){
   var demoCount=S.projects.filter(function(p){return p.demo}).length;
   var pinLen=(A.env&&A.env.len)||0;
@@ -4168,6 +4197,8 @@ function viewSettings(){
   var h=topbar('الإعدادات','القفل والنسخ الاحتياطي',{});
   h+='<main class="main">';
   h+='<div class="tiny muted center" style="margin:2px 0 8px">الإصدار '+BUILD_STAMP+' · نسخة المكتبة '+TPL_VER+'</div>';
+  h+='<div class="sec-head"><h2>سجل التقارير</h2><span class="sh-sub">اللي اتبعت فعلاً</span></div>';
+  h+='<div class="card">'+rlogRowsHTML()+'</div>';
   h+='<div class="sec-head"><h2>حمّل التطبيق</h2></div>';
   h+='<div class="card">'+
       '<div style="font-size:13.5px;font-weight:800;margin-bottom:5px">شارك التطبيق أو نزّله على تليفونك</div>'+
@@ -5975,6 +6006,7 @@ document.addEventListener('click',function(e){
   if(act==='pick-report'){reportPid=id;render(false);return}
   if(act==='go-daily'){go('#/p/'+id+'/daily');return}
   if(act==='go-log'){go('#/p/'+id+'/log');return}
+  if(act==='rlog-filter'){RLOGF=t.getAttribute('data-f')||'all';render(false);return}
   if(act==='go-mats'){go('#/p/'+id+'/mats');return}
   if(act==='daily-day'){DR.date=dayShift(+t.getAttribute('data-id'));render(false);return}
   if(act==='qset'){
@@ -5987,8 +6019,8 @@ document.addEventListener('click',function(e){
   if(act==='daily-add-lab'){dailyAdd('lab');return}
   if(act==='daily-add-thaw'){pickItemSheet(DR.pid,'thaw');return}
   if(act==='add-thaw-price'){priceForm(r.id,null,'thaw');return}
-  if(act==='daily-pdf'){printDailyPDF(id);return}
-  if(act==='daily-client-pdf'){printDailyClientPDF(id);return}
+  if(act==='daily-pdf'){printDailyPDF(id);rlogSent(id,'office','pdf');return}
+  if(act==='daily-client-pdf'){printDailyClientPDF(id);rlogSent(id,'client','pdf');return}
   if(act==='daily-client-copy'){
     var pC=byId(S.projects,id)||byId(S.projects,DR.pid);
     if(pC){var rC=dailyGet(pC.id,DR.date);copyText(clientDailyText(pC,rC),'اتنسخ تقرير العميل')}
@@ -6055,8 +6087,8 @@ document.addEventListener('click',function(e){
       function(){dailyDel(dkind,ddid);return true;},'نعم، امسح','لا');
     return;
   }
-  if(act==='daily-wa'){dailySend(id);return}
-  if(act==='daily-copy'){dailyCopy(id);return}
+  if(act==='daily-wa'){dailySend(id);rlogSent(id,'office','wa');return}
+  if(act==='daily-copy'){dailyCopy(id);rlogSent(id,'office','copy');return}
   if(act==='add-project'){projectForm(null);return}
   if(act==='edit-project'){projectForm(byId(S.projects,id));return}
   if(act==='add-item'){itemForm(r.id,null);return}
@@ -6109,11 +6141,11 @@ document.addEventListener('click',function(e){
   }
   if(act==='daily-photo-save'){dailyPhotosDownload();return}
   if(act==='daily-photo-share'){dailyPhotosShare();return}
-  if(act==='send-wa'){sendWhatsApp(byId(S.projects,reportPid));return}
-  if(act==='client-link'){var _p=projById(id||reportPid);if(!_p){toast('اختار مشروع الأول');return}freezeClientSnap(_p);toast('بنجهّز اللينك…');clientLink(_p).then(function(u){openLinkSheet(u,_p)}).catch(function(){toast('مش قادر أجهّز اللينك')});return}
+  if(act==='send-wa'){sendWhatsApp(byId(S.projects,reportPid));rlogSent(reportPid,'client','wa');return}
+  if(act==='client-link'){var _p=projById(id||reportPid);if(!_p){toast('اختار مشروع الأول');return}freezeClientSnap(_p);toast('بنجهّز اللينك…');clientLink(_p).then(function(u){openLinkSheet(u,_p);rlogSent(_p.id,'client','wa')}).catch(function(){toast('مش قادر أجهّز اللينك')});return}
   if(act==='load-demo'){loadDemo();return}
   if(act==='client-mode'){freezeClientSnap(byId(S.projects,id||reportPid));closeSheet();go('#/client/'+(id||reportPid));return}
-  if(act==='client-pdf'){var _pc=byId(S.projects,id||reportPid);freezeClientSnap(_pc);printClientPDF(_pc);return}
+  if(act==='client-pdf'){var _pc=byId(S.projects,id||reportPid);freezeClientSnap(_pc);printClientPDF(_pc);rlogSent(id||reportPid,'client','pdf');return}
   if(act==='download-app'){downloadApp();return}
   if(act==='share-app'){shareApp();return}
   if(act==='plan-file-pick'){planPickFile();return}
@@ -6203,6 +6235,7 @@ document.addEventListener('click',function(e){
     var p=byId(S.projects,reportPid);
     freezeClientSnap(p);
     copyText(reportText(p),'تم نسخ التقرير — الصقه في واتساب');
+    rlogSent(p.id,'client','copy');
     return;
   }
   if(act==='share-report'){
