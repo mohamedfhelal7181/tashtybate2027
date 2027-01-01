@@ -5367,6 +5367,7 @@ function caHTML(p,t){
 
 var TAF_WASTE={0:10,1:10,2:10,3:10,4:20,5:10,6:10,7:10,8:10};
 var TAF_WSRC={0:'Weber/TTA',1:'Weber/TTA',2:'ممارسة سوق',3:'حسب الموقع — مفيش نسبة معتمدة',4:'نشرات مصنّعي العزل',5:'حسب الموقع — مفيش نسبة معتمدة',6:'Knauf للجبس · والسمنت بورد حسب الموقع (مفيش نسبة معتمدة)',7:'Armstrong',8:'Armstrong'};
+function tafWSrc(si,it){return (it&&it.wsrc)?it.wsrc:(TAF_WSRC[si]||'ممارسة سوق')}
 var WEDIT={};
 function tafWasteOpen(si,it){
   if(si===3||si===5)return true;
