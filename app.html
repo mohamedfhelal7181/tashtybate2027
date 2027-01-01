@@ -3104,6 +3104,15 @@ function printPrev(){
   });
   setTimeout(function(){try{window.print()}catch(e){}},700);
 }
+function concreteStudyHTML(p){
+  var h='<div style="font-size:13px;line-height:1.95">';
+  h+='<div class="tiny muted" style="margin-bottom:8px">المشروع: '+esc(p?p.name:'')+'</div>';
+  h+='<div style="padding:12px;border-radius:11px;background:#f8fafc;border:1px dashed #cbd5e1;font-size:12.5px;line-height:1.9">'+
+     'الملف جاهز ومكانه ثابت في «التقارير». المحتوى بيتحط هنا أول ما يوصل.'+
+     '</div>';
+  h+='</div>';
+  return h;
+}
 function viewReport(){
   var h=topbar('التقارير','تقرير يومي واحد — وانت تختار تبعته لمين',{});
   h+='<main class="main">';
@@ -3139,6 +3148,15 @@ function viewReport(){
       '<div style="height:8px"></div>'+
       '<button class="btn ghost" data-act="go-daily" data-id="'+p.id+'">افتح تقرير المكتب جوه المشروع (تعديل بيانات اليوم)</button>'+
       '<div id="office-text" style="display:none">'+esc(dailyText(p,rec,true))+'</div>'+
+      '</div>';
+
+  /* ===== دراسة الخرسانة (ملف) ===== */
+  h+='<div class="sec-head"><h2>دراسة الخرسانة</h2><span class="sh-sub">ملف</span></div>';
+  h+='<div class="card">'+
+      '<div style="font-size:13.5px;font-weight:700;margin-bottom:4px">دراسة الخرسانة — '+esc(p.name)+'</div>'+
+      '<div class="tiny muted" style="line-height:1.9">ملف مستقل بيتفتح لوحده، وفيه دراسة الخرسانة بتاعة المشروع.</div>'+
+      '<div style="height:10px"></div>'+
+      '<button class="btn" data-act="concrete-study" data-id="'+p.id+'">'+IC.doc+' افتح دراسة الخرسانة</button>'+
       '</div>';
 
   /* ===== تقرير العميل ===== */
@@ -6763,6 +6781,7 @@ document.addEventListener('click',function(e){
     save();dailyRefresh();return;
   }
   if(act==='calc-open'){go('#/calc/'+id);return}
+  if(act==='concrete-study'){var _cp=byId(S.projects,t.getAttribute('data-id'));openSheet('دراسة الخرسانة',concreteStudyHTML(_cp),function(){return true},'تم','إغلاق');return}
   if(act==='taf-open'){var _si=+t.getAttribute('data-k');TAF_OPEN[_si]=!TAF_OPEN[_si];render(false);return}
   if(act==='qc-sec'){QC.sec=t.getAttribute('data-k')||'masonry';CA.f={mode:(CA.f&&CA.f.mode)||'dims'};render(false);calcRun();return}
   if(act==='qc-mode'){
