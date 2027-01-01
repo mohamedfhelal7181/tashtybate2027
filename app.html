@@ -2246,7 +2246,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٨:٥٤ م';
+var BUILD_STAMP='٩:٠٢ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -5169,11 +5169,11 @@ function calcRun(){
 }
 /* ===== حاسبة الخامات لكل أنواع الشغل — بيانات، وأي نوع جديد يتضاف من CALT ===== */
 var CALT={
-  plaster:{n:'محارة',fields:[{k:'area',l:'المساحة (م²)'},{k:'faces',l:'عدد الوشوش',opts:['١','٢','٣']}],
+  plaster:{n:'محارة',mix:true,fields:[{k:'area',l:'المساحة (م²)'},{k:'faces',l:'عدد الوشوش',opts:['١','٢','٣']}],
     rows:[{k:'cement',l:'أسمنت',u:'شكارة',faces:true,pn:'اسمنت'},{k:'sand',l:'رمل',u:'م³',faces:true,pn:'رمل'},{k:'water',l:'مياه',u:'لتر',faces:true}]},
   paint:{n:'دهانات',fields:[{k:'area',l:'المساحة (م²)'},{k:'faces',l:'عدد الوشوش',opts:['١','٢','٣']}],
     rows:[{k:'putty',l:'معجون',u:'كجم',faces:true},{k:'paint',l:'دهان',u:'لتر',faces:true}]},
-  tiles:{n:'بلاط وسيراميك',fields:[{k:'area',l:'المساحة (م²)'},{k:'size',l:'مقاس البلاط',opts:['١٠×١٠','٢٠×٢٠','٣٠×٣٠','٦٠×٦٠','٦٠×١٢٠']}],
+  tiles:{n:'بلاط وسيراميك',mix:true,fields:[{k:'area',l:'المساحة (م²)'},{k:'size',l:'مقاس البلاط',opts:['١٠×١٠','٢٠×٢٠','٣٠×٣٠','٦٠×٦٠','٦٠×١٢٠']}],
     rows:[{k:'cement',l:'أسمنت',u:'شكارة',pn:'اسمنت'},{k:'sand',l:'رمل',u:'م³',pn:'رمل'},{k:'tiles',l:'سيراميك',u:'م²'}]},
   insul:{n:'عزل',fields:[{k:'area',l:'المساحة (م²)'},{k:'kind',l:'نوع العزل',opts:['رول بيتومين','عزل روف','شخشيخة']}],
     rows:[{k:'roll',l:'رول',u:'م²'},{k:'bitumen',l:'بيتومين',u:'كجم'}]},
@@ -5183,6 +5183,19 @@ var CALT={
 var CA={type:'plaster',f:{},pid:''};
 function caRates(){if(!S.crates)S.crates={};return S.crates}
 function caRate(t,k){var v=caRates()[t+'.'+k];return (v===undefined||v===null||v==='')?'':num(v)}
+var CA_MIX=['1:3','1:4','1:5','مخصص'];
+function caMixTxt(){
+  var m=String(CA.f.mix||'1:3');
+  if(m==='مخصص'){var c=String(CA.f.mixc||'1'),r=String(CA.f.mixr||'3');return 'أسمنت '+arNum(c)+' : رمل '+arNum(r)}
+  var parts=m.split(':');
+  return 'أسمنت '+arNum(parts[0]||'1')+' : رمل '+arNum(parts[1]||'3');
+}
+function caMixSand(){
+  var m=String(CA.f.mix||'1:3');
+  if(m==='مخصص')return num(CA.f.mixr)||3;
+  var parts=m.split(':');
+  return num(parts[1])||3;
+}
 function caArea(){return num(CA.f.area)}
 function caFaces(){var f=String(CA.f.faces||'');var m={'١':1,'٢':2,'٣':3};return m[f]||num(f)||1}
 function caQty(q,u){
@@ -5210,12 +5223,16 @@ function caResultsHTML(t,pid){
     var rate=caRate(t,r.k);
     if(rate==='')return '<tr><td>'+esc(r.l)+'</td><td>'+esc(r.u)+'</td><td><span class="chip todo">محتاج رقم من محمد</span></td><td>—</td></tr>';
     var q=rate*area*(r.faces?faces:1);
+    if(d.mix&&r.k==='sand'){
+      var cRate=caRate(t,'cement');
+      if(cRate!==''){q=cRate*area*(r.faces?faces:1)*0.0347*caMixSand()}
+    }
     var pr=caPrice(pid,r.pn);
     var cost=pr>0?money(Math.round(q*pr)):'—';
     return '<tr><td>'+esc(r.l)+'</td><td>'+esc(r.u)+'</td><td>'+esc(caQty(q,r.u))+'</td><td>'+cost+'</td></tr>';
   }).join('');
   return '<table class="p-tbl" style="font-size:12px"><thead><tr><th>البيان</th><th>الوحدة</th><th>الكمية</th><th>التكلفة</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-    '<div class="tiny muted" style="margin-top:6px;line-height:1.8">المساحة '+fmt(area)+' م²'+(d.fields.some(function(f){return f.k==='faces'})?(' · عدد الوشوش '+caFaces()+'×'):'')+' — التكلفة بتتحسب من «أسعار الخامات» لما يكون السعر مسجل.</div>';
+    '<div class="tiny muted" style="margin-top:6px;line-height:1.8">المساحة '+fmt(area)+' م²'+(d.fields.some(function(f){return f.k==='faces'})?(' · عدد الوشوش '+caFaces()+'×'):'')+' — التكلفة بتتحسب من «أسعار الخامات» لما يكون السعر مسجل.'+(d.mix?(' · الرمل محسوب من نسبة الخلط: '+esc(caMixTxt())+' (شكارة الأسمنت ≈ ٠.٠٣٤٧ م³).'):'')+'</div>';
 }
 function caHTML(p,t){
   var d=CALT[t];if(!d)return '';
@@ -5229,6 +5246,16 @@ function caHTML(p,t){
       h+=fld(f.l,'<input data-ca="'+f.k+'" type="text" inputmode="decimal" value="'+esc(v)+'" placeholder="مثال: 100">');
     }
   });
+  if(d.mix){
+    h+=fld('نسبة الخلط','<select data-ca="mix"><option value="">اختار</option>'+CA_MIX.map(function(o){return '<option value="'+esc(o)+'"'+(String(CA.f.mix||'')===String(o)?' selected':'')+'>'+esc(o==='مخصص'?'مخصص':'أسمنت '+arNum(o.split(':')[0])+' : رمل '+arNum(o.split(':')[1]))+'</option>'}).join('')+'</select>','الرقم الأول دايمًا أسمنت، والتاني رمل. مثال: أسمنت ١ : رمل ٣ يعني جزء أسمنت على ٣ أجزاء رمل.');
+    if(String(CA.f.mix||'')==='مخصص'){
+      h+='<div class="grid2">'+
+        fld('أجزاء الأسمنت','<input data-ca="mixc" type="text" inputmode="decimal" value="'+esc(CA.f.mixc||'1')+'">')+
+        fld('أجزاء الرمل','<input data-ca="mixr" type="text" inputmode="decimal" value="'+esc(CA.f.mixr||'3')+'">')+
+        '</div>';
+    }
+    if(CA.f.mix)h+='<div class="tiny" style="margin:-4px 0 8px;font-weight:700;color:#17695e">النسبة المختارة: '+esc(caMixTxt())+'</div>';
+  }
   h+='<div class="sec-head" style="margin-top:6px"><h2>المعدلات لكل م²</h2><span class="sh-sub">يدخلها مرة واحدة</span></div>';
   h+='<div class="grid2">'+d.rows.map(function(r){
     var rv=caRate(t,r.k);
