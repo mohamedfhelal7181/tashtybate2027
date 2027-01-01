@@ -2246,7 +2246,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٩:١٥ م';
+var BUILD_STAMP='٨:٥٤ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -5167,13 +5167,94 @@ function calcRun(){
   }
   o.innerHTML=rows;
 }
+/* ===== حاسبة الخامات لكل أنواع الشغل — بيانات، وأي نوع جديد يتضاف من CALT ===== */
+var CALT={
+  plaster:{n:'محارة',fields:[{k:'area',l:'المساحة (م²)'},{k:'faces',l:'عدد الوشوش',opts:['١','٢','٣']}],
+    rows:[{k:'cement',l:'أسمنت',u:'شكارة',faces:true,pn:'اسمنت'},{k:'sand',l:'رمل',u:'م³',faces:true,pn:'رمل'},{k:'water',l:'مياه',u:'لتر',faces:true}]},
+  paint:{n:'دهانات',fields:[{k:'area',l:'المساحة (م²)'},{k:'faces',l:'عدد الوشوش',opts:['١','٢','٣']}],
+    rows:[{k:'putty',l:'معجون',u:'كجم',faces:true},{k:'paint',l:'دهان',u:'لتر',faces:true}]},
+  tiles:{n:'بلاط وسيراميك',fields:[{k:'area',l:'المساحة (م²)'},{k:'size',l:'مقاس البلاط',opts:['١٠×١٠','٢٠×٢٠','٣٠×٣٠','٦٠×٦٠','٦٠×١٢٠']}],
+    rows:[{k:'cement',l:'أسمنت',u:'شكارة',pn:'اسمنت'},{k:'sand',l:'رمل',u:'م³',pn:'رمل'},{k:'tiles',l:'سيراميك',u:'م²'}]},
+  insul:{n:'عزل',fields:[{k:'area',l:'المساحة (م²)'},{k:'kind',l:'نوع العزل',opts:['رول بيتومين','عزل روف','شخشيخة']}],
+    rows:[{k:'roll',l:'رول',u:'م²'},{k:'bitumen',l:'بيتومين',u:'كجم'}]},
+  gypsum:{n:'جبس بورد',fields:[{k:'area',l:'المساحة (م²)'}],
+    rows:[{k:'boards',l:'ألواح',u:'لوح'},{k:'corners',l:'زوايا',u:'م.ط'},{k:'screws',l:'مسامير',u:'كجم'}]}
+};
+var CA={type:'plaster',f:{},pid:''};
+function caRates(){if(!S.crates)S.crates={};return S.crates}
+function caRate(t,k){var v=caRates()[t+'.'+k];return (v===undefined||v===null||v==='')?'':num(v)}
+function caArea(){return num(CA.f.area)}
+function caFaces(){var f=String(CA.f.faces||'');var m={'١':1,'٢':2,'٣':3};return m[f]||num(f)||1}
+function caQty(q,u){
+  if(!q)return '—';
+  if(u==='شكارة'){var kg=Math.round(q*50);return fmt(Math.round(q*10)/10)+' شكارة = '+fmt(kg)+' كجم'}
+  if(u==='م³'){var lt=Math.round(q*1000);return (q<1?(fmt(Math.round(q*100)/100)+' م³ = '+fmt(lt)+' لتر'):(fmt(Math.round(q*100)/100)+' م³'))}
+  if(u==='لتر'){return q>=1000?(fmt(Math.round(q/10)/100)+' م³ = '+fmt(Math.round(q))+' لتر'):(fmt(Math.round(q))+' لتر')}
+  return fmt(Math.round(q*100)/100)+' '+u;
+}
+function caPrice(pid,name){
+  if(!pid||!name)return 0;
+  try{
+    var rec=priceOf(pid,name,'mat')||priceOf(pid,name,'thaw');
+    if(!rec)return 0;
+    var pr=num(rec.price);
+    if(rec.sub&&num(rec.per)>0)pr=pr/num(rec.per);
+    return pr;
+  }catch(e){return 0}
+}
+function caResultsHTML(t,pid){
+  var d=CALT[t];if(!d)return '';
+  var area=caArea(),faces=caFaces();
+  if(!area)return '<div class="tiny muted center" style="padding:10px">اكتب المساحة الأول</div>';
+  var rows=d.rows.map(function(r){
+    var rate=caRate(t,r.k);
+    if(rate==='')return '<tr><td>'+esc(r.l)+'</td><td>'+esc(r.u)+'</td><td><span class="chip todo">محتاج رقم من محمد</span></td><td>—</td></tr>';
+    var q=rate*area*(r.faces?faces:1);
+    var pr=caPrice(pid,r.pn);
+    var cost=pr>0?money(Math.round(q*pr)):'—';
+    return '<tr><td>'+esc(r.l)+'</td><td>'+esc(r.u)+'</td><td>'+esc(caQty(q,r.u))+'</td><td>'+cost+'</td></tr>';
+  }).join('');
+  return '<table class="p-tbl" style="font-size:12px"><thead><tr><th>البيان</th><th>الوحدة</th><th>الكمية</th><th>التكلفة</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<div class="tiny muted" style="margin-top:6px;line-height:1.8">المساحة '+fmt(area)+' م²'+(d.fields.some(function(f){return f.k==='faces'})?(' · عدد الوشوش '+caFaces()+'×'):'')+' — التكلفة بتتحسب من «أسعار الخامات» لما يكون السعر مسجل.</div>';
+}
+function caHTML(p,t){
+  var d=CALT[t];if(!d)return '';
+  CA.type=t;CA.pid=p?p.id:'';
+  var h='<div class="tiny muted" style="line-height:1.9;margin-bottom:10px">جدول خامات '+esc(d.n)+' — المعدلات يدخلها محمد مرة واحدة وتتحفظ في المشروع، والكميات بتتحسب على طول.</div>';
+  d.fields.forEach(function(f){
+    var v=CA.f[f.k]||'';
+    if(f.opts){
+      h+=fld(f.l,'<select data-ca="'+f.k+'"><option value="">اختار</option>'+f.opts.map(function(o){return '<option value="'+esc(o)+'"'+(String(v)===String(o)?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select>');
+    }else{
+      h+=fld(f.l,'<input data-ca="'+f.k+'" type="text" inputmode="decimal" value="'+esc(v)+'" placeholder="مثال: 100">');
+    }
+  });
+  h+='<div class="sec-head" style="margin-top:6px"><h2>المعدلات لكل م²</h2><span class="sh-sub">يدخلها مرة واحدة</span></div>';
+  h+='<div class="grid2">'+d.rows.map(function(r){
+    var rv=caRate(t,r.k);
+    return '<div class="field"><label>'+esc(r.l)+' ('+esc(r.u)+' لكل م²)</label><input data-ca-rate="'+esc(r.k)+'" type="text" inputmode="decimal" value="'+(rv===''?'':rv)+'" placeholder="—"></div>';
+  }).join('')+'</div>';
+  h+='<div class="sec-head" style="margin-top:8px"><h2>الكميات</h2></div>';
+  h+='<div id="ca-out">'+caResultsHTML(t,p?p.id:'')+'</div>';
+  return h;
+}
 function viewCalc(p){
   var h=topbar('حاسبة الكميات',p?p.name:'',{back:true});
   h+='<main class="main">';
   h+='<div class="card" style="padding:11px 12px"><div style="display:flex;gap:8px">'+
      '<button class="btn sm '+(QC.sec==='masonry'?'':'ghost')+'" data-act="qc-sec" data-k="masonry" style="flex:1">مباني</button>'+
-     '<button class="btn sm '+(QC.sec==='concrete'?'':'ghost')+'" data-act="qc-sec" data-k="concrete" style="flex:1">خرسانة</button></div></div>';
+     '<button class="btn sm '+(QC.sec==='concrete'?'':'ghost')+'" data-act="qc-sec" data-k="concrete" style="flex:1">خرسانة</button></div>'+
+     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+
+     Object.keys(CALT).map(function(k){return '<button class="btn sm '+(QC.sec===k?'':'ghost')+'" data-act="qc-sec" data-k="'+k+'" style="flex:1;min-width:96px;font-size:12px">'+esc(CALT[k].n)+'</button>'}).join('')+
+     '</div></div>';
   h+='<div class="card">';
+  if(CALT[QC.sec]){
+    h+=caHTML(p,QC.sec);
+    h+='</div>';
+    h+='<button class="btn ghost" data-act="calc-src" style="margin-top:8px">📚 المصادر وطريقة الحساب</button>';
+    h+='<div style="height:18px"></div></main>';
+    return h;
+  }
   if(QC.sec==='masonry'){
     var bt=qcType();
     h+='<div style="display:flex;gap:8px;margin-bottom:10px">'+
@@ -6686,6 +6767,18 @@ document.addEventListener('change',function(e){
   if(e.target&&e.target.getAttribute&&e.target.getAttribute('data-dk')==='workphase'){
     var rr=dailyEnsure(DR.pid,DR.date),ww=dailyFind(rr.work,e.target.getAttribute('data-did'));
     if(ww){ww.phase=String(e.target.value||'');save();render(false)}
+    return;
+  }
+  if(e.target&&e.target.getAttribute&&e.target.getAttribute('data-ca')){
+    CA.f[e.target.getAttribute('data-ca')]=String(e.target.value||'');
+    var _o=el('ca-out');if(_o)_o.innerHTML=caResultsHTML(CA.type,CA.pid);
+    return;
+  }
+  if(e.target&&e.target.getAttribute&&e.target.getAttribute('data-ca-rate')){
+    var _k=e.target.getAttribute('data-ca-rate'),_v=String(e.target.value||'').trim();
+    var _r=caRates();
+    if(_v===''){delete _r[CA.type+'.'+_k]}else{_r[CA.type+'.'+_k]=num(_v);save()}
+    var _o2=el('ca-out');if(_o2)_o2.innerHTML=caResultsHTML(CA.type,CA.pid);
     return;
   }
   if(e.target&&e.target.id==='k-rebon'){var snap=qcSnap();QC.rebOn=!!e.target.checked;render(false);qcRestore(snap);calcRun();return}
