@@ -642,10 +642,10 @@ var CAT=[
   {name:'رمل',unit:'نقلة',sub:'',per:0,price:1400},
   {name:'رتش',unit:'نقلة',sub:'',per:0,price:1400},
   {name:'نقلة سن',unit:'نقلة',sub:'',per:0,price:2100},
-  {name:'طوب مصمت آلي',unit:'ألف',sub:'',per:0,price:4.6},
-  {name:'طوب احمر 20',unit:'ألف',sub:'',per:0,price:3},
+  {name:'طوب مصمت آلي',unit:'ألف',sub:'',per:0,price:4600},
+  {name:'طوب احمر 20',unit:'ألف',sub:'',per:0,price:3000},
   {name:'طوب احمر 24',unit:'ألف',sub:'',per:0,price:0},
-  {name:'طوب احمر دوبل',unit:'ألف',sub:'',per:0,price:6.3},
+  {name:'طوب احمر دوبل',unit:'ألف',sub:'',per:0,price:6300},
   {name:'اسمنت طره خرسانات',unit:'طن',sub:'شيكارة',per:20,price:0},
   {name:'شيكارة جبس',unit:'شيكارة',sub:'',per:0,price:100},
   {name:'شيكارة ستيوكس يو ابيض',unit:'شيكارة',sub:'',per:0,price:425},
@@ -2246,7 +2246,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٩:١٩ م';
+var BUILD_STAMP='٩:٢٤ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3200,7 +3200,6 @@ function pricesOf(pid,grp){
       per:(r&&r.per!==undefined)?num(r.per):c.per,
       price:(function(){
         var pv=r?num(r.price):num(c.price);
-        if(/طوب/.test(String(c.name||''))&&pv>=100)pv=pv/1000;
         return pv;
       })()
     });
@@ -3222,7 +3221,6 @@ function pricesOf(pid,grp){
     }
     seenL[lk]=1;
     var px=num(x.price);
-    if(/طوب/.test(String(x.name||''))&&px>=100)px=px/1000;
     out.push({id:x.id,projectId:pid,grp:grp,cat:false,custom:true,name:x.name,unit:x.unit,sub:x.sub,per:num(x.per),price:px});
   });
   return out;
