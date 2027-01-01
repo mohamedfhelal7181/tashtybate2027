@@ -2216,7 +2216,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٨:٢٤ م';
+var BUILD_STAMP='٨:٢٦ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4173,7 +4173,7 @@ function rlogSent(pid,kind,method){
   if(!e){e={id:'rl-'+Date.now()+'-'+Math.floor(Math.random()*999),pid:pid,pname:p.name||'',kind:kind,date:r.date,ts:Date.now()};S.rlog.push(e)}
   e.status='sent';e.method=method||'';e.ts=Date.now();e.pname=p.name||'';
   save();
-  toast('اتسجل في سجل التقارير');
+  setTimeout(function(){toast('اتسجل في سجل التقارير')},600);
 }
 function rlogRowsHTML(){
   var arr=(S.rlog||[]).slice().sort(function(a,b){return (b.ts||0)-(a.ts||0)});
