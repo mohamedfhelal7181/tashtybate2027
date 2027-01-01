@@ -2246,7 +2246,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٩:٠٢ م';
+var BUILD_STAMP='٩:١٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3830,7 +3830,8 @@ function daySections(p,rec,client){
       var today=(rec.itemDone&&num(rec.itemDone[it.id])>0)?num(rec.itemDone[it.id]):0;
       var hasTag=((rec.itemTags&&rec.itemTags[it.id])||[]).some(function(x){return String(x||'').trim()});
       var hasNote=String((rec.itemNotes&&rec.itemNotes[it.id])||'').trim();
-      if(!(today>0)&&!hasTag&&!hasNote)return;
+      var cumAll=0;try{cumAll=itemCum(p.id,it.id)}catch(e){}
+      if(!(today>0)&&!hasTag&&!hasNote&&!(cumAll>0))return;
       var tgs=((rec.itemTags&&rec.itemTags[it.id])||[]).filter(function(x){return String(x||'').trim()});
       var nte=String((rec.itemNotes&&rec.itemNotes[it.id])||'').trim();
       if(client){
@@ -3838,7 +3839,7 @@ function daySections(p,rec,client){
         works.push([it.name,tgs.join('، ')||st||'اتنفذ',nte]);
       }else{
         var cum=itemCum(p.id,it.id);
-        var qty=(it.unit?today+' '+String(it.unit):String(today));
+        var qty=today>0?(it.unit?today+' '+String(it.unit):String(today)):'—';
         var priceTxt='—';
         if(num(it.price)>0)priceTxt=fmt(it.price)+' × '+fmt(today)+' = '+fmt(today*num(it.price))+' ج.م';
         works.push([it.name,qty,String(cum)+(num(it.qty)>0?(' من '+num(it.qty)):''),priceTxt,tgs.join('، ')||'—',nte||'—']);
