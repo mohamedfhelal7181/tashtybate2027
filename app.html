@@ -2246,7 +2246,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٩:١٦ م';
+var BUILD_STAMP='٩:١٩ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -5249,7 +5249,7 @@ function caResultsHTML(t,pid){
       if(cRate!==''){q=cRate*area*(r.faces?faces:1)*0.0347*caMixSand()}
     }
     var pr=caPrice(pid,r.pn);
-    var cost=pr>0?money(Math.round(q*pr)):'—';
+    var cost=pr>0?money(Math.round(q*pr*100)/100):'—';
     return '<tr><td>'+esc(r.l)+'</td><td>'+esc(r.u)+'</td><td>'+esc(caQty(q,r.u))+'</td><td>'+cost+'</td></tr>';
   }).join('');
   return '<table class="p-tbl" style="font-size:12px"><thead><tr><th>البيان</th><th>الوحدة</th><th>الكمية</th><th>التكلفة</th></tr></thead><tbody>'+rows+'</tbody></table>'+
