@@ -4519,7 +4519,7 @@ function viewTpl(){
         var row='<div class="row" style="align-items:flex-start">'+
           '<div class="row-main" data-act="tpl-item-toggle" data-sec="'+si+'" data-main="'+mi+'" data-sub="'+xi+'" style="cursor:pointer">'+
             '<div class="row-title" style="font-size:13.5px">'+(iopen?'▾ ':'▸ ')+esc(x.n)+'</div>'+
-            '<div class="row-sub tiny">'+esc(x.u||'')++'</div>'+
+            '<div class="row-sub tiny">'+esc(x.u||'')+'</div>'+
           '</div>'+
           '<div class="row-end" style="gap:5px">'+
             '<button class="btn sm ghost" data-act="tpl-add-here" data-sec="'+si+'" data-main="'+mi+'" style="padding:6px 9px;font-size:11.5px">إضافة</button>'+
@@ -4668,7 +4668,7 @@ function viewPick(){
           '<div data-act="pick-tog" data-id="'+key+'" style="cursor:pointer;width:22px;height:22px;border-radius:7px;flex:0 0 auto;display:grid;place-items:center;font-size:13px;font-weight:800;margin-top:3px;'+
             (onc?'background:#17695e;border:2px solid #17695e;color:#fff':'background:#fff;border:2px solid #c3d0cd;color:transparent')+'">✓</div>'+
           '<div class="row-main" data-act="pick-tog" data-id="'+key+'" style="cursor:pointer"><div class="row-title" style="font-size:13.5px;'+(onc?'':'opacity:.55')+'">'+esc(x.n)+'</div>'+
-          '<div class="row-sub tiny">'+esc(x.u||'')++'</div></div>'+
+          '<div class="row-sub tiny">'+esc(x.u||'')+'</div></div>'+
           '<button class="btn sm ghost" data-act="pick-item-open" data-id="'+key+'" data-sec="'+si+'" data-main="'+mi+'" data-sub="'+xi+'" style="padding:5px 9px;font-size:11.5px">'+(iopen?'▾':'▸')+'</button>'+
           '</div>';
         if(iopen)row+=tplInlinePanel(si,mi,xi,x);
