@@ -2246,7 +2246,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٩:٠٢ م';
+var BUILD_STAMP='٩:١٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -5200,9 +5200,20 @@ function caArea(){return num(CA.f.area)}
 function caFaces(){var f=String(CA.f.faces||'');var m={'١':1,'٢':2,'٣':3};return m[f]||num(f)||1}
 function caQty(q,u){
   if(!q)return '—';
-  if(u==='شكارة'){var kg=Math.round(q*50);return fmt(Math.round(q*10)/10)+' شكارة = '+fmt(kg)+' كجم'}
-  if(u==='م³'){var lt=Math.round(q*1000);return (q<1?(fmt(Math.round(q*100)/100)+' م³ = '+fmt(lt)+' لتر'):(fmt(Math.round(q*100)/100)+' م³'))}
-  if(u==='لتر'){return q>=1000?(fmt(Math.round(q/10)/100)+' م³ = '+fmt(Math.round(q))+' لتر'):(fmt(Math.round(q))+' لتر')}
+  if(u==='شكارة'){
+    var kg=Math.round(q*50);
+    if(q<1)return (fmt(Math.round(q*100)/100)+' شكارة = '+fmt(Math.round(q*100))+'٪ من الشكارة = '+fmt(kg)+' كجم');
+    return (fmt(Math.round(q*10)/10)+' شكارة = '+fmt(kg)+' كجم');
+  }
+  if(u==='م³'){
+    var lt=Math.round(q*1000);
+    if(q<1)return (fmt(Math.round(q*1000)/1000)+' م³ = '+fmt(Math.round(q*1000)/10)+'٪ من المتر = '+fmt(lt)+' لتر');
+    return fmt(Math.round(q*100)/100)+' م³';
+  }
+  if(u==='لتر'){
+    if(q<1000)return (fmt(Math.round(q))+' لتر = '+fmt(Math.round(q/10))+'٪ من المتر');
+    return (fmt(Math.round(q/10)/100)+' م³ = '+fmt(Math.round(q))+' لتر');
+  }
   return fmt(Math.round(q*100)/100)+' '+u;
 }
 function caPrice(pid,name){
@@ -5221,8 +5232,9 @@ function caResultsHTML(t,pid){
   if(!area)return '<div class="tiny muted center" style="padding:10px">اكتب المساحة الأول</div>';
   var rows=d.rows.map(function(r){
     var rate=caRate(t,r.k);
-    if(rate==='')return '<tr><td>'+esc(r.l)+'</td><td>'+esc(r.u)+'</td><td><span class="chip todo">محتاج رقم من محمد</span></td><td>—</td></tr>';
-    var q=rate*area*(r.faces?faces:1);
+    var fromMix=(d.mix&&r.k==='sand'&&caRate(t,'cement')!=='');
+    if(rate===''&&!fromMix)return '<tr><td>'+esc(r.l)+'</td><td>'+esc(r.u)+'</td><td><span class="chip todo">محتاج رقم من محمد</span></td><td>—</td></tr>';
+    var q=(rate===''?0:rate)*area*(r.faces?faces:1);
     if(d.mix&&r.k==='sand'){
       var cRate=caRate(t,'cement');
       if(cRate!==''){q=cRate*area*(r.faces?faces:1)*0.0347*caMixSand()}
