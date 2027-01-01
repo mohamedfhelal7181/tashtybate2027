@@ -2277,7 +2277,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١٢:٣٥ ص';
+var BUILD_STAMP='١٢:٤٩ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4497,6 +4497,7 @@ function viewSettings(){
   h+='<div class="sec-head"><h2>المكتبة</h2></div>';
   h+='<div class="card"><div class="tiny" style="line-height:1.9;font-weight:700;margin-bottom:8px">'+esc(tplVerLine())+'</div>'+
       '<button class="btn soft" data-act="tpl-reset">تحديث المكتبة</button>'+
+      (libTrash().length?('<div style="margin-top:9px;background:#fff7ed;border:1px solid #fdba74;border-radius:10px;padding:9px 11px"><div class="tiny" style="color:#9a3412;font-weight:900;line-height:1.9">في سلة محذوفات المكتبة: '+libTrash().length+' بند</div><button class="btn sm ghost" data-act="lib-trash" style="width:100%;margin-top:7px;padding:9px 12px">افتح سلة المحذوفات</button></div>'):'')+
       '<div class="tiny muted" style="margin-top:7px;line-height:1.9">بيستبدل المكتبة المحفوظة على الجهاز بالنسخة الجديدة اللي في التطبيق. هيتغير شكل المكتبة فقط — مشاريعك وتقاريرك وصورك وإعداداتك زي ما هي. البنود اللي ضفتها بنفسك في «بنودي الخاصة» بتفضل.</div></div>';
   h+='<div class="sec-head"><h2>قايمة بنود الأنواع</h2></div>';
   h+='<button class="btn ghost" data-act="tpl-open" data-k="villa">'+IC.edit+' قايمة البنود الجاهزة (لكل نوع)</button>';
@@ -7175,6 +7176,17 @@ document.addEventListener('click',function(e){
   if(act==='tpl-add-main'){tplMainSheet(+t.getAttribute('data-sec'));return}
   if(act==='tpl-add-sub'){tplSubSheet(+t.getAttribute('data-sec'),+t.getAttribute('data-main'));return}
   if(act==='tpl-add-here'){tplSubSheet(+t.getAttribute('data-sec'),+t.getAttribute('data-main'));return}
+  if(act==='lib-trash'){
+    var _ta=libTrash(),_seen2=[],_rows='';
+    _ta.forEach(function(x){var kk=x.n+'|'+x.sec;if(_seen2.indexOf(kk)>=0)return;_seen2.push(kk);
+      _rows+='<div class="row"><div class="row-main"><div class="row-title" style="font-size:13px">'+esc(x.n)+'</div><div class="row-sub tiny">'+esc(x.sec||'')+'</div></div></div>'});
+    openSheet('سلة محذوفات المكتبة ('+_seen2.length+')',
+      '<div class="tiny muted" style="line-height:1.9;margin-bottom:8px">البنود دي اتشالت من المكتبة وقت التنظيف. محفوظة ٧ أيام وبعدها بتتمسح لوحدها.</div>'+
+      '<div class="card tight">'+(_rows||'<div class="tiny muted" style="padding:10px">فاضية</div>')+'</div>'+
+      '<div style="height:10px"></div><button class="btn" data-act="lib-restore">رجّعهم كلهم للمكتبة</button>',
+      function(){return true},'تمام');
+    return;
+  }
   if(act==='lib-restore'){
     var _rn=tplRestoreAdded();
     render(true);
