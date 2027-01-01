@@ -2207,7 +2207,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٢:٠٧ ص';
+var BUILD_STAMP='٢:١١ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3340,14 +3340,32 @@ var CMODEL=null;
 function speechOK(){return !!(window.speechSynthesis&&window.SpeechSynthesisUtterance)}
 function speechVoice(lang){
   try{
-    var vs=window.speechSynthesis.getVoices()||[],l=String(lang||'ar').slice(0,2).toLowerCase(),any=null;
+    var vs=window.speechSynthesis.getVoices()||[],l=String(lang||'ar').slice(0,2).toLowerCase();
+    var exact=null,any=null;
     for(var i=0;i<vs.length;i++){
       var vl=String(vs[i].lang||'').toLowerCase();
+      if(vl.indexOf(l)!==0)continue;
       if(!any)any=vs[i];
-      if(vl.indexOf(l)===0)return vs[i];
+      if(vl.indexOf('ar-eg')===0||vl.indexOf('ar_eg')===0){exact=vs[i];break}
     }
-    return {__fallback:any};
-  }catch(e){return {__fallback:null}}
+    return exact||any||null;
+  }catch(e){return null}
+}
+function speechVoicesReady(){try{return (window.speechSynthesis.getVoices()||[]).length>0}catch(e){return false}}
+var SPK_PENDING=null,SPK_VOICEWAIT=0;
+function speechWaitVoices(){
+  if(SPK_VOICEWAIT)return;
+  SPK_VOICEWAIT=1;
+  try{
+    window.speechSynthesis.addEventListener('voiceschanged',function(){
+      SPK_VOICEWAIT=0;
+      if(SPK_PENDING){var j=SPK_PENDING;SPK_PENDING=null;speakReport(j.key,j.text)}
+    },{once:true});
+  }catch(e){}
+  setTimeout(function(){
+    SPK_VOICEWAIT=0;
+    if(SPK_PENDING){var j=SPK_PENDING;SPK_PENDING=null;speakReport(j.key,j.text)}
+  },1200);
 }
 function speechPaint(){
   var bs=document.querySelectorAll('[data-act="speak"]');
@@ -3360,20 +3378,35 @@ function speechStop(){
   try{window.speechSynthesis.cancel()}catch(e){}
   SPK.key='';speechPaint();
 }
+function noArabicVoiceNotice(){
+  var r=el('sheet-root');
+  if(!r){toast('مفيش صوت عربي على الجهاز');return}
+  r.innerHTML='<div class="sheet"><div class="sheet-bg" data-act="close-sheet"></div>'+
+    '<div class="sheet-panel"><div class="sheet-grab"></div>'+
+    '<div class="sheet-title">مفيش صوت عربي على الجهاز</div>'+
+    '<div class="tiny" style="line-height:2.1;padding:2px 2px 14px">القراءة الصوتية محتاجة صوت عربي مثبّت على الجهاز، ومش هينفع نقرا التقرير بصوت إنجليزي.'+
+    '<br>من إعدادات الجهاز: اللغة ← إضافة اللغة العربية (أو تنزيل حزمة الصوت العربي)، وبعدين جرّب الزرار تاني.</div>'+
+    '<div class="sheet-actions"><button class="btn soft" data-act="close-sheet">تمام</button></div>'+
+    '</div></div>';
+}
 function speakReport(key,text){
   if(!speechOK()){toast('المتصفح ده مش بيدعم القراءة الصوتية');return}
   if(SPK.key===key){speechStop();return}
-  speechStop();
-  var txt=String(text||'').trim();
+  var txt=voiceSafe(text);
   if(!txt){toast('مفيش نص يتقري');return}
-  var lang=(window.LANG==='en')?'en':'ar';
-  var v=speechVoice(lang);
-  var u=new SpeechSynthesisUtterance(txt);
-  if(v&&!v.__fallback){u.voice=v;u.lang=v.lang||lang}
-  else{
-    if(v&&v.__fallback){u.voice=v.__fallback;u.lang=v.__fallback.lang||lang}
-    toast(lang==='ar'?'مفيش صوت عربي على الجهاز — بنقري بصوت تاني':'No '+lang+' voice on this device');
+  speechStop();
+  var lang=(window.LANG==='en')?'en':'ar-EG';
+  if(lang!=='en'&&!speechVoicesReady()){
+    SPK_PENDING={key:key,text:text};
+    toast('بنجهّز الصوت…');
+    speechWaitVoices();
+    return;
   }
+  var v=speechVoice(lang);
+  if(lang!=='en'&&!v){noArabicVoiceNotice();return}
+  var u=new SpeechSynthesisUtterance(txt);
+  u.lang=lang;
+  if(v)u.voice=v;
   u.rate=0.95;
   u.onend=function(){SPK.key='';speechPaint()};
   u.onerror=function(){SPK.key='';speechPaint()};
@@ -3448,75 +3481,85 @@ function tagsForItem(it){
   if(/كهربا/.test(String(it.name||'')))return TAG_SETS['كهرباء'];
   return [];
 }
-function dailyText(p,rec,withPrices){
-  var L=[],d=dailyLines(rec),money=0;
-  L.push('تقرير يومي');
-  L.push('المشروع: '+String(p.name||''));
-  L.push('التاريخ: '+fmtDateFull(rec.date));
-  L.push('نسبة الإنجاز: '+projectPct(p.id)+'%');
+function modelText(S){
+  var L=[];
+  S.forEach(function(s){L.push(s.h);(s.lines||[]).forEach(function(t){L.push(t)})});
+  return L.join('\n');
+}
+function officeDayModel(p,rec,withPrices){
+  var d=dailyLines(rec),S=[],money=0;
+  S.push({h:'تقرير يومي لصاحب المكتب — '+fmtDateFull(rec.date)+' · نسبة الإنجاز '+projectPct(p.id)+'%',lines:[]});
+  var s1={h:'١. مين اشتغل النهاردة',lines:[]};
+  if(d.lab.length){
+    d.lab.forEach(function(x){
+      var tr=String(x.trade||'').trim();
+      s1.lines.push((String(x.name||'').trim()||'عامل')+(tr?' — '+tr:'')+(num(x.wage)>0?' — '+fmt(x.wage)+' ج.م':''));
+    });
+  }else s1.lines.push('مفيش عمال متسجلين النهاردة');
+  S.push(s1);
+  var s2={h:'٢. المؤن اللي دخلت',lines:[]};
+  if(d.mats.length){
+    d.mats.forEach(function(x){
+      var q=lineQtyText(p.id,x,'mat');
+      s2.lines.push((String(x.name||'').trim()||'خامات')+(q?' — '+q:'')+(num(x.amount)>0?' — '+fmt(x.amount)+' ج.م':''));
+    });
+    if(grpTotal(rec,'mat')>0)s2.lines.push('إجمالي المؤن: '+fmt(grpTotal(rec,'mat'))+' ج.م');
+  }else s2.lines.push('مفيش مؤن متسجلة النهاردة');
+  S.push(s2);
+  var s3={h:'٣. التشوين',lines:[]};
+  if(d.thaw.length){
+    d.thaw.forEach(function(x){
+      var q=lineQtyText(p.id,x,'thaw');
+      s3.lines.push((String(x.name||'').trim()||'تشوين')+(q?' — '+q:'')+(num(x.amount)>0?' — '+fmt(x.amount)+' ج.م':''));
+    });
+    if(grpTotal(rec,'thaw')>0)s3.lines.push('إجمالي التشوين: '+fmt(grpTotal(rec,'thaw'))+' ج.م');
+  }else s3.lines.push('مفيش تشوين متسجل النهاردة');
+  S.push(s3);
+  var s4={h:'٤. الكميات المنفذة النهاردة',lines:[]};
   try{
     var qs=itemsOf(p.id).filter(function(it){return num(it.qty)>0&&rec.itemDone&&num(rec.itemDone[it.id])>0});
     if(qs.length){
-      L.push('الكميات المنفذة النهاردة:');
       qs.forEach(function(it){
         var q=num(rec.itemDone[it.id]);
-        var line='• '+it.name+' — '+q+' '+String(it.unit||'');
+        var line=it.name+' — '+q+' '+String(it.unit||'');
         if(withPrices){
           if(num(it.price)>0){var tot=q*num(it.price);money+=tot;line+=' × '+fmt(it.price)+' = '+fmt(tot)+' ج.م'}
           else line+=' — بدون سعر';
         }
         line+=' (التراكمي '+itemCum(p.id,it.id)+' من '+num(it.qty)+')';
         var tgs=(rec.itemTags&&rec.itemTags[it.id])||[];
-        if(tgs.length)line+='\n   الشغل: '+tgs.join('، ');
-        if(it.stages&&it.stages.length){var sgTxt=it.stages.map(function(sg){var d=stageDays(p.id,it.id,sg);return sg+' '+(d?d+' يوم':'لسه')}).join(' · ');line+='\n   المراحل: '+sgTxt}
+        if(tgs.length)line+=' — الشغل: '+tgs.join('، ');
+        if(it.stages&&it.stages.length){var sgTxt=it.stages.map(function(sg){var dd=stageDays(p.id,it.id,sg);return sg+' '+(dd?dd+' يوم':'لسه')}).join(' · ');line+=' — المراحل: '+sgTxt}
         var nte=String((rec.itemNotes&&rec.itemNotes[it.id])||'').trim();
-        if(nte)line+='\n   ملاحظة: '+nte;
-        L.push(line);
+        if(nte)line+=' — ملاحظة: '+nte;
+        s4.lines.push(line);
       });
-      if(withPrices&&money>0)L.push('إجمالي البنود المسعّرة: '+fmt(money)+' ج.م');
-    }
-  }catch(e){}
+      if(withPrices&&money>0)s4.lines.push('إجمالي البنود المسعّرة: '+fmt(money)+' ج.م');
+    }else s4.lines.push('مفيش كميات متسجلة النهاردة');
+  }catch(e){s4.lines.push('مفيش كميات متسجلة النهاردة')}
+  S.push(s4);
   var freeLines=(rec.free||[]).filter(function(x){return String(x.text||'').trim()});
+  var s5={h:'٥. شغل مش من المكتبة',lines:[]};
   if(freeLines.length){
-    L.push('');
-    L.push('شغل مش من المكتبة:');
     freeLines.forEach(function(x){
-      L.push('• '+String(x.text||'').trim()+(num(x.qty)>0?(' — '+num(x.qty)+' '+String(x.unit||'')):''));
+      s5.lines.push(String(x.text||'').trim()+(num(x.qty)>0?(' — '+num(x.qty)+' '+String(x.unit||'')):''));
     });
-  }
-  L.push('');
-  L.push('مين اشتغل النهاردة:');
-  if(d.lab.length){
-    d.lab.forEach(function(x){
-      var tr=String(x.trade||'').trim();
-      L.push('• '+(String(x.name||'').trim()||'عامل')+(tr?' — '+tr:'')+(num(x.wage)>0?' — '+fmt(x.wage)+' ج.م':''));
+  }else s5.lines.push('مفيش');
+  S.push(s5);
+  var s6={h:'٦. الأعمال اللي تمت',lines:[]};
+  if(d.groups.length){
+    d.groups.forEach(function(g){
+      s6.lines.push(g.phase+':');
+      g.lines.forEach(function(t){s6.lines.push('• '+t)});
     });
-  }else L.push('مفيش عمال متسجلين');
-  L.push('');
-  L.push('المؤن اللي دخلت:');
-  if(d.mats.length){
-    d.mats.forEach(function(x){
-      var q=lineQtyText(p.id,x,'mat');
-      L.push('• '+(String(x.name||'').trim()||'خامات')+(q?' — '+q:'')+(num(x.amount)>0?' — '+fmt(x.amount)+' ج.م':''));
-    });
-    if(grpTotal(rec,'mat')>0)L.push('إجمالي المؤن: '+fmt(grpTotal(rec,'mat'))+' ج.م');
-  }else L.push('مفيش مؤن متسجلة');
-  L.push('');
-  L.push('التشوين:');
-  if(d.thaw.length){
-    d.thaw.forEach(function(x){
-      var q=lineQtyText(p.id,x,'thaw');
-      L.push('• '+(String(x.name||'').trim()||'تشوين')+(q?' — '+q:'')+(num(x.amount)>0?' — '+fmt(x.amount)+' ج.م':''));
-    });
-    if(grpTotal(rec,'thaw')>0)L.push('إجمالي التشوين: '+fmt(grpTotal(rec,'thaw'))+' ج.م');
-  }else L.push('مفيش تشوين متسجل');
-  L.push('');
-  L.push('الأعمال اللي تمت:');
-  if(d.groups.length)d.groups.forEach(function(g){L.push(g.phase+':');g.lines.forEach(function(t){L.push('• '+t)})});
-  else L.push('مفيش أعمال متسجلة');
+  }else s6.lines.push('مفيش أعمال متسجلة');
+  S.push(s6);
   var note=String(rec.note||'').trim();
-  if(note){L.push('');L.push('ملاحظات:');L.push(note)}
-  return L.join('\n');
+  if(note)S.push({h:'ملاحظات',lines:[note]});
+  return S;
+}
+function dailyText(p,rec,withPrices){
+  return modelText(officeDayModel(p,rec,withPrices));
 }
 function dailyRefresh(){
   var p=byId(S.projects,DR.pid);if(!p)return;
@@ -3646,109 +3689,40 @@ function dailyCopy(pid){
   var p=byId(S.projects,pid)||byId(S.projects,DR.pid);if(!p)return;
   copyText(dailyText(p,dailyGet(p.id,DR.date),!!(dailyGet(p.id,DR.date)||{}).showPrices),'النص اتنسخ');
 }
-function dailyPrintHTML(p,rec){
-  var d=dailyLines(rec);
+function modelPrintHTML(p,rec,S,imgs){
   var h='<div class="p-doc">';
-  h+='<div class="p-head"><div class="p-h1">'+esc(p.name)+'</div>'+
-     '<div class="p-h2">تقرير يومي لصاحب المكتب — '+fmtDateFull(rec.date)+(p.city?' · '+esc(p.city):'')+' · نسبة الإنجاز '+projectPct(p.id)+'%</div></div>';
-  h+='<div class="p-sec"><h3>١. مين اشتغل النهاردة</h3>';
-  if(d.lab.length){
-    h+='<table class="p-tbl"><thead><tr><th style="width:40%">الاسم</th><th style="width:32%">الصنعة</th><th style="width:28%">السعر</th></tr></thead><tbody>'+
-      d.lab.map(function(x){
-        return '<tr><td>'+esc(String(x.name||'').trim()||'عامل')+'</td><td>'+esc(String(x.trade||'').trim()||'—')+'</td>'+
-          '<td>'+(num(x.wage)>0?fmt(x.wage)+' ج.م':'—')+'</td></tr>';
-      }).join('')+'</tbody></table>';
-  }else h+='<div class="d-none">مفيش عمال متسجلين النهاردة</div>';
-  h+='</div>';
-  h+='<div class="p-sec"><h3>٢. المؤن اللي دخلت</h3>';
-  if(d.mats.length){
-    h+='<table class="p-tbl"><thead><tr><th style="width:52%">المادة</th><th style="width:26%">الكمية</th><th style="width:22%">السعر</th></tr></thead><tbody>'+
-      d.mats.map(function(x){
-        return '<tr><td>'+esc(String(x.name||'').trim()||'خامات')+'</td><td>'+esc(lineQtyText(p.id,x,'mat')||'—')+'</td>'+
-          '<td>'+(num(x.amount)>0?fmt(x.amount)+' ج.م':'—')+'</td></tr>';
-      }).join('')+'</tbody></table>';
-    if(grpTotal(rec,'mat')>0)h+='<div class="d-tot">إجمالي المؤن: '+fmt(grpTotal(rec,'mat'))+' ج.م</div>';
-  }else h+='<div class="d-none">مفيش مؤن متسجلة النهاردة</div>';
-  h+='</div>';
-  h+='<div class="p-sec"><h3>٣. التشوين</h3>';
-  if(d.thaw.length){
-    h+='<table class="p-tbl"><thead><tr><th style="width:52%">البند</th><th style="width:26%">الكمية</th><th style="width:22%">السعر</th></tr></thead><tbody>'+
-      d.thaw.map(function(x){
-        return '<tr><td>'+esc(String(x.name||'').trim()||'تشوين')+'</td><td>'+esc(lineQtyText(p.id,x,'thaw')||'—')+'</td>'+
-          '<td>'+(num(x.amount)>0?fmt(x.amount)+' ج.م':'—')+'</td></tr>';
-      }).join('')+'</tbody></table>';
-    if(grpTotal(rec,'thaw')>0)h+='<div class="d-tot">إجمالي التشوين: '+fmt(grpTotal(rec,'thaw'))+' ج.م</div>';
-  }else h+='<div class="d-none">مفيش تشوين متسجل النهاردة</div>';
-  h+='</div>';
-  h+='<div class="p-sec"><h3>٤. الأعمال اللي تمت</h3>';
-  if(d.groups.length){
-    d.groups.forEach(function(g){
-      h+='<div class="d-grp"><h4>'+esc(g.phase)+'</h4><ul class="d-list">'+
-        g.lines.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ul></div>';
-    });
-  }else h+='<div class="d-none">مفيش أعمال متسجلة النهاردة</div>';
-  h+='</div>';
-  var note=String(rec.note||'').trim();
-  if(note)h+='<div class="p-sec"><h3>ملاحظات</h3><div class="d-note">'+esc(note)+'</div></div>';
-  var pIds=dayPhotoIds(p,rec).slice(0,12);
-  if(pIds.length){
-    h+='<div class="p-sec p-photos-sec"><h3>صور النهاردة</h3>';
-    h+='<div class="p-photos">'+pIds.map(function(id){
-      var x=byId(S.photos,id)||{};
-      var u=PH.urls[id]||'';
-      return '<figure>'+(u?'<img src="'+u+'" alt="">':'')+'<figcaption>'+esc(String(x.caption||'').trim()||'صورة من الموقع')+'</figcaption></figure>';
-    }).join('')+'</div>';
+  h+='<div class="p-head"><div class="p-h1">'+esc(p.name)+'</div><div class="p-h2">'+esc(S[0].h)+'</div></div>';
+  S.slice(1).forEach(function(sec){
+    h+='<div class="p-sec"><h3>'+esc(sec.h)+'</h3>';
+    if(sec.lines.length)h+='<ul class="p-ul">'+sec.lines.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ul>';
+    else h+='<div class="p-li">—</div>';
     h+='</div>';
-  }
-  h+='<div class="p-foot">تشطيباتي — تقرير يومي داخلي · '+fmtDateFull(rec.date)+'</div>';
+  });
+  if(imgs&&imgs.length)h+='<div class="p-sec"><h3>صور</h3><div class="p-imgs">'+imgs.map(function(id){return '<img data-ph="'+esc(id)+'" alt="">'}).join('')+'</div></div>';
   h+='</div>';
   return h;
 }
-function dailyCrewNames(rec){
-  var d=dailyLines(rec);
-  return d.lab.map(function(x){return String(x.name||'').trim()||'عامل'}).filter(function(x){return x});
+function dailyPrintHTML(p,rec){
+  var ids=dayPhotoIds(p,rec).slice(0,12);
+  return modelPrintHTML(p,rec,officeDayModel(p,rec,true),ids);
 }
-function dailyWorkNames(p,rec){
-  var out=[];
-  (rec.work||[]).forEach(function(w){var t=String(w.text||'').trim();if(t)out.push(t)});
-  try{itemsOf(p.id).forEach(function(it){if(rec.itemDone&&num(rec.itemDone[it.id])>0)out.push(it.name)})}catch(e){}
-  return out;
+function clientDayModel(p,rec){
+  var S=[];
+  S.push({h:'تقرير يومي — '+String(p.name||'')+' · '+fmtDateFull(rec.date),lines:[]});
+  var crew=dailyCrewNames(rec);
+  S.push({h:'اللي اشتغل النهاردة',lines:[crew.length?crew.join('، '):'—']});
+  var works=dailyWorkNames(p,rec);
+  S.push({h:'الشغل اللي اتعمل',lines:works.length?works:['—']});
+  var note=String(rec.note||'').trim();
+  if(note)S.push({h:'ملاحظة',lines:[note]});
+  return S;
 }
 function clientDailyText(p,rec){
-  var L=[];
-  L.push('تقرير يومي — '+String(p.name||''));
-  L.push(fmtDateFull(rec.date));
-  L.push('');
-  var crew=dailyCrewNames(rec);
-  if(crew.length){L.push('اللي اشتغل النهاردة: '+crew.join('، '));L.push('')}
-  var works=dailyWorkNames(p,rec);
-  if(works.length){L.push('الشغل اللي اتعمل:');works.forEach(function(w){L.push('• '+w)});L.push('')}
-  var note=String(rec.note||'').trim();
-  if(note){L.push('ملاحظة: '+note)}
-  return L.join('\n');
-}
-function voiceSafe(t){
-  return String(t||'')
-    .replace(/[0-9٠-٩]+([.,][0-9٠-٩]+)?/g,' ')
-    .replace(/ج\.م/g,' ')
-    .replace(/[%٪]/g,' ')
-    .replace(/[ \t]{2,}/g,' ')
-    .trim();
+  return modelText(clientDayModel(p,rec));
 }
 function dailyClientPrintHTML(p,rec){
-  var crew=dailyCrewNames(rec),works=dailyWorkNames(p,rec);
   var ids=dayPhotoIds(p,rec).slice(0,12);
-  var h='<div class="p-doc">';
-  h+='<div class="p-head"><div class="p-h1">'+esc(p.name)+'</div><div class="p-h2">تقرير يومي — '+fmtDateFull(rec.date)+'</div></div>';
-  h+='<div class="p-sec"><h3>اللي اشتغل النهاردة</h3>';
-  h+=crew.length?('<div class="p-li">'+crew.map(function(n){return esc(n)}).join(' · ')+'</div>'):'<div class="p-li">—</div>';
-  h+='</div>';
-  h+='<div class="p-sec"><h3>الشغل اللي اتعمل</h3>';
-  h+=works.length?('<ul class="p-ul">'+works.map(function(w){return '<li>'+esc(w)+'</li>'}).join('')+'</ul>'):'<div class="p-li">—</div>';
-  h+='</div>';
-  if(ids.length){h+='<div class="p-sec"><h3>صور</h3><div class="p-imgs">'+ids.map(function(id){return '<img data-ph="'+esc(id)+'" alt="">'}).join('')+'</div></div>'}
-  h+='</div>';
-  return h;
+  return modelPrintHTML(p,rec,clientDayModel(p,rec),ids);
 }
 function printDailyClientPDF(pid){
   var p=byId(S.projects,pid)||byId(S.projects,DR.pid);if(!p)return;
@@ -4297,7 +4271,7 @@ var TPL_TYPES=[
   {k:'bld',n:'عمارة',ch:'ع',floors:true},
   {k:'land',n:'أرض أو لاندسكيب',ch:'أ',floors:false}
 ];
-var TPL_LIB=[{"s":"أعمال مؤقتة وتجهيز الموقع","mains":[{"n":"سقالات","subs":[{"n":"سقالات معدنية","u":"حطة/يوم","k":"خامة"},{"n":"سقالات خشبية","u":"حطة/يوم","k":"خامة"},{"n":"حراسة الموقع","u":"شهر"}]}],"b":0},{"s":"أعمال ابتدائية وهدم","mains":[{"n":"هدم","subs":[{"n":"هدم","u":"","h":"بيشمل هدم الحوائط، وفتح أبواب وشبابيك، وتكسير الخرسانة، وتكسير البلاط القديم"},{"n":"فك أبواب وشبابيك (نجارة وألوميتال)","u":"عدد","o":["نجارة","ألوميتال"]}]}],"b":0},{"s":"مباني وخرسانة","mains":[{"n":"مباني","subs":[{"n":"مباني","u":"م²","h":"بيشمل سور الحوش بالطوب","og":[{"k":"السماكة","v":["نص طوبة","طوبة كاملة"]},{"k":"نوع الطوب","v":["طوب أسمنتي (الآلي)","طوب أحمر (العادي)"]}]}]},{"n":"خرسانة","subs":[{"n":"خرسانة عادية","u":"م²","h":"بيشمل سور الحوش الخرساني"},{"n":"خرسانة مسلحة","u":"م²","og":[{"k":"نوع","v":["أساسات","أرضيات","سلالم","ميول سطح"]}]},{"n":"خزان أرضي خرساني","u":"م³"}]}],"b":1},{"s":"رطوبة وعزل","mains":[{"n":"عزل","subs":[{"n":"عزل","u":"م²","og":[{"k":"النوع","v":["عزل شخشيخة","عزل روف"]}]}]}],"b":0},{"s":"محارة وبياض","mains":[{"n":"محارة","subs":[{"n":"محارة","u":"م²","og":[{"k":"النوع","v":["بؤج وأوتار","طرطشة","محارة حوائط","محارة أسقف"]}]}]}],"b":1},{"s":"بلاط وسيراميك ورخام","mains":[{"n":"بلاط","subs":[{"n":"بلاط","u":"م²","h":"النوع والمكان والسطح — والخارجي أرضيات بس","og":[{"k":"النوع","v":["سيراميك","بورسلين","حجر (واجهات)","إنترلوك","بلاط حماية","مشايات وممرات"]},{"k":"المكان","v":["داخلي","خارجي"]},{"k":"أرضيات / حوائط","v":["أرضيات","حوائط"]}]},{"n":"وزرة سيراميك","u":"م.ط"}]},{"n":"رخام وجرانيت","subs":[{"n":"رخام وجرانيت","u":"م²","og":[{"k":"النوع","v":["رخام","جرانيت"]},{"k":"المكان","v":["أرضيات","درج","حوائط"]}]},{"n":"وزرة رخام","u":"م.ط"},{"n":"جلاية رخام","u":"م²"}]},{"n":"أرضيات صناعية","subs":[{"n":"أرضيات صناعية","u":"م²","og":[{"k":"النوع","v":["HDF","LVT","إيبوكسي"]}]}]}],"b":1},{"s":"نجارة وأعمال خشب","mains":[{"n":"أبواب","subs":[{"n":"أبواب خشب","u":"عدد"},{"n":"باب مصفح","u":"عدد"}]},{"n":"مطابخ","subs":[{"n":"مطابخ","u":"م.ط"}]},{"n":"دواليب ونجارة","subs":[{"n":"دواليب","u":"م.ط","og":[{"k":"النوع","v":["مطبخ","غرفة نوم","غرفة ملابس","تحت السلم"]}]}]},{"n":"أسقف وأرضيات خشب","subs":[{"n":"سقف خشب","u":"م²"},{"n":"أرضيات خشب","u":"م²"},{"n":"باركيه","u":"م²"}]},{"n":"برجولات","subs":[{"n":"برجولات","u":"م²","og":[{"k":"النوع","v":["خشب","ألوميتال","حديد","خشب ونيون"]}]}]},{"n":"سلالم خشب","subs":[{"n":"سلم خشب","u":"م.ط"}]}],"b":1},{"s":"ألوميتال وزجاج","mains":[{"n":"ألوميتال","subs":[{"n":"ألوميتال","u":"عدد","og":[{"k":"النوع","v":["شباك","باب","مطبخ","أوفيس أو بلكونة"]},{"k":"سلك منخل","v":["بدون","مع سلك منخل"]}]}]},{"n":"زجاج","subs":[{"n":"زجاج سيكوريت","u":"م²"}]}],"b":0},{"s":"حديد وحدادة","mains":[{"n":"حديد وكرتال","subs":[{"n":"حديد وكرتال","u":"عدد","h":"بيشمل البوابة الرئيسية وسور الحوش الحديد","og":[{"k":"النوع","v":["شباك","باب","بوابة","جراج"]}]}]},{"n":"شبك ومشغولات","subs":[{"n":"شبك وسلك","u":"م²"},{"n":"كريتال ومشغولات","u":"م.ط"}]},{"n":"سلالم حديد","subs":[{"n":"سلم حديد","u":"م.ط"}]}],"b":0},{"s":"كهرباء","mains":[{"n":"كهرباء","subs":[{"n":"تأسيس كهرباء","u":"نقطة","h":"بيشمل الخراطيم والكابلات والسلك واللوحة والعلب والمفاتيح والنقط، وتغذية المصعد بالتيار الثلاثي، وتأسيس الإنتركم وتأسيس كهرباء باب الجراج الأوتوماتيك"},{"n":"فينش كهرباء","u":"نقطة"},{"n":"كاميرات وانتركم","u":"عدد","h":"الكاميرات تنفيذ وفينش هنا — والإنتركم تأسيسه في «تأسيس كهرباء» وتركيبه في «أجهزة سمارت هوم»"},{"n":"شفاط مطبخ","u":"عدد"},{"n":"شفاط حمامات","u":"عدد"},{"n":"نقاط إضاءة (سبوت)","u":"عدد"},{"n":"اختبار كهرباء وتأريض","u":"مقطوعية"}]}],"b":1},{"s":"سباكة","mains":[{"n":"سباكة تأسيس","subs":[{"n":"سباكة تأسيس","u":"مقطوعية","h":"بيشمل التغذية والصرف والمواسير والمحابس والخزانات وطلمبة الرفع ومجموعة الضغط والبيارة وخط الطرد والصرف الخارجي وميول وصرف الجراج وعزل الحمامات","stages":["تأسيس حمام","تأسيس مطبخ","تأسيس أوفيس","روف صرف","صرف شخشيخة"]}]},{"n":"سباكة فينش","subs":[{"n":"سباكة فينش","u":"مقطوعية","h":"بيشمل الفينش والخلاطات والسخانات وربط الصرف على الشبكة العمومية واختبار الضغط والاستلام","stages":["خلاطات","سخانات","أطقم","اختبار ضغط"]}]}],"b":1},{"s":"تكييف وتهوية","mains":[{"n":"تكييف","subs":[{"n":"تأسيس تكييف","u":"عدد","h":"بيشمل النحاس والمواسير والصاج وتركيب الوحدة الداخلية والخارجية","og":[{"k":"النوع","v":["إسبليت","كونسيلد"]}],"stages":["مواسير نحاس","دكت صاج","تأسيس كهرباء التكييف"]},{"n":"فينش تكييف","u":"عدد","h":"بيشمل الجريلات وفتحات الصيانة","og":[{"k":"النوع","v":["إسبليت","كونسيلد"]}],"stages":["تركيب الوحدات الداخلية","تركيب الوحدات الخارجية","تشغيل واختبار"]}]},{"n":"فاير سيستم","subs":[{"n":"فاير سيستم","u":"مقطوعية"}]}],"b":0},{"s":"جبس بورد وسيمينت بورد","mains":[{"n":"جبس بورد","subs":[{"n":"جبس بورد","u":"م²","h":"بيشمل الأسقف والديكور وإطارات فتحات الصيانة والتركيب — بسعر واحد","og":[{"k":"المكان","v":["ريسبشن","غرف","مطبخ","حمام"]}]}]},{"n":"سيمينت بورد","subs":[{"n":"سيمينت بورد","u":"م²","og":[{"k":"المكان","v":["داخلي","خارجي"]}]}]}],"b":0},{"s":"دهانات","mains":[{"n":"نقاشة","subs":[{"n":"تأسيس نقاشة","u":"م²","h":"بيشمل المعجون والسيلر والصنفرة والتنظيف"},{"n":"دهانات","u":"م²","h":"الدهان نفسه — داخلي/خارجي وتشطيب واجهة المبنى، والنوع تكتبه في الملاحظة"}]}],"b":0},{"s":"ستاير","mains":[{"n":"ستائر","subs":[{"n":"ستائر","u":"عدد","h":"الغرف والريسبشن والمطبخ يتكتبوا في الملاحظة"}]},{"n":"شتر","subs":[{"n":"شتر (شيش، حصير)","u":"عدد"}]}],"b":0},{"s":"سمارت هوم","mains":[{"n":"أجهزة سمارت هوم","subs":[{"n":"أجهزة سمارت هوم","u":"عدد","h":"الأجهزة نفسها وتركيبها وبرمجتها — تأسيس الإنتركم والكابلات في «تأسيس كهرباء»","og":[{"k":"النوع","v":["إضاءة ذكية","إنتركم","أكسس كنترول","باب جراج أوتوماتيك (موتور وتحكم)"]}]}]}],"b":0},{"s":"زراعة ولاندسكيب","mains":[{"n":"لاندسكيب","subs":[{"n":"تأسيس لاندسكيب","u":"م²","h":"بيشمل التربة والسماد وأحواض الزرع وشبكة الري بالتنقيط وتايمر الري"},{"n":"فينش لاندسكيب","u":"م²","h":"بيشمل الزرع والنجيلة والنباتات والزهور"}]}],"b":0},{"s":"حمام سباحة وشلالات","mains":[{"n":"حمام سباحة","subs":[{"n":"حمام سباحة","u":"مقطوعية","h":"باكدج كامل من مقاول الحمام: الحفر والتأسيس والعزل والمواسير والكهرباء والسكيمر أو الأوفر فلو وتشطيب الحوض والفلتر والطلمبة والتعقيم والإضاءة وتعبئة المياه وأول تشغيل","o":["سكيمر","أوفر فلو"],"stages":["حفر","تأسيس وخرسانة","عزل","مواسير","كهرباء","تشطيب","فلتر وطلمبة","تعبئة وأول تشغيل"]}]},{"n":"شلالات","subs":[{"n":"شلالات","u":"مقطوعية","h":"باكدج كامل: المباني والتشطيب والحجر والمواسير والطلمبة","stages":["مباني","تشطيب وحجر","مواسير وطلمبة"]}]}],"b":0},{"s":"السطح كامل","mains":[{"n":"سطح","subs":[{"n":"روف درين ومزاريب","u":"م.ط"}]}],"b":0},{"s":"سلالم ومصعد","mains":[{"n":"مصعد","subs":[{"n":"غرفة ماكينة","u":"مقطوعية"},{"n":"توريد وتركيب المصعد","u":"عدد"},{"n":"تشطيب المصعد والأبواب","u":"عدد"}]}],"b":0},{"s":"أعمال أخرى وتفاصيل","mains":[{"n":"تفاصيل","subs":[{"n":"حماية الشغل الجاهز","u":"م²"},{"n":"حماية أرضيات ونجارة","u":"م²"}]},{"n":"إدارة الموقع","subs":[{"n":"مخالفة كومباوند","u":"مقطوعية","h":"بتتكتب بند بس لو حصلت مخالفة فعلًا — مفيش رسوم كومباوند"},{"n":"نظافة يومية","u":"شهر","h":"نظافة الموقع على طول فترة الشغل"},{"n":"رش حشرات","u":"مقطوعية","h":"حسب الاتفاق مع العميل"},{"n":"إكراميات عمال","u":"مقطوعية"},{"n":"غمر عزل ٤٨ ساعة","u":"مقطوعية"},{"n":"استلام نهائي ومحضر","u":"مقطوعية"}]}],"b":0}];var TPL_VER=139;
+var TPL_LIB=[{"s":"أعمال مؤقتة وتجهيز الموقع","mains":[{"n":"سقالات","subs":[{"n":"سقالات معدنية","u":"حطة/يوم","k":"خامة"},{"n":"سقالات خشبية","u":"حطة/يوم","k":"خامة"},{"n":"حراسة الموقع","u":"شهر"}]}],"b":0},{"s":"أعمال ابتدائية وهدم","mains":[{"n":"هدم","subs":[{"n":"هدم","u":"","h":"بيشمل هدم الحوائط، وفتح أبواب وشبابيك، وتكسير الخرسانة، وتكسير البلاط القديم"},{"n":"فك أبواب وشبابيك (نجارة وألوميتال)","u":"عدد","o":["نجارة","ألوميتال"]}]}],"b":0},{"s":"مباني وخرسانة","mains":[{"n":"مباني","subs":[{"n":"مباني","u":"م²","h":"بيشمل سور الحوش بالطوب","og":[{"k":"السماكة","v":["نص طوبة","طوبة كاملة"]},{"k":"نوع الطوب","v":["طوب أسمنتي (الآلي)","طوب أحمر (العادي)"]}]}]},{"n":"خرسانة","subs":[{"n":"خرسانة عادية","u":"م²","h":"بيشمل سور الحوش الخرساني"},{"n":"خرسانة مسلحة","u":"م²","og":[{"k":"نوع","v":["أساسات","أرضيات","سلالم","ميول سطح"]}]},{"n":"خزان أرضي خرساني","u":"م³"}]}],"b":1},{"s":"رطوبة وعزل","mains":[{"n":"عزل","subs":[{"n":"عزل","u":"م²","og":[{"k":"النوع","v":["عزل شخشيخة","عزل روف"]}]}]}],"b":0},{"s":"محارة وبياض","mains":[{"n":"محارة","subs":[{"n":"محارة","u":"م²","og":[{"k":"النوع","v":["بؤج وأوتار","طرطشة","محارة حوائط","محارة أسقف"]}]}]}],"b":1},{"s":"بلاط وسيراميك ورخام","mains":[{"n":"بلاط","subs":[{"n":"بلاط","u":"م²","h":"النوع والمكان والسطح — والخارجي أرضيات بس","og":[{"k":"النوع","v":["سيراميك","بورسلين","حجر (واجهات)","إنترلوك","بلاط حماية","مشايات وممرات"]},{"k":"المكان","v":["داخلي","خارجي"]},{"k":"أرضيات / حوائط","v":["أرضيات","حوائط"]}]},{"n":"وزرة سيراميك","u":"م.ط"}]},{"n":"رخام وجرانيت","subs":[{"n":"رخام وجرانيت","u":"م²","og":[{"k":"النوع","v":["رخام","جرانيت"]},{"k":"المكان","v":["أرضيات","درج","حوائط"]}]},{"n":"وزرة رخام","u":"م.ط"},{"n":"جلاية رخام","u":"م²"}]},{"n":"أرضيات صناعية","subs":[{"n":"أرضيات صناعية","u":"م²","og":[{"k":"النوع","v":["HDF","LVT","إيبوكسي"]}]}]}],"b":1},{"s":"نجارة وأعمال خشب","mains":[{"n":"أبواب","subs":[{"n":"أبواب خشب","u":"عدد"},{"n":"باب مصفح","u":"عدد"}]},{"n":"مطابخ","subs":[{"n":"مطابخ","u":"م.ط"}]},{"n":"دواليب ونجارة","subs":[{"n":"دواليب","u":"م.ط","og":[{"k":"النوع","v":["مطبخ","غرفة نوم","غرفة ملابس","تحت السلم"]}]}]},{"n":"أسقف وأرضيات خشب","subs":[{"n":"سقف خشب","u":"م²"},{"n":"أرضيات خشب","u":"م²"},{"n":"باركيه","u":"م²"}]},{"n":"برجولات","subs":[{"n":"برجولات","u":"م²","og":[{"k":"النوع","v":["خشب","ألوميتال","حديد","خشب ونيون"]}]}]},{"n":"سلالم خشب","subs":[{"n":"سلم خشب","u":"م.ط"}]}],"b":1},{"s":"ألوميتال وزجاج","mains":[{"n":"ألوميتال","subs":[{"n":"ألوميتال","u":"عدد","og":[{"k":"النوع","v":["شباك","باب","مطبخ","أوفيس أو بلكونة"]},{"k":"سلك منخل","v":["بدون","مع سلك منخل"]}]}]},{"n":"زجاج","subs":[{"n":"زجاج سيكوريت","u":"م²"}]}],"b":0},{"s":"حديد وحدادة","mains":[{"n":"حديد وكرتال","subs":[{"n":"حديد وكرتال","u":"عدد","h":"بيشمل البوابة الرئيسية وسور الحوش الحديد","og":[{"k":"النوع","v":["شباك","باب","بوابة","جراج"]}]}]},{"n":"شبك ومشغولات","subs":[{"n":"شبك وسلك","u":"م²"},{"n":"كريتال ومشغولات","u":"م.ط"}]},{"n":"سلالم حديد","subs":[{"n":"سلم حديد","u":"م.ط"}]}],"b":0},{"s":"كهرباء","mains":[{"n":"كهرباء","subs":[{"n":"تأسيس كهرباء","u":"نقطة","h":"بيشمل الخراطيم والكابلات والسلك واللوحة والعلب والمفاتيح والنقط، وتغذية المصعد بالتيار الثلاثي، وتأسيس الإنتركم وتأسيس كهرباء باب الجراج الأوتوماتيك"},{"n":"فينش كهرباء","u":"نقطة"},{"n":"كاميرات وانتركم","u":"عدد","h":"الكاميرات تنفيذ وفينش هنا — والإنتركم تأسيسه في «تأسيس كهرباء» وتركيبه في «أجهزة سمارت هوم»"},{"n":"شفاط مطبخ","u":"عدد"},{"n":"شفاط حمامات","u":"عدد"},{"n":"نقاط إضاءة (سبوت)","u":"عدد"},{"n":"اختبار كهرباء وتأريض","u":"مقطوعية"}]}],"b":1},{"s":"سباكة","mains":[{"n":"سباكة تأسيس","subs":[{"n":"سباكة تأسيس","u":"مقطوعية","h":"بيشمل التغذية والصرف والمواسير والمحابس والخزانات وطلمبة الرفع ومجموعة الضغط والبيارة وخط الطرد والصرف الخارجي وميول وصرف الجراج وعزل الحمامات","stages":["تأسيس حمام","تأسيس مطبخ","تأسيس أوفيس","روف صرف","صرف شخشيخة"]}]},{"n":"سباكة فينش","subs":[{"n":"سباكة فينش","u":"مقطوعية","h":"بيشمل الفينش والخلاطات والسخانات وربط الصرف على الشبكة العمومية واختبار الضغط والاستلام","stages":["خلاطات","سخانات","أطقم","اختبار ضغط"]}]}],"b":1},{"s":"تكييف وتهوية","mains":[{"n":"تكييف","subs":[{"n":"تأسيس تكييف","u":"عدد","h":"بيشمل النحاس والمواسير والصاج وتركيب الوحدة الداخلية والخارجية","og":[{"k":"النوع","v":["إسبليت","كونسيلد"]}],"stages":["مواسير نحاس","دكت صاج","تأسيس كهرباء التكييف"]},{"n":"فينش تكييف","u":"عدد","h":"بيشمل الجريلات وفتحات الصيانة","og":[{"k":"النوع","v":["إسبليت","كونسيلد"]}],"stages":["تركيب الوحدات الداخلية","تركيب الوحدات الخارجية","تشغيل واختبار"]}]},{"n":"فاير سيستم","subs":[{"n":"فاير سيستم","u":"مقطوعية"}]}],"b":0},{"s":"جبس بورد وسيمينت بورد","mains":[{"n":"جبس بورد","subs":[{"n":"جبس بورد","u":"م²","h":"بيشمل الأسقف والديكور وإطارات فتحات الصيانة والتركيب — بسعر واحد","og":[{"k":"المكان","v":["ريسبشن","غرف","مطبخ","حمام"]}]}]},{"n":"سيمينت بورد","subs":[{"n":"سيمينت بورد","u":"م²","og":[{"k":"المكان","v":["داخلي","خارجي"]}]}]}],"b":0},{"s":"دهانات","mains":[{"n":"نقاشة","subs":[{"n":"تأسيس نقاشة","u":"م²","h":"بيشمل المعجون والسيلر والصنفرة والتنظيف"},{"n":"دهانات","u":"م²","h":"الدهان نفسه — داخلي/خارجي وتشطيب واجهة المبنى، والنوع تكتبه في الملاحظة"}]}],"b":0},{"s":"ستاير","mains":[{"n":"ستائر","subs":[{"n":"ستائر","u":"عدد","h":"الغرف والريسبشن والمطبخ يتكتبوا في الملاحظة"}]},{"n":"شتر","subs":[{"n":"شتر (شيش، حصير)","u":"عدد"}]}],"b":0},{"s":"سمارت هوم","mains":[{"n":"أجهزة سمارت هوم","subs":[{"n":"أجهزة سمارت هوم","u":"عدد","h":"الأجهزة نفسها وتركيبها وبرمجتها — تأسيس الإنتركم والكابلات في «تأسيس كهرباء»","og":[{"k":"النوع","v":["إضاءة ذكية","إنتركم","أكسس كنترول","باب جراج أوتوماتيك (موتور وتحكم)"]}]}]}],"b":0},{"s":"زراعة ولاندسكيب","mains":[{"n":"لاندسكيب","subs":[{"n":"تأسيس لاندسكيب","u":"م²","h":"بيشمل التربة والسماد وأحواض الزرع وشبكة الري بالتنقيط وتايمر الري"},{"n":"فينش لاندسكيب","u":"م²","h":"بيشمل الزرع والنجيلة والنباتات والزهور"}]}],"b":0},{"s":"حمام سباحة وشلالات","mains":[{"n":"حمام سباحة","subs":[{"n":"حمام سباحة","u":"مقطوعية","h":"باكدج كامل من مقاول الحمام: الحفر والتأسيس والعزل والمواسير والكهرباء والسكيمر أو الأوفر فلو وتشطيب الحوض والفلتر والطلمبة والتعقيم والإضاءة وتعبئة المياه وأول تشغيل","o":["سكيمر","أوفر فلو"],"stages":["حفر","تأسيس وخرسانة","عزل","مواسير","كهرباء","تشطيب","فلتر وطلمبة","تعبئة وأول تشغيل"]}]},{"n":"شلالات","subs":[{"n":"شلالات","u":"مقطوعية","h":"باكدج كامل: المباني والتشطيب والحجر والمواسير والطلمبة","stages":["مباني","تشطيب وحجر","مواسير وطلمبة"]}]}],"b":0},{"s":"السطح كامل","mains":[{"n":"سطح","subs":[{"n":"روف درين ومزاريب","u":"م.ط"}]}],"b":0},{"s":"سلالم ومصعد","mains":[{"n":"مصعد","subs":[{"n":"غرفة ماكينة","u":"مقطوعية"},{"n":"توريد وتركيب المصعد","u":"عدد"},{"n":"تشطيب المصعد والأبواب","u":"عدد"}]}],"b":0},{"s":"أعمال أخرى وتفاصيل","mains":[{"n":"تفاصيل","subs":[{"n":"حماية الشغل الجاهز","u":"م²"},{"n":"حماية أرضيات ونجارة","u":"م²"}]},{"n":"إدارة الموقع","subs":[{"n":"مخالفة كومباوند","u":"مقطوعية","h":"بتتكتب بند بس لو حصلت مخالفة فعلًا — مفيش رسوم كومباوند"},{"n":"نظافة يومية","u":"شهر","h":"نظافة الموقع على طول فترة الشغل"},{"n":"رش حشرات","u":"مقطوعية","h":"حسب الاتفاق مع العميل"},{"n":"إكراميات عمال","u":"مقطوعية"},{"n":"غمر عزل ٤٨ ساعة","u":"مقطوعية"},{"n":"استلام نهائي ومحضر","u":"مقطوعية"}]}],"b":0}];var TPL_VER=141;
 var TPL_RULES={
   apt:{secs:['أعمال مؤقتة وتجهيز الموقع','أعمال ابتدائية وهدم','مباني وخرسانة','رطوبة وعزل','محارة وبياض','بلاط وسيراميك ورخام','نجارة وأعمال خشب','ألوميتال وزجاج','حديد وحدادة','كهرباء','سباكة','تكييف وتهوية','جبس بورد وسيمينت بورد','دهانات','ستاير','سمارت هوم','أعمال أخرى وتفاصيل'],
        dropMains:['تكييف دكت','فاير سيستم']},
