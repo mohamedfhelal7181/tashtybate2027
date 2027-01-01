@@ -2221,7 +2221,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٨:٤٠ م';
+var BUILD_STAMP='٨:٤٦ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4198,15 +4198,26 @@ function tabMats(p){
     var o='<div class="sec-head"><h2>'+title+'</h2></div>';
     if(!list.length)o+='<div class="card">'+emptyBox(emptyT,emptyS)+'</div>';
     else o+='<div class="card tight">'+list.map(function(x){
+      var curV=matHasSub(x)?Math.round((num(x.price)/num(x.per))*100)/100:num(x.price);
+      var isEd=(MPE&&MPE.grp===grp&&normName(MPE.name)===normName(x.name));
+      if(isEd){
+        return '<div class="prow" style="display:flex;align-items:center;gap:7px;padding:7px 2px;border-bottom:1px solid #eef2f6;background:#f6fbfa">'+
+          '<div class="row-main" style="flex:1;min-width:0"><div class="row-title" style="font-size:13px">'+esc(x.name)+'</div>'+
+          '<div class="row-sub tiny">'+esc(matHasSub(x)?('سعر ال'+esc(x.sub)):('سعر ال'+esc(x.unit||'وحدة')))+'</div></div>'+
+          '<input id="mp-in" type="text" inputmode="decimal" value="'+(curV>0?curV:'')+'" placeholder="0" style="width:88px;text-align:center;font-size:14px;font-weight:700;padding:7px 6px">'+
+          '<button class="btn sm" data-act="mat-price-save" data-grp="'+grp+'" style="padding:7px 11px;font-size:12px">حفظ</button>'+
+          '<button class="btn sm ghost" data-act="mat-price-cancel" style="padding:7px 9px;font-size:12px">✕</button>'+
+          '</div>';
+      }
       return '<div class="prow" style="display:flex;align-items:center;gap:9px;padding:7px 2px;border-bottom:1px solid #eef2f6">'+
         '<div class="row-main" style="flex:1;min-width:0"><div class="row-title" style="font-size:13px">'+esc(x.name)+(x.custom?'':' <span class="chip gray">كتالوج</span>')+'</div>'+
         '<div class="row-sub tiny">'+esc(x.unit||'وحدة')+(matHasSub(x)?(' · '+esc(x.sub)):'')+'</div></div>'+
-        '<div style="text-align:center;min-width:96px">'+
+        '<div style="text-align:center;min-width:96px" data-act="mat-price-inline" data-grp="'+grp+'" data-name="'+esc(x.name)+'" data-unit="'+esc(x.unit||'')+'">'+
           (num(x.price)>0
-            ?('<b style="font-size:13.5px;color:#17695e">'+m2(matHasSub(x)?(num(x.price)/num(x.per)):num(x.price))+' ج.م</b><div class="tiny muted" style="font-size:10.5px">'+(matHasSub(x)?('لل'+esc(x.sub)):('لل'+esc(x.unit||'وحدة')))+'</div>')
-            :'<span class="tiny muted">من غير سعر</span>')+
+            ?('<b style="font-size:13.5px;color:#17695e">'+m2(curV)+' ج.م</b><div class="tiny muted" style="font-size:10.5px">'+(matHasSub(x)?('لل'+esc(x.sub)):('لل'+esc(x.unit||'وحدة')))+'</div>')
+            :'<span class="tiny muted">دوس تكتب السعر</span>')+
         '</div>'+
-        '<button class="btn sm ghost" data-act="mat-price" data-grp="'+grp+'" data-name="'+esc(x.name)+'" data-unit="'+esc(x.unit||'')+'" style="padding:6px 10px;font-size:11.5px">تعديل</button>'+
+        '<button class="btn sm ghost" data-act="mat-price-inline" data-grp="'+grp+'" data-name="'+esc(x.name)+'" data-unit="'+esc(x.unit||'')+'" style="padding:6px 10px;font-size:11.5px">تعديل</button>'+
         '</div>';
     }).join('')+'</div>';
     return o;
@@ -4219,6 +4230,7 @@ function tabMats(p){
 
 /* ============ 5) الإعدادات ============ */
 var RLOGF='all';
+var MPE=null;
 function rlogKindLabel(k){return k==='office'?'تقرير المكتب':'تقرير العميل'}
 function rlogMethodLabel(m){return m==='pdf'?'PDF':(m==='wa'?'واتساب':(m==='copy'?'نسخ':'—'))}
 function rlogEntry(pid,kind){
@@ -6252,6 +6264,25 @@ document.addEventListener('click',function(e){
   }
   if(act==='edit-payment'){paymentForm(r.id,byId(S.payments,id));return}
   if(act==='add-expense'){expenseForm(r.id,null);return}
+  if(act==='mat-price-inline'){
+    MPE={grp:t.getAttribute('data-grp')||'mat',name:t.getAttribute('data-name')||'',unit:t.getAttribute('data-unit')||''};
+    render(false);
+    setTimeout(function(){var i2=el('mp-in');if(i2){i2.focus();try{i2.select()}catch(e){}}},40);
+    return;
+  }
+  if(act==='mat-price-cancel'){MPE=null;render(false);return}
+  if(act==='mat-price-save'){
+    var g2=(MPE&&MPE.grp)||'mat',nm2=(MPE&&MPE.name)||'',v2=num(val('mp-in'));
+    if(!nm2)return;
+    var cat2=pricesOf(r.id,g2).filter(function(z){return normName(z.name)===normName(nm2)})[0];
+    var per2=(cat2&&cat2.sub&&num(cat2.per)>0)?num(cat2.per):0;
+    var store2=per2>0?v2*per2:v2;
+    var recP2=projRec(r.id,nm2,g2);
+    if(recP2){recP2.price=store2;if(per2>0){recP2.sub=cat2.sub;recP2.per=per2}}
+    else pricesAll().push({id:uid('pr'),projectId:r.id,name:nm2,unit:(MPE&&MPE.unit)||'',sub:per2>0?cat2.sub:'',per:per2,price:store2,grp:g2});
+    save();MPE=null;render(false);toast('السعر اتحفظ');
+    return;
+  }
   if(act==='mat-price'){
     var nmP=t.getAttribute('data-name')||'',uP=t.getAttribute('data-unit')||'',gP=t.getAttribute('data-grp')||'mat';
     var exP=projRec(r.id,nmP,gP);
