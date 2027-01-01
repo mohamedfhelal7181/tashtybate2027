@@ -2246,7 +2246,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٩:٣٢ م';
+var BUILD_STAMP='٩:٣٦ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3404,8 +3404,8 @@ function capText(pid,m,grp){
   if(!(num(pr.price)>0))return 'المادة في القايمة من غير سعر — اكتب السعر بنفسك';
   var s=(pr.unit||'وحدة')+' بـ '+fmt(pr.price)+' ج.م';
   if(matHasSub(pr))s+=' · '+pr.sub+' بـ '+m2(priceSmall(pr))+' ج.م';
-  if(matHasSub(pr)&&num(pr.per)===1000)s='الألف بـ '+fmt(pr.price)+' ج.م · الطوبة بـ '+m2(priceSmall(pr))+' ج.م — اكتب العدد بالطوبة';
-  if(!matHasSub(pr)&&String(pr.unit||'')==='ألف')s='الألف بـ '+fmt(pr.price)+' ج.م · الطوبة بـ '+m2(lineUnitPrice(pr))+' ج.م — اكتب العدد بالطوبة، والإجمالي = العدد × سعر الطوبة';
+  if(matHasSub(pr)&&num(pr.per)===1000)s='الطوبة بـ '+m2(priceSmall(pr))+' ج.م — اكتب العدد بالطوبة';
+  if(!matHasSub(pr)&&String(pr.unit||'')==='ألف')s='الطوبة بـ '+m2(lineUnitPrice(pr))+' ج.م — اكتب العدد بالطوبة';
   if(m.manual)s+=' — السعر متعدل في السطر ده';
   return s;
 }
