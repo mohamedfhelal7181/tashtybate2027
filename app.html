@@ -3293,7 +3293,7 @@ function priceRowSub(pr){
   if(!(num(pr.price)>0))return 'من غير سعر';
   var t=pr.unit||'وحدة';
   var s=m2(pr.price)+' ج.م لل'+t;
-  if(matHasSub(pr))s+=' · '+pr.sub+' بـ '+m2(priceSmall(pr))+' ج.م';
+  if(matHasSub(pr))s+=' · '+pr.sub+' بـ '+m2(priceSmall(pr))+' ج.م'+((normName(pr.name).indexOf('اسمنت')>=0)?' (ال'+pr.unit+' ÷ '+num(pr.per)+')':'');
   return s;
 }
 function m2(n){var x=Math.round(num(n)*100)/100;return (Math.abs(x-Math.round(x))<0.005)?fmt(x):String(x)}
@@ -3312,6 +3312,7 @@ function priceForm(pid,x,grp){
       fld('كام صغيرة في الكبيرة','<input id="f-mper" type="text" inputmode="numeric" value="'+(num(v.per)||'')+'" placeholder="20">')+
     '</div>'+
     '<div class="tiny muted" style="line-height:1.9">'+(grp==='thaw'?'دي أسعار التشوين للمشروع ده.':'دي أسعار الشراء للمشروع ده.')+' لو الطن بـ 5500 والطن 20 شيكارة، اكتب الوحدة الصغيرة شيكارة وكام صغيرة 20 — والتقرير يحسب لوحده.</div>'+
+    ((normName(v.name).indexOf('اسمنت')>=0)?'<div class="tiny" style="line-height:1.9;color:#b45309;font-weight:700;margin-top:4px">سعر الشيكارة في كل الحسابات = سعر الطن ÷ عدد الشكاير. غيّر سعر الطن وهيتغير معاه. ولو عايز سعر شيكارة مختلف لمشروع معين، ضيف مادة اسمها «شيكارة اسمنت» واكتب سعرها — دي بتغلب الحساب التلقائي.</div>':'')+
     (rec?delBtn('del-price',rec.id):'');
   openSheet(rec?'تعديل سعر المادة':'إضافة مادة',body,function(){
     var nm=val('f-mname');
@@ -5331,9 +5332,25 @@ function caQty(q,u){
   }
   return caN(q,2)+' '+u;
 }
+function cementRec(pid){
+  var a=pricesOf(pid,'mat');
+  for(var i=0;i<a.length;i++){
+    var n=normName(a[i].name);
+    if(n.indexOf('اسمنت')>=0&&String(a[i].unit||'')==='طن'&&num(a[i].per)>0&&num(a[i].price)>0)return a[i];
+  }
+  return null;
+}
+function cementBag(pid){
+  var ov=priceOf(pid,'شيكارة اسمنت','mat');
+  if(ov&&num(ov.price)>0&&!matHasSub(ov))return num(ov.price);
+  var t=cementRec(pid);
+  return t?num(t.price)/num(t.per):0;
+}
 function caPrice(pid,name){
   if(!pid||!name)return 0;
   try{
+    var nn0=normName(name);
+    if(nn0==='اسمنت'||nn0==='شيكارةاسمنت'||nn0==='اسمنتشيكارة'||nn0==='اسمنتطرهخرسانات')return cementBag(pid);
     var rec=priceOf(pid,name,'mat')||priceOf(pid,name,'thaw');
     if(!rec)return 0;
     var pr=num(rec.price);
