@@ -549,7 +549,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
     var app=document.getElementById('app');
     app.innerHTML='<div class="cloudv"><div class="cloudv-card">'+
       '<div class="cloudv-logo">تشطيباتي</div>'+
-      '<div class="cloudv-sub">'+(note||'دخل بإيميلك عشان شغلك ينزل على الجهاز ده من حسابك')+'</div>'+
+      '<div class="cloudv-sub">'+(note||'سجّل الدخول ببريدك لينزل عملك على هذا الجهاز من حسابك')+'</div>'+
       '<input id="cv-email" class="cloudv-in" type="email" dir="ltr" placeholder="الإيميل" autocomplete="username">'+
       '<input id="cv-pass" class="cloudv-in" type="password" dir="ltr" placeholder="الباسورد" autocomplete="current-password">'+
       '<div class="cloudv-hint">«دخول» لو عندك حساب بالفعل · «حساب جديد» لو أول مرة</div>'+
@@ -558,15 +558,15 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
       '<button id="cv-new" class="cloudv-btn2">حساب جديد</button>'+
       '<button id="cv-forgot" class="cloudv-link" style="margin-top:10px;font-weight:700">نسيت الباسورد؟</button>'+
       '<div style="height:14px"></div>'+
-      '<button id="cv-skip" class="cloudv-link" style="opacity:.85;font-size:12px">متابعة من غير حساب — شغل على الجهاز ده بس</button>'+
-      '<div class="cloudv-note">بعد الدخول هيسألك الـ PIN بتاعك — هو اللي بيفك تشفير شغلك، ونفسه على كل أجهزتك.</div>'+
+      '<button id="cv-skip" class="cloudv-link" style="opacity:.85;font-size:12px">المتابعة بدون حساب — العمل على هذا الجهاز فقط</button>'+
+      '<div class="cloudv-note">بعد الدخول سيُطلب منك الـ PIN الخاص بك — وهو الذي يفك تشفير عملك، ونفسه على كل أجهزتك.</div>'+
       '</div></div>';
     var m=document.getElementById('cv-msg');
     function go(isNew){
       var em=document.getElementById('cv-email').value.trim(),pw=document.getElementById('cv-pass').value;
       if(!em||!pw){
         var fe=document.getElementById('cv-email'),fp=document.getElementById('cv-pass');
-        m.textContent=isNew?'اكتب الإيميل والباسورد فوق الأول، وبعدها دوس هنا':'اكتب الإيميل والباسورد فوق الأول';
+        m.textContent=isNew?'اكتب البريد وكلمة المرور أعلاه أولاً، ثم اضغط هنا':'اكتب الإيميل والباسورد فوق الأول';
         try{(em?fp:fe).focus()}catch(e){}
         return;
       }
@@ -580,15 +580,15 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
       }).catch(function(e){
         var c=(e&&e.code)||'';
         if(c.indexOf('EMAIL_EXISTS')>=0||c.indexOf('EMAIL_TAKEN')>=0){
-          m.innerHTML='الإيميل ده ليه حساب بالفعل — دوس «دخول» <button type="button" class="msg-btn" id="msg-act">دخول</button>';
+          m.innerHTML='هذا البريد مسجل بالفعل — اضغط «دخول» <button type="button" class="msg-btn" id="msg-act">دخول</button>';
           var b1=document.getElementById('msg-act');if(b1)b1.onclick=function(){go(false)};
         }
         else if(c.indexOf('WEAK_PASSWORD')>=0){m.textContent='الباسورد لازم ٦ حروف على الأقل'}
         else if(c.indexOf('EMAIL_NOT_FOUND')>=0||c.indexOf('INVALID_PASSWORD')>=0||c.indexOf('INVALID_LOGIN_CREDENTIALS')>=0){
-          m.innerHTML='الإيميل أو الباسورد مش مظبوطين. لو أول مرة تعمل حساب، دوس «حساب جديد» <button type="button" class="msg-btn" id="msg-act">حساب جديد</button>';
+          m.innerHTML='البريد أو كلمة المرور غير صحيحين. إذا كانت هذه أول مرة، اضغط «حساب جديد» <button type="button" class="msg-btn" id="msg-act">حساب جديد</button>';
           var b2=document.getElementById('msg-act');if(b2)b2.onclick=function(){go(true)};
         }
-        else m.textContent='مش عارف يدخل — اتأكد من النت وجرّب تاني';
+        else m.textContent='تعذّر الدخول — تحقق من الاتصال وحاول مرة أخرى';
       });
     }
     var fg=document.getElementById('cv-forgot');
@@ -597,9 +597,9 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
       if(!em){m.textContent='اكتب الإيميل الأول فوق';try{document.getElementById('cv-email').focus()}catch(e){};return}
       m.textContent='بيبعت رابط…';
       V.sendPasswordReset(em).then(function(){
-        m.innerHTML='لو الإيميل ده عليه حساب، بعتنا عليه رابط تظبط منه الباسورد.<br>الرابط ممكن ياخد دقيقة — بص أيضاً في مجلد الـ Spam.';
+        m.innerHTML='إذا كان هذا البريد مسجلاً، فقد أرسلنا إليه رابطاً لإعادة تعيين كلمة المرور.<br>قد يستغرق الرابط دقيقة — تحقق أيضاً من مجلد الرسائل غير المرغوب فيها (Spam).';
       }).catch(function(){
-        m.innerHTML='لو الإيميل ده عليه حساب، بعتنا عليه رابط تظبط منه الباسورد.<br>الرابط ممكن ياخد دقيقة — بص أيضاً في مجلد الـ Spam.';
+        m.innerHTML='إذا كان هذا البريد مسجلاً، فقد أرسلنا إليه رابطاً لإعادة تعيين كلمة المرور.<br>قد يستغرق الرابط دقيقة — تحقق أيضاً من مجلد الرسائل غير المرغوب فيها (Spam).';
       });
     };
     document.getElementById('cv-go').onclick=function(){go(false)};
@@ -894,7 +894,7 @@ function loadDemo(){
     });
   });
   save();render(false);
-  toast('حمّلنا المشروع التجريبي');
+  toast('تم تحميل المشروع التجريبي');
 }
 
 function subtleOK(){return !!(window.crypto&&window.crypto.subtle&&window.crypto.getRandomValues)}
@@ -957,7 +957,7 @@ function writeEnv(env){
     if(prev){try{localStorage.setItem(BKEY,prev)}catch(e){}}
     localStorage.setItem(VKEY,JSON.stringify(env));return true;
   }
-  catch(e){toast('مش قادر أحفظ — مساحة التخزين مليانة');return false}
+  catch(e){toast('تعذّر الحفظ — مساحة التخزين ممتلئة');return false}
 }
 
 /* جلسة مفتوحة: الريفريش على نفس التاب مايرجعش لشاشة القفل، والقفل يرجع بالخمول أو لما التاب يتقفل */
@@ -1036,11 +1036,11 @@ function openVault(secret,mode){
 function phSummary(){
   try{
     var total=(S&&S.photos)?S.photos.length:0;
-    if(!total)return 'مفيش صور لسه';
+    if(!total)return 'لا توجد صور بعد';
     var st=phStatus(),big=0,ok=0;
     (S.photos||[]).forEach(function(x){if(st[x.id]==='big')big++;else if(st[x.id]==='ok')ok++});
     var dev=total-ok;
-    return 'الصور: '+ok+' على حسابك · '+dev+' لسه على الجهاز ده بس'+(big?' ('+big+' كبيرة على المزامنة)':'');
+    return 'الصور: '+ok+' على حسابك · '+dev+' على هذا الجهاز فقط'+(big?' ('+big+' كبيرة على المزامنة)':'');
   }catch(e){return ''}
 }
 
@@ -1062,13 +1062,13 @@ function logLine(e){
 }
 function logText(){
   var L=S.log||[];
-  if(!L.length)return 'مفيش تعديلات مسجّلة لسه';
+  if(!L.length)return 'لا توجد تعديلات مسجلة بعد';
   return 'سجل تعديلات تشطيباتي — '+L.length+' تعديل\n'+L.map(function(e,i){return (i+1)+'. '+logLine(e)}).join('\n');
 }
 function logSheet(){
   var L=(S.log||[]).slice(0,120);
   var body=L.length?('<div style="max-height:52vh;overflow:auto;font-size:12.5px;line-height:1.9">'+L.map(function(e){return '<div style="padding:6px 0;border-bottom:1px solid #eef2f6">'+esc(logLine(e))+'</div>'}).join('')+'</div>')
-    :'<div class="tiny muted">مفيش تعديلات مسجّلة لسه. أي تعديل في المكتبة أو في بنود المشاريع بيتسجل هنا لوحده.</div>';
+    :'<div class="tiny muted">لا توجد تعديلات مسجلة بعد. كل تعديل في المكتبة أو في بنود المشاريع يُسجل هنا تلقائياً.</div>';
   openSheet('سجل التعديلات ('+(S.log||[]).length+')',
     body+'<div style="height:12px"></div>'+
     '<button class="btn" data-act="log-copy">انسخ السجل</button><div style="height:8px"></div>'+
@@ -1086,7 +1086,7 @@ function logCopy(){
     try{
       var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
       document.body.appendChild(ta);ta.focus();ta.select();document.execCommand('copy');document.body.removeChild(ta);done();
-    }catch(e){toast('مش قادر ينسخ — جرّب تحدده بإيدك')}
+    }catch(e){toast('تعذّر النسخ — حدّد النص يدوياً')}
   }
 }
 function logShare(){
@@ -1117,7 +1117,7 @@ function revertLumpLabor(){
     delete it.wLump;delete it.wmig;fixed++;
   });
   if(S.lumpV)S.lumpV=0;
-  if(fixed){try{save()}catch(e){}try{toast('اترجّعت أرقام '+fixed+' بند زي ما كانت')}catch(e){}}
+  if(fixed){try{save()}catch(e){}try{toast('اترجّعت أرقام '+fixed+' بند كما كان')}catch(e){}}
   return fixed>0;
 }
 function migrateLumpLabor(){
@@ -1151,7 +1151,7 @@ function migrateLumpLabor_off(){
   });
   Object.keys(byProj).forEach(function(pid){
     var pr=byId(S.projects,pid);
-    logAdd('إجمالي مشروع اتغيّر',pr?pr.name:'مشروع',
+    logAdd('إجمالي مشروع تغيّر',pr?pr.name:'مشروع',
       'قبل '+fmt(byProj[pid].before),'بعد '+fmt(byProj[pid].after));
   });
   S.lumpV=1;
@@ -1207,14 +1207,14 @@ function syncWhen(ts){
     if(diff<60)return 'من '+diff+' دقيقة';
     var t=d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
     var sameDay=d.toDateString()===new Date().toDateString();
-    return (sameDay?'النهارده '+t:d.toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit'})+' — '+t);
+    return (sameDay?'اليوم '+t:d.toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit'})+' — '+t);
   }catch(e){return ''}
 }
 
 /* الحفظ: تشفير الحالة الحالية بالمفتاح، على طابور عشان مايحصلش تعارض */
 function save(){
   if(!A.dek){
-    try{toast('الحفظ واقف — التطبيق مقفول. افتح بالـ PIN الأول عشان الشغل يتحفظ');}catch(e){}
+    try{toast('الحفظ متوقف — التطبيق مقفول. افتح بالـ PIN أولاً ليُحفظ العمل');}catch(e){}
     return saveQ;
   }
   var snapshot=JSON.stringify(S);
@@ -1385,7 +1385,7 @@ function render(resetScroll){
   bindClientExit();
   bindPricingPreview();
   if(!ENV.quickLock&&r.screen!=='client'){
-    app.insertAdjacentHTML('beforeend','<div class="offbar">من غير تخزين — البيانات هتضيع لما تقفل الصفحة</div>');
+    app.insertAdjacentHTML('beforeend','<div class="offbar">بدون تخزين — ستضيع البيانات عند إغلاق الصفحة</div>');
   }
   if(resetScroll!==false)window.scrollTo(0,0);
 }
@@ -1463,7 +1463,7 @@ function viewLock(){
   if(m==='setup1'||m==='newpin1'){
     sub=(m==='setup1'?'اختار PIN يحمي بياناتك':'اختار PIN جديد')+' — ٤ أرقام على الأقل، و٦ أأمن';
     body=dotsHTML(L.buf.length);
-    if(m==='setup1')extra='<div style="margin-top:12px;width:100%;max-width:320px">'+'<button class="btn ghost" data-act="cloud-entry" style="width:100%">دخل بإيميلك واسحب شغلك من حسابك</button>'+'<div class="tiny muted center" style="margin-top:6px;font-size:11px">بيجيب نسخة شغلك المشفّرة من حسابك — مش بيمسح حاجة على السيرفر</div></div>';
+    if(m==='setup1')extra='<div style="margin-top:12px;width:100%;max-width:320px">'+'<button class="btn ghost" data-act="cloud-entry" style="width:100%">دخل بإيميلك واسحب شغلك من حسابك</button>'+'<div class="tiny muted center" style="margin-top:6px;font-size:11px">يجلب نسخة عملك المشفّرة من حسابك — ولا يحذف شيئاً على السيرفر</div></div>';
   }else if(m==='setup2'||m==='newpin2'){
     sub='أكد الـ PIN';
     body=dotsHTML(L.buf.length);
@@ -1472,7 +1472,7 @@ function viewLock(){
     sub='ادخل الـ PIN';
     body=dotsHTML(L.buf.length,(A.env&&A.env.len)||0);
     btnLabel='فتح';
-    extra='<div style="margin-top:12px;width:100%;max-width:320px">'+((window.CLOUDV&&CLOUDV.signedIn())?('<div class="tiny muted center" style="margin-bottom:8px">مسجّل: '+esc(CLOUDV.nameOf()||(CLOUDV.mail?CLOUDV.mail():''))+' — '+esc(CLOUDV.mail?CLOUDV.mail():'')+'</div>'):'')+'<button class="btn ghost" data-act="cloud-entry" style="width:100%">دخل بإيميلك واسحب شغلك من حسابك</button>'+'<div class="tiny muted center" style="margin-top:6px;font-size:11px">بيجيب نسخة شغلك المشفّرة من حسابك — مش بيمسح حاجة على السيرفر</div></div>'+
+    extra='<div style="margin-top:12px;width:100%;max-width:320px">'+((window.CLOUDV&&CLOUDV.signedIn())?('<div class="tiny muted center" style="margin-bottom:8px">مسجّل: '+esc(CLOUDV.nameOf()||(CLOUDV.mail?CLOUDV.mail():''))+' — '+esc(CLOUDV.mail?CLOUDV.mail():'')+'</div>'):'')+'<button class="btn ghost" data-act="cloud-entry" style="width:100%">دخل بإيميلك واسحب شغلك من حسابك</button>'+'<div class="tiny muted center" style="margin-top:6px;font-size:11px">يجلب نسخة عملك المشفّرة من حسابك — ولا يحذف شيئاً على السيرفر</div></div>'+
           '<button class="lock-link" data-act="pin-forgot">نسيت الـ PIN؟</button>';
   }else if(m==='forgot'){
     sub='ادخل كود الاسترجاع اللي حفظته';
@@ -1480,9 +1480,9 @@ function viewLock(){
     btnLabel='فتح بالكود';btnAct='rec-submit';showPad=false;
     extra='<button class="lock-link" data-act="pin-back">رجوع</button>';
   }else if(m==='recoveryCode'){
-    sub='احفظ كود الاسترجاع ده';
+    sub='احفظ كود الاسترجاع هذا';
     body='<div class="code-box">'+esc(L.code)+'</div>'+
-      '<div class="lock-warn">ده الطريق الوحيد لو نسيت الـ PIN. اكتبه في مكان آمن أو صوّره. لو ضاع الـ PIN والكود مع بعض، البيانات مش هتفتح تاني.</div>'+
+      '<div class="lock-warn">هذا هو الطريق الوحيد إذا نسيت الـ PIN. اكتبه في مكان آمن أو صوّره. إذا ضاع الـ PIN والكود معاً، فلن تُفتح البيانات مرة أخرى.</div>'+
       '<button class="btn ghost" data-act="rec-copy" data-code="'+esc(L.code)+'" style="margin-top:10px;max-width:280px">انسخ الكود</button>'+
       '<label class="lock-check"><input type="checkbox" id="rec-ok"> حفظت الكود في مكان آمن</label>';
     btnLabel='افتح التطبيق';btnAct='rec-done';showPad=false;
@@ -1520,14 +1520,14 @@ function pinSubmit(){
     L.first=b;L.buf='';L.msg='';L.mode=(m==='setup1'?'setup2':'newpin2');renderLock();return;
   }
   if(m==='setup2'||m==='newpin2'){
-    if(b!==L.first){L.msg='الرقمين مش زي بعض — جرّب تاني';L.buf='';L.first='';L.mode=(m==='setup2'?'setup1':'newpin1');renderLock();return}
+    if(b!==L.first){L.msg='الرقمان غير متطابقين — حاول مرة أخرى';L.buf='';L.first='';L.mode=(m==='setup2'?'setup1':'newpin1');renderLock();return}
     L.busy=true;renderLock();
     if(m==='setup2'){
       var init=takeInitialState();
       makeVault(b,init).then(function(code){
         L.busy=false;L.code=code;L.mode='recoveryCode';L.buf='';renderLock();
       }).catch(function(e){
-        L.busy=false;L.msg='حصلت مشكلة في إنشاء القفل';renderLock();
+        L.busy=false;L.msg='حدثت مشكلة في إنشاء القفل';renderLock();
       });
     }else{
       crypto.subtle.exportKey('raw',A.dek).then(function(rb){
@@ -1539,7 +1539,7 @@ function pinSubmit(){
           });
         });
       }).then(function(){L.busy=false;toast('تم تغيير الـ PIN');enterApp()})
-        .catch(function(){L.busy=false;L.msg='حصلت مشكلة';renderLock()});
+        .catch(function(){L.busy=false;L.msg='حدثت مشكلة';renderLock()});
     }
     return;
   }
@@ -1874,8 +1874,8 @@ function dailyPhotoPick(){
   var p=byId(S.projects,DR.pid);if(!p)return;
   var rec=dailyEnsure(p.id,DR.date);var have=ensureRecPhotos(p,rec);
   var all=photosOf(p.id).slice().sort(function(a,b){return (b.ts||0)-(a.ts||0)});
-  var body='<div class="tiny muted" style="margin-bottom:8px;line-height:1.9">دوس على الصورة عشان تتحط في تقرير النهاردة.</div>';
-  if(!all.length)body+=emptyBox('مفيش صور في المشروع','صوّر من الكاميرا أو اختار من المعرض');
+  var body='<div class="tiny muted" style="margin-bottom:8px;line-height:1.9">اضغط على الصورة لتُضاف إلى تقرير اليوم.</div>';
+  if(!all.length)body+=emptyBox('لا توجد صور في المشروع','صوّر من الكاميرا أو اختار من المعرض');
   else body+='<div class="pgrid">'+all.map(function(x){
     var on=have.indexOf(x.id)>-1;
     return '<div class="pcell" data-act="daily-photo-add" data-id="'+x.id+'" style="'+(on?'opacity:.4':'')+'">'+
@@ -1888,7 +1888,7 @@ function dailyPhotoPick(){
 function dailyPhotosDownload(){
   var p=byId(S.projects,DR.pid);if(!p)return;
   var rec=dailyGet(p.id,DR.date);var ids=dayPhotoIds(p,rec);
-  if(!ids.length){toast('مفيش صور');return}
+  if(!ids.length){toast('لا توجد صور');return}
   toast('بننزّل الصور…');
   var done=0;
   ids.forEach(function(id,n){
@@ -1896,28 +1896,28 @@ function dailyPhotosDownload(){
       if(b){downloadBlob(b,'صورة-'+(n+1)+'.jpg');done++}
     }).catch(function(){});
   });
-  setTimeout(function(){toast(done+' صورة اتنزلت في التنزيلات')},1800);
+  setTimeout(function(){toast(done+' صورة نُزّلت في التنزيلات')},1800);
 }
 function dailyPhotosShare(){
   var p=byId(S.projects,DR.pid);if(!p)return;
   var rec=dailyGet(p.id,DR.date);var ids=dayPhotoIds(p,rec);
-  if(!ids.length){toast('مفيش صور');return}
+  if(!ids.length){toast('لا توجد صور');return}
   Promise.all(ids.map(function(id){return phGet(id).catch(function(){return null})})).then(function(blobs){
     var files=[];
     for(var i=0;i<blobs.length;i++){
       var b=blobs[i];if(!b)continue;
       try{files.push(new File([b],'صورة-'+(i+1)+'.jpg',{type:'image/jpeg'}))}catch(e){}
     }
-    if(!files.length){toast('مفيش صور');return}
+    if(!files.length){toast('لا توجد صور');return}
     var canShareFiles=false;
     try{canShareFiles=!!(navigator.canShare&&navigator.share&&navigator.canShare({files:files}))}catch(e){canShareFiles=false}
     if(canShareFiles){
       navigator.share({files:files,text:'صور من الموقع — '+String(p.name||'')}).catch(function(){});
     }else{
       dailyPhotosDownload();
-      toast('التليفون مش بيدعم المشاركة — الصور اتنزلت، ابعتها من واتساب');
+      toast('الهاتف لا يدعم المشاركة — نُزّلت الصور، أرسلها من واتساب');
     }
-  }).catch(function(){toast('مش قادر أجهّز الصور')});
+  }).catch(function(){toast('تعذّر تجهيز الصور')});
 }
 function hydratePhotos(){
   var nodes=document.querySelectorAll('[data-photo]');
@@ -1951,10 +1951,10 @@ function downloadBlob(b,name){
   }catch(e){return false}
 }
 function openPlanFile(f){
-  if(!f||!f.id){toast('مفيش ملف محفوظ');return}
+  if(!f||!f.id){toast('لا يوجد ملف محفوظ');return}
   toast('بنجهّز الملف…');
   phGet(f.id).then(function(b){
-    if(!b){toast('الملف مش موجود في التخزين — ارفعه تاني');return}
+    if(!b){toast('الملف غير موجود في التخزين — ارفعه مرة أخرى');return}
     var u=null,ok=false;
     try{u=URL.createObjectURL(b)}catch(e){}
     if(u){
@@ -1976,7 +1976,7 @@ function planFileChosen(f){
   if(!f)return;
   if(f.size>MAX_PLAN_MB*1024*1024){
     pendingPlanFile=null;
-    if(msg){msg.textContent='الملف '+fmtSize(f.size)+' — أكبر من الحد '+MAX_PLAN_MB+' ميجا، مش هينفع يتحفظ';msg.style.color='#c0392b'}
+    if(msg){msg.textContent='الملف '+fmtSize(f.size)+' — أكبر من الحد '+MAX_PLAN_MB+' ميجا، لا يمكن حفظه';msg.style.color='#c0392b'}
     toast('الملف أكبر من '+MAX_PLAN_MB+' ميجا');
     return;
   }
@@ -1994,7 +1994,7 @@ function updPlanFileBox(){
   if(pendingPlanFile){
     h='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;padding:9px 11px">'+
       '<div style="min-width:0"><div style="font-size:12px;font-weight:800;color:#0f766e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(pendingPlanFile.name)+'</div>'+
-      '<div class="tiny muted">'+fmtSize(pendingPlanFile.size)+' · هيتحفظ مع المشروع</div></div>'+
+      '<div class="tiny muted">'+fmtSize(pendingPlanFile.size)+' · سيُحفظ مع المشروع</div></div>'+
       '<button class="del-link" data-act="plan-file-cancel">إلغاء</button></div>';
   }else if(cur&&!planFileCleared){
     h='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f6f8fa;border-radius:12px;padding:9px 11px">'+
@@ -2002,7 +2002,7 @@ function updPlanFileBox(){
       '<div class="tiny muted">'+fmtSize(curSize)+' · محفوظ في التطبيق</div></div>'+
       '<div style="display:flex;gap:10px"><button class="del-link" data-act="plan-file-open">فتح</button><button class="del-link" data-act="plan-file-del" style="color:#c0392b">حذف</button></div></div>';
   }else{
-    h='<div class="tiny muted">مفيش ملف مرفوع للمخطط ده</div>';
+    h='<div class="tiny muted">لا يوجد ملف مرفوع لهذا المخطط</div>';
   }
   box.innerHTML=h;
 }
@@ -2018,10 +2018,10 @@ function planFileBoxHTML(x){
         '<div style="min-width:0"><div style="font-size:12px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(cur.name)+'</div>'+
         '<div class="tiny muted">'+fmtSize(cur.size)+' · محفوظ في التطبيق</div></div>'+
         '<div style="display:flex;gap:10px"><button class="del-link" data-act="plan-file-open">فتح</button><button class="del-link" data-act="plan-file-del" style="color:#c0392b">حذف</button></div></div>'
-        :'<div class="tiny muted">مفيش ملف مرفوع للمخطط ده</div>')+
+        :'<div class="tiny muted">لا يوجد ملف مرفوع لهذا المخطط</div>')+
     '</div>'+
     '<div id="f-file-msg" class="tiny" style="margin-top:7px;color:#0f766e"></div>'+
-    '<div class="tiny muted" style="margin-top:4px">PDF أو صورة أو DWG — الحد '+MAX_PLAN_MB+' ميجا للملف. بيتحفظ مشفّر على تليفونك.</div>'+
+    '<div class="tiny muted" style="margin-top:4px">PDF أو صورة أو DWG — الحد '+MAX_PLAN_MB+' ميجا للملف. يُحفظ مشفّراً على هاتفك.</div>'+
   '</div>';
   return h;
 }
@@ -2071,7 +2071,7 @@ function packListenURL(txt){
 function listenBlockHTML(url){
   return '<div class="p-listen">'+
     '<div class="p-listen-t">🎧 اسمع التقرير</div>'+
-    '<div class="p-listen-s">دوس على اللينك ده يفتح صفحة فيها التقرير مكتوب، وزرار يقراه بصوت الموبايل.</div>'+
+    '<div class="p-listen-s">اضغط على هذا الرابط لتفتح صفحة فيها التقرير مكتوباً، وزر لقراءته بصوت الهاتف.</div>'+
     '<a class="p-listen-a" href="'+esc(url)+'">🎧 اسمع التقرير — افتح الصفحة</a>'+
     '<div class="p-listen-u">'+esc(url)+'</div>'+
     '</div>';
@@ -2141,25 +2141,25 @@ function printClientPDF(p){
       try{window.print()}catch(e){ok=false}
       PDFSTATE.state=ok?'ready':'fail';
       try{render(false)}catch(e){}
-      toast(ok?'من مربع الطباعة اختار «حفظ كـ PDF»':'مش قادر أفتح الطباعة');
+      toast(ok?'من مربع الطباعة اختار «حفظ كـ PDF»':'تعذّر فتح الطباعة');
     });
   }).catch(function(){
     PDFSTATE.state='fail';
     try{render(false)}catch(e){}
-    toast('حصلت مشكلة في تجهيز الملف');
+    toast('حدثت مشكلة في تجهيز الملف');
   });
 }
 function pdfStepsHTML(state,who){
   if((state||PDFSTATE.state)==='fail'){
     return '<div class="card" style="background:#fef2f2;border-color:#fecaca"><div style="font-size:12.5px;font-weight:800;color:#b91c1c;margin-bottom:5px">الطباعة مامفتحتش</div>'+
-      '<div class="tiny" style="color:#7f1d1d;line-height:1.9">المتصفح اللي بيفتح التطبيق ده مش بيدعم الطباعة. استخدم «نسخة العميل (HTML)» — بتفتح عند العميل على أي متصفح — أو افتح التطبيق من ملف على تليفونك وجرّب تاني.</div></div>';
+      '<div class="tiny" style="color:#7f1d1d;line-height:1.9">المتصفح الذي يفتح التطبيق لا يدعم الطباعة. استخدم «نسخة العميل (HTML)» — تُفتح عند العميل على أي متصفح — أو افتح التطبيق من ملف على هاتفك وحاول مرة أخرى.</div></div>';
   }
   return '<div class="card" style="background:#f0fdfa;border-color:#99f6e4">'+
     '<div style="font-size:12.5px;font-weight:800;color:#0f766e;margin-bottom:6px">إزاي تطلّع PDF:</div>'+
     '<div class="tiny" style="line-height:2;color:#134e4a">'+
     '1. هيتفتح مربع الطباعة.<br>'+
     '2. في خانة <b>«الوجهة»</b> (Destination / Printer) اختار <b>«حفظ كـ PDF»</b> أو <b>Save as PDF</b>.<br>'+
-    '3. اضغط <b>حفظ</b> — الملف بينزل في التنزيلات باسم المشروع.<br>'+
+    '3. اضغط <b>حفظ</b> — ينزل الملف في التنزيلات باسم المشروع.<br>'+
     '4. ابعت الملف لـ'+(who||'العميل')+' على واتساب: من المحادثة اضغط 📎 → <b>مستند</b> → اختار الملف.'+
     '</div></div>';
 }
@@ -2177,7 +2177,7 @@ function appSelfHTML(){
 function appFileName(){return 'تشطيباتي.html'}
 function downloadApp(){
   var html='';
-  try{html=appSelfHTML()}catch(e){toast('مش قادر أجهّز الملف');SELF.state='fail';render(false);return}
+  try{html=appSelfHTML()}catch(e){toast('تعذّر تجهيز الملف');SELF.state='fail';render(false);return}
   var ok=false;
   try{
     var b=new Blob([html],{type:'text/html;charset=utf-8'});
@@ -2190,7 +2190,7 @@ function downloadApp(){
   }catch(e){ok=false}
   SELF.state=ok?'done':'fail';
   render(false);
-  toast(ok?'الملف نزل في التنزيلات':'المتصفح منع التنزيل');
+  toast(ok?'نزل الملف في التنزيلات':'المتصفح منع التنزيل');
 }
 var SHARE={state:null};
 function appFileObj(){
@@ -2204,7 +2204,7 @@ function shareApp(){
   if(canFiles){
     navigator.share({files:[file],title:'تشطيباتي',text:'تطبيق تشطيباتي'}).then(function(){
       SHARE.state='file';render(false);
-      toast('اتفتحت قائمة المشاركة');
+      toast('تم فتح قائمة المشاركة');
     }).catch(function(err){
       if(err&&err.name==='AbortError'){SHARE.state=null;render(false);return}
       shareAppText(file);
@@ -2215,9 +2215,9 @@ function shareApp(){
 }
 function shareAppText(file){
   if(navigator.share){
-    navigator.share({title:'تشطيباتي',text:'تطبيق تشطيباتي لإدارة مشاريع التشطيب — ملف واحد بيشتغل من غير نت.'}).then(function(){
+    navigator.share({title:'تشطيباتي',text:'تطبيق تشطيباتي لإدارة مشاريع التشطيب — ملف واحد يعمل بدون إنترنت.'}).then(function(){
       SHARE.state='text';render(false);
-      toast('اتفتحت المشاركة بالنص');
+      toast('تم فتح المشاركة النصية');
     }).catch(function(err){
       if(err&&err.name==='AbortError'){SHARE.state=null;render(false);return}
       shareAppDownload(file);
@@ -2239,26 +2239,26 @@ function shareAppDownload(file){
   }catch(e){ok=false}
   SHARE.state=ok?'download':'fail';
   render(false);
-  toast(ok?'الملف نزل — ابعته من واتساب':'مش قادر أشارك ولا أنزّل');
+  toast(ok?'الملف نزل — ابعته من واتساب':'تعذّر المشاركة والتنزيل');
 }
 function shareStateHTML(){
   var st=SHARE.state;
   if(!st||st==='working')return '';
   var txt='',cls='#0f766e',bg='#f0fdfa',bd='#99f6e4',ttl='';
   if(st==='file'){
-    ttl='اتفتحت قائمة المشاركة';
-    txt='اختار واتساب أو ماسنجر أو تليجرام أو أي تطبيق — التطبيق هيتنقل كملف كامل، واللي يستقبله يفتحه ويبدأ من عنده.';
+    ttl='تم فتح قائمة المشاركة';
+    txt='اختر واتساب أو ماسنجر أو تيليجرام أو أي تطبيق — ينتقل التطبيق كملف كامل، ومن يستقبله يفتحه ويبدأ من عنده.';
   }else if(st==='text'){
-    ttl='المتصفح ده مابيشاركش ملفات';
-    txt='اتفتحت المشاركة بالنص بس، ومش هينفع يتبعت التطبيق نفسه. لو عايز تبعت التطبيق: استخدم «حمّل نسخة تجريبية» وبعدها ابعته من واتساب (📎 → مستند).';
+    ttl='هذا المتصفح لا يشارك الملفات';
+    txt='تم فتح المشاركة النصية فقط، ولن يمكن إرسال التطبيق نفسه. إذا أردت إرسال التطبيق: استخدم «حمّل نسخة تجريبية» ثم أرسله من واتساب (📎 → مستند).';
     cls='#b45309';bg='#fff7ed';bd='#fed7aa';
   }else if(st==='download'){
-    ttl='قائمة المشاركة مامفتحتش';
+    ttl='لم تُفتح قائمة المشاركة';
     txt='نزّلنا الملف عندك بدل ما نسيبه يضيع. ابعته من واتساب: افتح المحادثة → 📎 → مستند → اختار '+appFileName()+'.';
     cls='#b45309';bg='#fff7ed';bd='#fed7aa';
   }else{
-    ttl='مش قادر أشارك ولا أنزّل';
-    txt='المتصفح اللي فاتح بيه التطبيق مابيسمحش لا بالمشاركة ولا بالتنزيل. نزّل التطبيق على تليفونك (من الإعدادات دي) وافتحه من الملفات، وساعتها الزرار هيشتغل عادي.';
+    ttl='تعذّر المشاركة والتنزيل';
+    txt='المتصفح الذي يفتح التطبيق لا يسمح بالمشاركة ولا بالتنزيل. نزّل التطبيق على هاتفك (من الإعدادات هنا) وافتحه من الملفات، عندها سيعمل الزر.';
     cls='#b91c1c';bg='#fef2f2';bd='#fecaca';
   }
   return '<div class="card" style="background:'+bg+';border-color:'+bd+'">'+
@@ -2273,22 +2273,22 @@ function selfStepsHTML(){
        '<div style="font-size:13px;font-weight:800;color:#0f766e;margin-bottom:7px">الملف نزل خلاص — كمّل الخطوات دي:</div>'+
        '<div class="tiny" style="line-height:2;color:#134e4a">'+
        '1. افتح تطبيق <b>الملفات</b> على تليفونك (اسمه Files أو «مدير الملفات»).<br>'+
-       '2. ادخل على <b>التنزيلات</b> (Downloads) — أول مجلد فوق غالبًا.<br>'+
+       '2. ادخل على <b>التنزيلات</b> (Downloads) — أول مجلد في الأعلى غالباً.<br>'+
        '3. هتلاقي ملف اسمه <b>'+appFileName()+'</b> — اضغط عليه.<br>'+
        '4. لو سألك تفتحه بإيه، اختار <b>Chrome</b>.<br>'+
-       '5. من هنا وطالع، افتح التطبيق من الملف ده — هو اللي بيحفظ بياناتك.'+
+       '5. من هنا فصاعداً، افتح التطبيق من هذا الملف — وهو الذي يحفظ بياناتك.'+
        '</div></div>';
   }else if(st==='fail'){
     h+='<div class="card" style="background:#fef2f2;border-color:#fecaca">'+
        '<div style="font-size:13px;font-weight:800;color:#b91c1c;margin-bottom:6px">المتصفح منع التنزيل</div>'+
-       '<div class="tiny" style="color:#7f1d1d;line-height:1.9">جرّب «مشاركة التطبيق» فوق — من قايمة المشاركة اختار <b>حفظ في الملفات</b> (أو Drive)، وبعدها افتح الملف من هناك.</div>'+
+       '<div class="tiny" style="color:#7f1d1d;line-height:1.9">جرّب «مشاركة التطبيق» أعلاه — من قائمة المشاركة اختر <b>حفظ في الملفات</b> (أو Drive)، ثم افتح الملف من هناك.</div>'+
        '</div>';
   }
   return h;
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٠١:٤٠ ص';
+var BUILD_STAMP='٠١:٤٤ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -2296,14 +2296,14 @@ function viewProjects(){
   var h=topbar('تشطيباتي','إدارة مشاريع التشطيب',{right:'<button class="icon-btn" data-act="add-project" aria-label="مشروع جديد">'+IC.plus+'</button>'});
   h+='<main class="main">';
   if(!S.projects.length){
-    h+='<div class="card">'+emptyBox('مفيش مشاريع لسه','اضغط + وابدأ أول مشروع')+'</div>';
-    h+='<div class="card" style="text-align:center"><div class="tiny muted" style="margin-bottom:9px">عايز تشوف شكل التطبيق بمشروع جاهز الأول؟</div>'+
-       '<button class="btn soft" data-act="load-demo">'+IC.dl+' شوف المشروع التجريبي</button></div>';
+    h+='<div class="card">'+emptyBox('لا توجد مشاريع بعد','اضغط + وابدأ أول مشروع')+'</div>';
+    h+='<div class="card" style="text-align:center"><div class="tiny muted" style="margin-bottom:9px">هل تريد أن ترى شكل التطبيق بمشروع جاهز أولاً؟</div>'+
+       '<button class="btn soft" data-act="load-demo">'+IC.dl+' اعرض المشروع التجريبي</button></div>';
   }else{
     if(onlyDemo()){
       h+='<div class="card" style="background:#fffbeb;border-color:#fde68a">'+
          '<div style="font-weight:700;color:#92400e">النسخة الجديدة بتبدأ فاضية</div>'+
-         '<div class="tiny" style="color:#92400e;margin-top:4px">اللي عندك ده مشروع تجريبي مش شغل حقيقي. امسحه وابدأ شغلك من الأول، أو سيبه لو عايز تشوف الشكل.</div>'+
+         '<div class="tiny" style="color:#92400e;margin-top:4px">الذي عندك الآن مشروع تجريبي وليس عملاً حقيقياً. امسحه وابدأ عملك من البداية، أو اتركه إذا أردت رؤية الشكل.</div>'+
          '<div style="display:flex;gap:8px;margin-top:10px">'+
          '<button class="btn" style="flex:1" data-act="wipe-demo">'+IC.trash+' امسح المثال وابدأ</button>'+
          '</div></div>';
@@ -2390,7 +2390,7 @@ function tabPricing(p){
   var actual=costOf(p.id),profit=c-actual;
   var h='<div class="sec-head"><h2>التسعير والهامش</h2><span class="chip ib">داخلي</span></div>';
   h+='<div class="card">'+
-      '<div class="tiny muted" style="margin-bottom:8px">الشاشة دي داخلية — فيها تكاليفك وأرباحك. متبعتش صورتها للعميل.</div>'+
+      '<div class="tiny muted" style="margin-bottom:8px">هذه الشاشة داخلية — فيها تكاليفك وأرباحك. لا ترسل صورتها للعميل.</div>'+
       '<div class="grid2">'+
         fld('هالك البضاعة %','<input id="pr-waste" type="text" inputmode="decimal" value="'+num(ws)+'">')+
         fld('زيادة الخسائر %','<input id="pr-markup" type="text" inputmode="decimal" value="'+num(mk)+'">')+
@@ -2410,10 +2410,10 @@ function tabPricing(p){
       '<div class="ttl" style="margin-bottom:8px">الفعلي</div>'+
       pline('تكلفة فعلية (مهام + مصروفات)',fmt(actual)+' ج.م','red')+
       pline('الربح الفعلي',fmt(profit)+' ج.م',profit>=0?'green strong':'red strong')+
-      '<div class="tiny muted" style="margin-top:8px">الهامش المتوقع تقدير من أسعار الصنايعية في البنود. الربح الفعلي بيتحسب من اللي دفعته فعلاً في المهام والمصروفات.</div>'+
+      '<div class="tiny muted" style="margin-top:8px">الهامش المتوقع تقدير من أسعار الصنايعية في البنود. الربح الفعلي يُحسب من ما دفعته فعلاً في المهام والمصروفات.</div>'+
     '</div>';
   if(!itemsOf(p.id).some(function(x){return num(x.wprice)>0})){
-    h+='<div class="card" style="background:#fff7ed;border-color:#fed7aa"><div class="tiny" style="color:#b45309;font-weight:700">لسه مفيش أسعار صنايعية في البنود — افتح كل بند واكتب «سعر الصنايعي للوحدة» عشان الهامش يتحسب صح.</div></div>';
+    h+='<div class="card" style="background:#fff7ed;border-color:#fed7aa"><div class="tiny" style="color:#b45309;font-weight:700">لا توجد أسعار صنايعية في البنود بعد — افتح كل بند واكتب «سعر الصنايعي للوحدة» ليُحسب الهامش بشكل صحيح.</div></div>';
   }
   return h;
 }
@@ -2432,10 +2432,10 @@ function tabItems(p){
      '<button class="btn soft" data-act="lib-pick" data-id="'+p.id+'" style="flex:1">📚 اختار من المكتبة</button>'+
      '<button class="btn soft" data-act="calc-open" data-id="'+p.id+'" style="flex:1">🧮 حاسبة الكميات</button></div>';
   var pi=pctInfo(p.id);
-  if(pi.src==='items'&&pi.missing>0)h+='<div class="callout">فيه '+pi.missing+' بند من غير كمية أو سعر — نسبة الإنجاز محسوبة من باقي البنود. كمّل الكمية والسعر عشان النسبة تبقى مظبوطة.</div>';
-  if(pi.src!=='items')h+='<div class="callout">نسبة الإنجاز محسوبة من المراحل، لأن البنود لسه من غير كميات. اكتب «الكمية المنفذة» في البنود وتتحسب من الشغل نفسه.</div>';
+  if(pi.src==='items'&&pi.missing>0)h+='<div class="callout">فيه '+pi.missing+' بند بدون كمية أو سعر — نسبة الإنجاز محسوبة من باقي البنود. أكمل الكمية والسعر لتكون النسبة دقيقة.</div>';
+  if(pi.src!=='items')h+='<div class="callout">نسبة الإنجاز محسوبة من المراحل، لأن البنود بلا كميات بعد. اكتب «الكمية المنفذة» في البنود لتُحسب من العمل نفسه.</div>';
   if(!its.length){
-    h+='<div class="card">'+emptyBox('مفيش بنود','البنود هي اللي بتكوّن قيمة العقد')+'</div>';
+    h+='<div class="card">'+emptyBox('لا توجد بنود','البنود هي التي تكوّن قيمة العقد')+'</div>';
   }else{
     var rowOf=function(it){
       var t=itemTotal(it);
@@ -2465,7 +2465,7 @@ function tabItems(p){
       h+='<div class="card tight">'+gmap[gk].map(rowOf).join('')+'</div>';
     });
     h+='<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px">'+
-       '<div><div class="tiny muted">إجمالي البنود (= قيمة العقد)</div>'+(hidden?'<div class="tiny muted">منها '+fmt(hidden)+' ج.م مش ظاهرة للعميل</div>':'')+
+       '<div><div class="tiny muted">إجمالي البنود (= قيمة العقد)</div>'+(hidden?'<div class="tiny muted">منها '+fmt(hidden)+' ج.م غير ظاهرة للعميل</div>':'')+
          '<div class="tiny muted" style="margin-top:2px">قيمة المنفذ لحد الآن: '+fmt(doneValue)+' ج.م</div></div>'+
        '<b class="brand" style="font-size:17px">'+money(total)+'</b></div>';
   }
@@ -2478,7 +2478,7 @@ function taskRow(t){
     '<div class="row-sub">'+esc(t.tradesman||'بدون صنايعي')+
       ((t.start||t.end)?' · من '+esc(fmtDate(t.start))+(t.end?' إلى '+esc(fmtDate(t.end)):''):'')+'</div>'+
     '<div class="row-tags">'+statusChip(t.status)+'<span class="chip b">'+taskPct(t)+'%</span>'+
-      (t.showClient?'':'<span class="chip gray">مش ظاهر للعميل</span>')+
+      (t.showClient?'':'<span class="chip gray">غير ظاهر للعميل</span>')+
       (t.photos?'<span class="chip b">فيه صور</span>':'')+'</div>'+
     '</div><div class="row-end"><div class="amt">'+fmt(t.cost)+' <small>ج.م</small></div></div></div>';
 }
@@ -2487,7 +2487,7 @@ function tabTasks(p){
   var ts=tasksOf(p.id);
   var h=head('المراحل والمهام','إضافة مهمة','add-task');
   if(!ts.length){
-    h+='<div class="card">'+emptyBox('مفيش مهام','سجّل كل مرحلة بمهامها وصنايعيتها')+'</div>';
+    h+='<div class="card">'+emptyBox('لا توجد مهام','سجّل كل مرحلة بمهامها وصنايعيتها')+'</div>';
     return h;
   }
   var doneAll=ts.filter(function(t){return taskPct(t)>=100}).length;
@@ -2511,7 +2511,7 @@ function tabPayments(p){
   var ps=S.payments.filter(function(x){return x.projectId===p.id}).slice().sort(function(a,b){return String(a.date)<String(b.date)?1:-1});
   var total=ps.reduce(function(a,b){return a+num(b.amount)},0);
   var h=head('الدفعات','تسجيل دفعة','add-payment');
-  if(!ps.length){h+='<div class="card">'+emptyBox('مفيش دفعات','سجّل اللي استلمته من العميل')+'</div>'}
+  if(!ps.length){h+='<div class="card">'+emptyBox('لا توجد دفعات','سجّل ما استلمته من العميل')+'</div>'}
   else{
     h+='<div class="card tight">'+ps.map(function(x){
       return '<div class="row" data-act="edit-payment" data-id="'+x.id+'">'+
@@ -2524,7 +2524,7 @@ function tabPayments(p){
   var ds=duesOf(p.id),paid=paidOf(p.id),nd=nextDue(p.id);
   h+='<div class="sec-head"><h2>جدول الدفعات</h2><button class="btn sm" data-act="add-due">+ استحقاق</button></div>';
   if(!ds.length){
-    h+='<div class="card">'+emptyBox('مفيش جدول دفعات','ضيف الاستحقاقات (مقدم/نص/تسليم) بمواعيدها — والتقرير هيقول للعميل الدفعة الجاية لوحده')+'</div>';
+    h+='<div class="card">'+emptyBox('لا يوجد جدول دفعات','أضف الاستحقاقات (مقدم/نص/تسليم) بمواعيدها — وسيخبر التقرير العميل بالدفعة القادمة تلقائياً')+'</div>';
   }else{
     h+='<div class="card tight">'+ds.map(function(x){
       var isNext=nd&&nd.due.id===x.id;
@@ -2551,7 +2551,7 @@ function tabPhotos(p){
      '<button class="btn ghost" data-act="add-photo" style="flex:1">🖼 من المعرض</button></div>';
   if(phs.length)h+='<div class="tiny muted" style="margin:-4px 2px 9px">'+phs.length+' صورة · '+fmtSize(totalSize)+' على تليفونك</div>';
   if(!phs.length){
-    h+='<div class="card">'+emptyBox('مفيش صور','صوّر الشغل بمراحله — الصور بتظهر في تقرير العميل')+'</div>';
+    h+='<div class="card">'+emptyBox('لا توجد صور','صوّر الشغل بمراحله — الصور بتظهر في تقرير العميل')+'</div>';
   }else{
     h+='<div class="pgrid">'+phs.map(function(x){
       return '<div class="pcell" data-act="edit-photo" data-id="'+x.id+'"><img data-photo="'+x.id+'" alt="" src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27/%3E">'+
@@ -2559,7 +2559,7 @@ function tabPhotos(p){
         '<div class="pcap">'+esc(x.caption||'')+'</div></div>';
     }).join('')+'</div>';
   }
-  h+='<div class="tiny muted center" style="margin-top:10px">'+(ENV.quickLock?'الصور بتتحفظ مشفّرة على تليفونك':'مفيش تخزين على المتصفح ده — الصور هتضيع لما تقفل الصفحة')+'</div>';
+  h+='<div class="tiny muted center" style="margin-top:10px">'+(ENV.quickLock?'تُحفظ الصور مشفّرة على هاتفك':'لا يوجد تخزين على هذا المتصفح — ستضيع الصور عند إغلاق الصفحة')+'</div>';
   return h;
 }
 
@@ -2567,7 +2567,7 @@ function tabExpenses(p){
   var es=S.expenses.filter(function(x){return x.projectId===p.id}).slice().sort(function(a,b){return String(a.date)<String(b.date)?1:-1});
   var total=es.reduce(function(a,b){return a+num(b.amount)},0);
   var h=head('المصروفات','تسجيل مصروف','add-expense');
-  if(!es.length){h+='<div class="card">'+emptyBox('مفيش مصروفات','سجّل فلوس الصنايعية والخامات')+'</div>'}
+  if(!es.length){h+='<div class="card">'+emptyBox('لا توجد مصروفات','سجّل فلوس الصنايعية والخامات')+'</div>'}
   else{
     h+='<div class="card tight">'+es.map(function(x){
       return '<div class="row" data-act="edit-expense" data-id="'+x.id+'">'+
@@ -2582,7 +2582,7 @@ function tabExpenses(p){
 function tabPlans(p){
   var ps=plansOf(p.id);
   var h=head('المخططات','إضافة مخطط','add-plan');
-  if(!ps.length){h+='<div class="card">'+emptyBox('مفيش مخططات','سجّل مخطط لكل دور ولكل نوع')+'</div>';return h}
+  if(!ps.length){h+='<div class="card">'+emptyBox('لا توجد مخططات','سجّل مخطط لكل دور ولكل نوع')+'</div>';return h}
   FLOORS.forEach(function(fl){
     var g=ps.filter(function(x){return x.floor===fl});
     if(!g.length)return;
@@ -2590,12 +2590,12 @@ function tabPlans(p){
       g.map(function(x){
         return '<div class="row" data-act="edit-plan" data-id="'+x.id+'">'+
           '<div class="row-main"><div class="row-title">'+esc(x.kind)+' <span class="chip '+(x.format==='DWG'?'a':'b')+'">'+esc(x.format)+'</span></div>'+
-          '<div class="row-sub">'+(x.file?'<span style="display:inline-flex;align-items:center;gap:4px;vertical-align:-3px">'+IC.clip+'</span> '+esc(x.file.name)+' · '+fmtSize(x.file.size):(x.link?'لينك محفوظ':'<span class="muted">مفيش ملف</span>'))+'</div>'+
+          '<div class="row-sub">'+(x.file?'<span style="display:inline-flex;align-items:center;gap:4px;vertical-align:-3px">'+IC.clip+'</span> '+esc(x.file.name)+' · '+fmtSize(x.file.size):(x.link?'لينك محفوظ':'<span class="muted">لا يوجد ملف</span>'))+'</div>'+
           (x.note?'<div class="row-sub">'+esc(x.note)+'</div>':'')+'</div>'+
           '<div class="row-end" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">'+
             (x.file?'<button class="linkbtn" data-act="plan-open" data-id="'+x.id+'">فتح الملف</button>'+
                     '<button class="del-link" data-act="plan-file-drop" data-id="'+x.id+'">حذف الملف</button>'
-                   :(x.link?'<a class="linkbtn" href="'+esc(x.link)+'" target="_blank" rel="noopener" data-act="open-link">فتح اللينك</a>':''))+
+                   :(x.link?'<a class="linkbtn" href="'+esc(x.link)+'" target="_blank" rel="noopener" data-act="open-link">فتح الرابط</a>':''))+
           '</div></div>';
       }).join('')+'</div></div>';
   });
@@ -2605,7 +2605,7 @@ function tabPlans(p){
 function tabPoints(p){
   var ps=pointsOf(p.id);
   var h=head('نقاط المخطط','إضافة نقطة','add-point');
-  if(!ps.length){h+='<div class="card">'+emptyBox('مفيش نقاط','سجّل نقط السباكة والكهرباء على المخطط')+'</div>';return h}
+  if(!ps.length){h+='<div class="card">'+emptyBox('لا توجد نقاط','سجّل نقط السباكة والكهرباء على المخطط')+'</div>';return h}
   FLOORS.forEach(function(fl){
     var gf=ps.filter(function(x){return x.floor===fl});
     if(!gf.length)return;
@@ -2634,7 +2634,7 @@ function viewSummary(){
   h+='<main class="main">';
   h+='<div class="kpi-card kpi-cash"><div class="kic">'+IC.cash+'</div><div class="kl">كاش في إيدك</div><div class="kv">'+fmt(t.cash)+' ج.م</div><div class="kn">المستلم من العملاء '+fmt(t.paid)+' − المصروف '+fmt(t.spent)+'</div></div>';
   h+='<div class="kpi-card kpi-in"><div class="kic">'+IC.in+'</div><div class="kl">مستحق عند العميل</div><div class="kv">'+fmt(t.dueToMe)+' ج.م</div><div class="kn">العقود '+fmt(t.contracts)+' − المستلم '+fmt(t.paid)+'</div></div>';
-  h+='<div class="kpi-card kpi-out"><div class="kic">'+IC.out+'</div><div class="kl">مستحق عليك للصنايعية والموردين</div><div class="kv">'+fmt(t.dueByMe)+' ج.م</div><div class="kn">باقي تكاليف المهام للصنايعية — شامل اللي لسه ما بدأتش</div></div>';
+  h+='<div class="kpi-card kpi-out"><div class="kic">'+IC.out+'</div><div class="kl">مستحق عليك للصنايعية والموردين</div><div class="kv">'+fmt(t.dueByMe)+' ج.م</div><div class="kn">باقي تكاليف مهام الصنايعية — شامل ما لم يبدأ بعد</div></div>';
   h+='<div class="stats">'+
      '<div class="stat"><div class="sl">إجمالي العقود</div><div class="sv">'+fmt(t.contracts)+'</div></div>'+
      '<div class="stat"><div class="sl">إجمالي التكلفة</div><div class="sv">'+fmt(t.cost)+'</div></div>'+
@@ -2642,7 +2642,7 @@ function viewSummary(){
      '<div class="stat"><div class="sl">نسبة الربح</div><div class="sv brand">'+pct(t.profit,t.contracts)+'%</div></div>'+
      '</div>';
   h+='<div class="sec-head"><h2>الربح لكل مشروع</h2></div>';
-  if(!S.projects.length){h+='<div class="card">'+emptyBox('مفيش مشاريع','ضيف مشروع الأول')+'</div>'}
+  if(!S.projects.length){h+='<div class="card">'+emptyBox('لا توجد مشاريع','أضف مشروعاً أولاً')+'</div>'}
   S.projects.forEach(function(p){
     var c=contractOf(p.id),cost=costOf(p.id),prof=c-cost,pp=pct(prof,c);
     h+='<div class="card" data-act="open-project" data-id="'+p.id+'" style="cursor:pointer">'+
@@ -2693,7 +2693,7 @@ function clientSnapshot(p){
 }
 /* ============ لينك العميل (v13) ============
    اللي بيطلع للعميل مكتوب هنا حقل حقل. مفيش تكلفة، مفيش هامش، مفيش هدر،
-   مفيش عمال، ومفيش أي مشروع تاني.
+   لا يوجد عمال، ومفيش أي مشروع تاني.
    الترميز: مصفوفة بأرقام مختصرة بدل أسماء حقول، والمراحل بالرقم مش بالاسم،
    والتواريخ بعدد أيام من 2020-01-01. بعد كده ضغط deflate وتحويل base64url. */
 function _d0(iso){
@@ -2831,18 +2831,18 @@ function projById(id){
 }
 function openLinkSheet(url,p){
   var msg='تقرير مشروع '+p.name+' — '+url;
-  var body='<div class="callout">اللينك ده صورة للحالة الآن، لو غيّرت أي حاجة في المشروع ابعت لينك جديد.</div>'+
-    '<div class="tiny muted">العميل بيفتح نفس التطبيق من اللينك ده، وبيشوف مشروعه بس: المراحل، المنجز، الدفعات، والدفعة الجاية. مفيش أرقام داخلية ولا مشاريع تانية، ومش بيقدر يعدّل حاجة.</div>'+
+  var body='<div class="callout">هذا الرابط صورة للحالة الآن، وإذا غيّرت شيئاً في المشروع فأرسل رابطاً جديداً.</div>'+
+    '<div class="tiny muted">العميل يفتح نفس التطبيق من هذا الرابط، ويرى مشروعه فقط: المراحل، المنجز، الدفعات، والدفعة القادمة. لا أرقام داخلية ولا مشاريع أخرى، ولا يمكنه تعديل أي شيء.</div>'+
     '<div class="linkbox" id="clink">'+esc(url)+'</div>'+
-    '<div class="tiny muted">طول اللينك '+url.length+' حرف.</div>'+
-    '<button class="btn soft" id="clink-copy" type="button">'+IC.copy+' انسخ اللينك</button>';
+    '<div class="tiny muted">طول الرابط '+url.length+' حرف.</div>'+
+    '<button class="btn soft" id="clink-copy" type="button">'+IC.copy+' انسخ الرابط</button>';
   openSheet('لينك العميل',body,function(){
     try{window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank')}catch(e){}
     return true;
   },'ابعته على واتساب');
   var b=el('clink-copy');
   if(b)b.onclick=function(){
-    try{navigator.clipboard.writeText(url).then(function(){toast('اللينك اتنسخ')},function(){toast('انسخه من فوق')})}
+    try{navigator.clipboard.writeText(url).then(function(){toast('تم نسخ الرابط')},function(){toast('انسخه من فوق')})}
     catch(e){toast('انسخه من فوق')}
   };
 }
@@ -2918,8 +2918,8 @@ function clientBoot(){
     root.innerHTML=clientHTML(m);
     try{document.title=m.name+' — تقرير مشروع | تشطيباتي'}catch(e){}
   }).catch(function(){
-    root.innerHTML='<main class="main"><div class="card"><div class="pname">مفيش تقرير في اللينك ده</div>'+
-      '<div class="tiny muted" style="margin-top:6px">اللينك ناقص أو مش مقروء. اطلب من المقاول يبعتلك تاني.</div></div></main>';
+    root.innerHTML='<main class="main"><div class="card"><div class="pname">لا يوجد تقرير في هذا الرابط</div>'+
+      '<div class="tiny muted" style="margin-top:6px">الرابط ناقص أو غير مقروء. اطلب من المقاول أن يرسله لك مرة أخرى.</div></div></main>';
   });
 }
 function clientText(p){
@@ -2934,7 +2934,7 @@ function clientText(p){
       (ph.tasks||[]).forEach(function(t){L.push('   - '+t.name)});
     });
   }else{
-    L.push('مفيش بنود ظاهرة للعميل في المشروع ده.');
+    L.push('لا توجد بنود ظاهرة للعميل في هذا المشروع.');
   }
   return L.join('\n');
 }
@@ -3026,7 +3026,7 @@ function downloadClientPage(p){
       document.body.appendChild(a);a.click();a.remove();
       setTimeout(function(){URL.revokeObjectURL(u)},5000);
       toast('الملف اتنزّل — ابعته للعميل');
-    }catch(e){toast('مش قادر أنزّل الملف')}
+    }catch(e){toast('تعذّر تنزيل الملف')}
   });
 }
 
@@ -3059,7 +3059,7 @@ function viewClient(p){
   h+='<button class="btn" data-act="client-pdf" data-id="'+p.id+'">'+IC.doc+' احفظ نسخة PDF منسقة</button>';
   h+='<div style="height:8px"></div>';
   h+='<button class="btn ghost" data-act="download-client" data-id="'+p.id+'">'+IC.dl+' نسخة العميل (HTML)</button>';
-  h+='<div class="tiny muted center" style="margin-top:12px">الشاشة دي فيها بس اللي مسموح للعميل يشوفه — من غير أي أرقام داخلية</div>';
+  h+='<div class="tiny muted center" style="margin-top:12px">هذه الشاشة فيها فقط ما يُسمح للعميل برؤيته — بدون أي أرقام داخلية</div>';
   h+='</main>';
   return h;
 }
@@ -3190,14 +3190,14 @@ function concreteStudyHTML(p){
   return '<div style="margin-bottom:8px" class="tiny muted">المشروع: '+esc(p?p.name:'')+'</div><div class="cs">'+CS_STUDY_HTML+'</div>';
 }
 function viewReport(){
-  var h=topbar('التقارير','تقرير يومي واحد — وانت تختار تبعته لمين',{});
+  var h=topbar('التقارير','تقرير يومي واحد — وأنت تختار من ترسله إليه',{});
   h+='<main class="main">';
-  if(!S.projects.length){h+='<div class="card">'+emptyBox('مفيش مشاريع','ضيف مشروع الأول')+'</div></main>'+nav('report');return h}
+  if(!S.projects.length){h+='<div class="card">'+emptyBox('لا توجد مشاريع','أضف مشروعاً أولاً')+'</div></main>'+nav('report');return h}
   if(!reportPid||!byId(S.projects,reportPid))reportPid=S.projects[0].id;
   var p=byId(S.projects,reportPid);
   var rec=dailyGet(p.id,DR.date)||{date:DR.date};
   rlogTouch(p.id,'office');rlogTouch(p.id,'client');
-  h+='<div class="sec-head"><h2>اختار المشروع واليوم</h2></div>';
+  h+='<div class="sec-head"><h2>اختر المشروع واليوم</h2></div>';
   h+='<div class="tabs" style="padding-bottom:6px">'+S.projects.map(function(x){
     return '<button class="'+(x.id===reportPid?'on':'')+'" data-act="pick-report" data-id="'+x.id+'">'+esc(x.name)+'</button>';
   }).join('')+'</div>';
@@ -3206,11 +3206,11 @@ function viewReport(){
 
   /* ===== نسخة المكتب ===== */
   h+='<div class="card" style="padding:11px 14px;background:#f6fbfa;border:1px solid #d7ece8">'+
-      '<div class="tiny" style="line-height:1.9"><b>التقرير اليومي بيتكتب مرة واحدة</b> في تاب «تقرير المكتب» جوه المشروع. وهنا تختار تبعته لمين: صاحب المكتب أو العميل — وكل نسخة بشكلها.</div></div>';
+      '<div class="tiny" style="line-height:1.9"><b>التقرير اليومي يُكتب مرة واحدة</b> في تبويب «تقرير المكتب» داخل المشروع. وهنا تختار من ترسله إليه: صاحب المكتب أو العميل — ولكل نسخة شكلها.</div></div>';
   h+='<div class="sec-head"><h2>التقرير اليومي — نسخة المكتب</h2><span class="chip ok">بكل حاجة</span></div>';
   h+='<div class="card">'+
       '<div style="font-size:13.5px;font-weight:700;margin-bottom:4px">نفس التقرير — بالعمال والمؤن والكميات والأسعار والصور</div>'+
-      '<div class="tiny muted" style="line-height:1.9">ده نفس اليوم اللي بتكتبه مرة واحدة — مش هتكتب حاجة تاني.</div>'+
+      '<div class="tiny muted" style="line-height:1.9">هذا نفس اليوم الذي تكتبه مرة واحدة — لن تكتب شيئاً آخر.</div>'+
       '<div style="height:10px"></div>'+
       '<button class="btn" data-act="daily-pdf" data-id="'+p.id+'">'+IC.doc+' تقرير المكتب PDF (شامل الصور والأسعار)</button>'+
       '<div style="height:8px"></div>'+
@@ -3230,7 +3230,7 @@ function viewReport(){
   h+='<div class="sec-head"><h2>دراسة الخرسانة</h2><span class="sh-sub">ملف</span></div>';
   h+='<div class="card">'+
       '<div style="font-size:13.5px;font-weight:700;margin-bottom:4px">دراسة الخرسانة — '+esc(p.name)+'</div>'+
-      '<div class="tiny muted" style="line-height:1.9">ملف مستقل بيتفتح لوحده، وفيه دراسة الخرسانة بتاعة المشروع.</div>'+
+      '<div class="tiny muted" style="line-height:1.9">ملف مستقل يُفتح وحده، وفيه دراسة الخرسانة الخاصة بالمشروع.</div>'+
       '<div style="height:10px"></div>'+
       '<button class="btn" data-act="concrete-study" data-id="'+p.id+'">'+IC.doc+' افتح دراسة الخرسانة</button>'+
       '</div>';
@@ -3238,8 +3238,8 @@ function viewReport(){
   /* ===== تقرير العميل ===== */
   h+='<div class="sec-head"><h2>التقرير اليومي — نسخة العميل</h2><span class="chip">من غير فلوس</span></div>';
   h+='<div class="card">'+
-      '<div style="font-size:13.5px;font-weight:700;margin-bottom:4px">نفس التقرير — بالصور والأعمال اللي تمت، من غير أي فلوس</div>'+
-      '<div class="tiny muted" style="line-height:1.9">بيتولّد من نفس بيانات اليوم — مفيش كتابة تانية.</div>'+
+      '<div style="font-size:13.5px;font-weight:700;margin-bottom:4px">نفس التقرير — بالصور والأعمال المنجزة، بدون أي مبالغ</div>'+
+      '<div class="tiny muted" style="line-height:1.9">يُولّد من نفس بيانات اليوم — لا كتابة أخرى.</div>'+
       '<div style="height:10px"></div>'+
       '<button class="btn" data-act="client-pdf" data-id="'+p.id+'">'+IC.doc+' تقرير العميل PDF (بالصور، من غير أسعار)</button>'+
       '<div style="height:8px"></div>'+
@@ -3250,7 +3250,7 @@ function viewReport(){
       '<button class="btn sm ghost" data-act="send-wa" style="flex:1">'+IC.phone+' واتساب</button>'+
       '<button class="btn sm ghost" data-act="speak" data-key="client" data-read="#report-text" data-id="'+p.id+'" style="flex:1">🔊 سماع</button>'+
       '</div>'+
-      '<div class="sec-head" style="margin-top:14px"><h2>الرسالة</h2><span class="sh-sub">اللي بتتبعت للعميل</span></div>'+
+      '<div class="sec-head" style="margin-top:14px"><h2>الرسالة</h2><span class="sh-sub">التي تُرسل للعميل</span></div>'+
       '<div class="report" id="report-text">'+esc(reportText(p))+'</div>'+
       '<div style="height:10px"></div>'+
       '<button class="btn ghost" data-act="client-link" data-id="'+p.id+'">'+IC.phone+' ابعت لينك للعميل (واتساب)</button>'+
@@ -3372,8 +3372,8 @@ function priceForm(pid,x,grp){
       fld('الوحدة الصغيرة (اختياري)','<input id="f-msub" type="text" value="'+esc(v.sub||'')+'" placeholder="شيكارة">')+
       fld('كام صغيرة في الكبيرة','<input id="f-mper" type="text" inputmode="numeric" value="'+(num(v.per)||'')+'" placeholder="20">')+
     '</div>'+
-    '<div class="tiny muted" style="line-height:1.9">'+(grp==='thaw'?'دي أسعار التشوين للمشروع ده.':'دي أسعار الشراء للمشروع ده.')+' لو الطن بـ 5500 والطن 20 شيكارة، اكتب الوحدة الصغيرة شيكارة وكام صغيرة 20 — والتقرير يحسب لوحده.</div>'+
-    ((normName(v.name).indexOf('اسمنت')>=0)?'<div class="tiny" style="line-height:1.9;color:#b45309;font-weight:700;margin-top:4px">سعر الشيكارة في كل الحسابات = سعر الطن ÷ عدد الشكاير. غيّر سعر الطن وهيتغير معاه. ولو عايز سعر شيكارة مختلف لمشروع معين، ضيف مادة اسمها «شيكارة اسمنت» واكتب سعرها — دي بتغلب الحساب التلقائي.</div>':'')+
+    '<div class="tiny muted" style="line-height:1.9">'+(grp==='thaw'?'هذه أسعار التشوين لهذا المشروع.':'هذه أسعار الشراء لهذا المشروع.')+' إذا كان الطن بـ 5500 والطن 20 شيكارة، اكتب الوحدة الصغيرة شيكارة وعدد الصغار 20 — ويحسب التقرير تلقائياً.</div>'+
+    ((normName(v.name).indexOf('اسمنت')>=0)?'<div class="tiny" style="line-height:1.9;color:#b45309;font-weight:700;margin-top:4px">سعر الشيكارة في كل الحسابات = سعر الطن ÷ عدد الشكاير. غيّر سعر الطن فيتغير معه. وإذا أردت سعر شيكارة مختلفاً لمشروع معين، أضف مادة اسمها «شيكارة اسمنت» واكتب سعرها — وهي تتغلب على الحساب التلقائي.</div>':'')+
     (rec?delBtn('del-price',rec.id):'');
   openSheet(rec?'تعديل سعر المادة':'إضافة مادة',body,function(){
     var nm=val('f-mname');
@@ -3500,13 +3500,13 @@ function lineQtyText(pid,m,grp){
 }
 function capText(pid,m,grp){
   var pr=priceOf(pid,m.name,grp);
-  if(!pr)return (String(m.name||'').trim()?'مش في قايمة المشروع ده — اكتب السعر بنفسك':'');
+  if(!pr)return (String(m.name||'').trim()?'غير موجود في قائمة هذا المشروع — اكتب السعر بنفسك':'');
   if(!(num(pr.price)>0))return 'المادة في القايمة من غير سعر — اكتب السعر بنفسك';
   var s=(pr.unit||'وحدة')+' بـ '+fmt(pr.price)+' ج.م';
   if(matHasSub(pr))s+=' · '+pr.sub+' بـ '+m2(priceSmall(pr))+' ج.م';
   if(matHasSub(pr)&&num(pr.per)===1000)s='الطوبة بـ '+m2(priceSmall(pr))+' ج.م — اكتب العدد بالطوبة';
   if(!matHasSub(pr)&&String(pr.unit||'')==='ألف')s='الطوبة بـ '+m2(lineUnitPrice(pr))+' ج.م — اكتب العدد بالطوبة';
-  if(m.manual)s+=' — السعر متعدل في السطر ده';
+  if(m.manual)s+=' — السعر معدّل في هذا السطر';
   return s;
 }
 function autoPrice(pid,m,grp,did){
@@ -3582,20 +3582,20 @@ function speechStop(){
 }
 function noArabicVoiceNotice(){
   var r=el('sheet-root');
-  if(!r){toast('مفيش صوت عربي على الجهاز');return}
+  if(!r){toast('لا يوجد صوت عربي على الجهاز');return}
   r.innerHTML='<div class="sheet"><div class="sheet-bg" data-act="close-sheet"></div>'+
     '<div class="sheet-panel"><div class="sheet-grab"></div>'+
     '<div class="sheet-title">مفيش صوت عربي على الجهاز</div>'+
-    '<div class="tiny" style="line-height:2.1;padding:2px 2px 14px">القراءة الصوتية محتاجة صوت عربي مثبّت على الجهاز، ومش هينفع نقرا التقرير بصوت إنجليزي.'+
-    '<br>من إعدادات الجهاز: اللغة ← إضافة اللغة العربية (أو تنزيل حزمة الصوت العربي)، وبعدين جرّب الزرار تاني.</div>'+
+    '<div class="tiny" style="line-height:2.1;padding:2px 2px 14px">القراءة الصوتية تحتاج صوتاً عربياً مثبتاً على الجهاز، ولا يمكن قراءة التقرير بصوت إنجليزي.'+
+    '<br>من إعدادات الجهاز: اللغة ← إضافة اللغة العربية (أو تنزيل حزمة الصوت العربي)، ثم جرّب الزر مرة أخرى.</div>'+
     '<div class="sheet-actions"><button class="btn soft" data-act="close-sheet">تمام</button></div>'+
     '</div></div>';
 }
 function speakReport(key,text){
-  if(!speechOK()){toast('المتصفح ده مش بيدعم القراءة الصوتية');return}
+  if(!speechOK()){toast('هذا المتصفح لا يدعم القراءة الصوتية');return}
   if(SPK.key===key){speechStop();return}
   var txt=voiceSafe(text);
-  if(!txt){toast('مفيش نص يتقري');return}
+  if(!txt){toast('لا يوجد نص للقراءة');return}
   speechStop();
   var lang=(window.LANG==='en')?'en':'ar-EG';
   if(lang!=='en'&&!speechVoicesReady()){
@@ -3613,7 +3613,7 @@ function speakReport(key,text){
   u.onend=function(){SPK.key='';speechPaint()};
   u.onerror=function(){SPK.key='';speechPaint()};
   SPK.key=key;
-  try{window.speechSynthesis.speak(u)}catch(e){toast('مش قادر أشغل الصوت');SPK.key=''}
+  try{window.speechSynthesis.speak(u)}catch(e){toast('تعذّر تشغيل الصوت');SPK.key=''}
   setTimeout(speechPaint,60);
 }
 function clientTextModel(m){
@@ -3697,16 +3697,16 @@ function officeDayModel(p,rec,withPrices){
       var tr=String(x.trade||'').trim();
       s1.lines.push((String(x.name||'').trim()||'عامل')+(tr?' — '+tr:'')+(num(x.wage)>0?' — '+fmt(x.wage)+' ج.م':''));
     });
-  }else s1.lines.push('مفيش عمال متسجلين النهاردة');
+  }else s1.lines.push('لا يوجد عمال مسجلون اليوم');
   S.push(s1);
-  var s2={h:'٢. المؤن اللي دخلت',lines:[]};
+  var s2={h:'٢. المؤن التي دخلت',lines:[]};
   if(d.mats.length){
     d.mats.forEach(function(x){
       var q=lineQtyText(p.id,x,'mat');
       s2.lines.push((String(x.name||'').trim()||'خامات')+(q?' — '+q:'')+(num(x.amount)>0?' — '+fmt(x.amount)+' ج.م':''));
     });
     if(grpTotal(rec,'mat')>0)s2.lines.push('إجمالي المؤن: '+fmt(grpTotal(rec,'mat'))+' ج.م');
-  }else s2.lines.push('مفيش مؤن متسجلة النهاردة');
+  }else s2.lines.push('لا توجد مؤن مسجلة اليوم');
   S.push(s2);
   var s3={h:'٣. التشوين',lines:[]};
   if(d.thaw.length){
@@ -3715,7 +3715,7 @@ function officeDayModel(p,rec,withPrices){
       s3.lines.push((String(x.name||'').trim()||'تشوين')+(q?' — '+q:'')+(num(x.amount)>0?' — '+fmt(x.amount)+' ج.م':''));
     });
     if(grpTotal(rec,'thaw')>0)s3.lines.push('إجمالي التشوين: '+fmt(grpTotal(rec,'thaw'))+' ج.م');
-  }else s3.lines.push('مفيش تشوين متسجل النهاردة');
+  }else s3.lines.push('لا يوجد تشوين مسجل اليوم');
   S.push(s3);
   var s4={h:'٤. البنود والكميات المنفذة',lines:[]};
   try{
@@ -3724,7 +3724,7 @@ function officeDayModel(p,rec,withPrices){
       allIt.forEach(function(it){
         var today=(rec.itemDone&&num(rec.itemDone[it.id])>0)?num(rec.itemDone[it.id]):0;
         var cum=itemCum(p.id,it.id);
-        var line=it.name+' — المنفذ النهاردة: '+(today>0?today+' '+String(it.unit||''):'ولا حاجة');
+        var line=it.name+' — المنفذ النهاردة: '+(today>0?today+' '+String(it.unit||''):'ولا شيء');
         if(withPrices&&num(it.price)>0){
           var tot=today*num(it.price);money+=tot;
           line+=' × '+fmt(it.price)+' = '+fmt(tot)+' ج.م';
@@ -3738,24 +3738,24 @@ function officeDayModel(p,rec,withPrices){
         s4.lines.push(line);
       });
       if(withPrices&&money>0)s4.lines.push('إجمالي المنفذ المسعّر النهاردة: '+fmt(money)+' ج.م');
-    }else s4.lines.push('مفيش بنود في المشروع لسه');
-  }catch(e){s4.lines.push('مفيش بنود في المشروع لسه')}
+    }else s4.lines.push('لا توجد بنود في المشروع بعد');
+  }catch(e){s4.lines.push('لا توجد بنود في المشروع بعد')}
   S.push(s4);
   var freeLines=(rec.free||[]).filter(function(x){return String(x.text||'').trim()});
-  var s5={h:'٥. شغل مش من المكتبة',lines:[]};
+  var s5={h:'٥. عمل غير موجود في المكتبة',lines:[]};
   if(freeLines.length){
     freeLines.forEach(function(x){
       s5.lines.push(String(x.text||'').trim()+(num(x.qty)>0?(' — '+num(x.qty)+' '+String(x.unit||'')):''));
     });
-  }else s5.lines.push('مفيش');
+  }else s5.lines.push('لا يوجد');
   S.push(s5);
-  var s6={h:'٦. الأعمال اللي تمت',lines:[]};
+  var s6={h:'٦. الأعمال التي تمت',lines:[]};
   if(d.groups.length){
     d.groups.forEach(function(g){
       s6.lines.push(g.phase+':');
       g.lines.forEach(function(t){s6.lines.push('• '+t)});
     });
-  }else s6.lines.push('مفيش أعمال متسجلة');
+  }else s6.lines.push('لا توجد أعمال مسجلة');
   S.push(s6);
   var note=String(rec.note||'').trim();
   if(note)S.push({h:'ملاحظات',lines:[note]});
@@ -3791,11 +3791,11 @@ function addItemLine(grp,name){
 function manualMatForm(grp){
   var isThaw=(grp==='thaw');
   var body=
-    fld('اسم الحاجة','<input id="f-mname" type="text" placeholder="مثال: لزق سيراميك">')+
-    fld('السعر اللي دفعته (ج.م)','<input id="f-mprice" type="text" inputmode="decimal" placeholder="0">','لو الحاجة بسعر الوحدة، اكتب سعر الوحدة وبعدها اكتب الكمية في السطر');
+    fld('اسم الصنف','<input id="f-mname" type="text" placeholder="مثال: لزق سيراميك">')+
+    fld('السعر اللي دفعته (ج.م)','<input id="f-mprice" type="text" inputmode="decimal" placeholder="0">','إذا كان الصنف بسعر الوحدة، اكتب سعر الوحدة ثم اكتب الكمية في السطر');
   openSheet(isThaw?'إضافة تشوين بسعرك':'إضافة مؤنة بسعرك',body,function(){
     var nm=val('f-mname'),pr=num(val('f-mprice'));
-    if(!nm){toast('اكتب اسم الحاجة');return false}
+    if(!nm){toast('اكتب اسم الصنف');return false}
     var p=byId(S.projects,DR.pid);if(!p)return false;
     var rec=dailyEnsure(p.id,DR.date);
     var arr=dailyArr(rec,grp);
@@ -3806,8 +3806,8 @@ function manualMatForm(grp){
 }
 function copyPricesSheet(pid){
   var others=S.projects.filter(function(x){return x.id!==pid});
-  if(!others.length){toast('مفيش مشروع تاني تنسخ منه');return}
-  var body='<div class="tiny muted" style="margin-bottom:8px;line-height:1.9">اختار المشروع اللي عايز تبدأ من أسعاره. الأسعار بتتنسخ للمشروع ده بس، والمشروع التاني ما بيتغيرش.</div>';
+  if(!others.length){toast('لا يوجد مشروع آخر تنسخ منه');return}
+  var body='<div class="tiny muted" style="margin-bottom:8px;line-height:1.9">اختر المشروع الذي تريد البدء من أسعاره. تُنسخ الأسعار لهذا المشروع فقط، ولا يتغير المشروع الآخر.</div>';
   body+='<div class="card tight">'+others.map(function(x){
     return '<div class="row" data-act="copy-prices-from" data-id="'+x.id+'">'+
       '<div class="row-main"><div class="row-title">'+esc(x.name)+'</div><div class="row-sub">'+esc(x.city||'')+'</div></div>'+
@@ -3829,19 +3829,19 @@ function copyPricesDo(pid,srcPid){
     });
   });
   save();closeSheet();render(false);
-  toast('اتنسخ '+n+' سعر — عدّل اللي يختلف');
+  toast('اتنسخ '+n+' سعر — عدّل ما يختلف');
 }
 function pickItemSheet(pid,grp){
   var list=pricesOf(pid,grp);
   var title=(grp==='thaw')?'اختار بند التشوين':'اختار المادة';
-  var body='<div class="tiny muted" style="margin-bottom:8px;line-height:1.9">دوس على اللي دخل النهاردة، وبعدها اكتب الكمية بس. لو الحاجة مش في القايمة، اختار «حاجة مش في القايمة» واكتبها بنفسك.</div>';
+  var body='<div class="tiny muted" style="margin-bottom:8px;line-height:1.9">اضغط على ما دخل اليوم، ثم اكتب الكمية فقط. إذا لم يكن الصنف في القائمة، اختر «حاجة مش في القايمة» واكتبه بنفسك.</div>';
   body+='<div class="card tight">'+list.map(function(x){
     return '<div class="row" data-act="pick-item" data-grp="'+grp+'" data-id="'+esc(x.name)+'">'+
       '<div class="row-main"><div class="row-title">'+esc(x.name)+'</div><div class="row-sub">'+esc(priceRowSub(x))+'</div></div>'+
       '<div class="row-end"><div class="amt">'+(num(x.price)>0?fmt(x.price)+' <small>ج.م</small>':'—')+'</div></div></div>';
   }).join('')+'</div>';
   body+='<div style="height:8px"></div>';
-  body+='<button class="btn ghost" data-act="pick-item" data-grp="'+grp+'" data-id="">+ حاجة مش في القايمة</button>';
+  body+='<button class="btn ghost" data-act="pick-item" data-grp="'+grp+'" data-id="">+ صنف غير موجود في القائمة</button>';
   openSheet(title,body,function(){return true},'تمام');
 }
 function ddPick(grp,did,name){
@@ -3854,8 +3854,8 @@ function ddPick(grp,did,name){
   x.name=String(name||'');
   if(!hadManual){x.manual=false;autoPrice(p.id,x,grp,did);save();DR.dd=null;render(false);return}
   save();DR.dd=null;render(false);
-  openSheet('السعر في السطر ده اتكتب بإيدك',
-    '<div class="tiny muted" style="line-height:1.9">غيّرت الصنف لـ «'+esc(name)+'».<br>السعر الحالي في السطر: '+fmt(oldAmt)+' ج.م.<br>تحب أغيّره لسعر «'+esc(name)+'» من الخامات، ولا يفضل السعر اللي كتبته؟</div>',
+  openSheet('السعر في هذا السطر مكتوب يدوياً',
+    '<div class="tiny muted" style="line-height:1.9">غيّرت الصنف لـ «'+esc(name)+'».<br>السعر الحالي في السطر: '+fmt(oldAmt)+' ج.م.<br>تحب أغيّره لسعر «'+esc(name)+'» من الخامات، أم يبقى السعر الذي كتبته؟</div>',
     function(){
       var rr=dailyEnsure(p.id,DR.date);
       var xx=dailyFind(dailyArr(rr,grp),did);
@@ -3934,14 +3934,14 @@ function daySections(p,rec,client){
     var nm=String(x.name||'').trim()||'عامل', tr=String(x.trade||'').trim()||'';
     return client?[nm,tr]:[nm,tr,num(x.wage)>0?fmt(x.wage)+' ج.م':'—'];
   });
-  out.push({h:'العمال',cols:client?['الاسم','الصنعة']:['الاسم','الصنعة','اليومية'],rows:crew,empty:'مفيش عمال متسجلين النهاردة'});
+  out.push({h:'العمال',cols:client?['الاسم','الصنعة']:['الاسم','الصنعة','اليومية'],rows:crew,empty:'لا يوجد عمال مسجلون اليوم'});
   if(!client){
     out.push({h:'المؤن',cols:['الخامة','الكمية','القيمة'],rows:(d.mats||[]).map(function(x){
       return [String(x.name||'').trim()||'خامات',lineQtyText(p.id,x,'mat')||'—',num(x.amount)>0?fmt(x.amount)+' ج.م':'—'];
-    }),empty:'مفيش مؤن متسجلة النهاردة'});
+    }),empty:'لا توجد مؤن مسجلة اليوم'});
     out.push({h:'التشوين',cols:['البند','الكمية','القيمة'],rows:(d.thaw||[]).map(function(x){
       return [String(x.name||'').trim()||'تشوين',lineQtyText(p.id,x,'thaw')||'—',num(x.amount)>0?fmt(x.amount)+' ج.م':'—'];
-    }),empty:'مفيش تشوين متسجل النهاردة'});
+    }),empty:'لا يوجد تشوين مسجل اليوم'});
   }
   var works=[];
   try{
@@ -3971,12 +3971,12 @@ function daySections(p,rec,client){
   }).filter(function(x){return x});
   if(client&&wl.length)works=works.concat(wl);
   out.push(client
-    ?{h:'الأعمال اللي اتعملت',cols:['البند','الشغل','ملاحظة'],rows:works,empty:'مفيش بنود منفذة النهاردة'}
-    :{h:'البنود والكميات المنفذة',cols:['البند','النهاردة','التراكمي','القيمة','الشغل','ملاحظة'],rows:works,empty:'مفيش بنود منفذة النهاردة'});
+    ?{h:'الأعمال المنجزة',cols:['البند','الشغل','ملاحظة'],rows:works,empty:'لا توجد بنود منفذة اليوم'}
+    :{h:'البنود والكميات المنفذة',cols:['البند','النهاردة','التراكمي','القيمة','الشغل','ملاحظة'],rows:works,empty:'لا توجد بنود منفذة اليوم'});
   var free=(rec.free||[]).map(function(x){return String(x.text||'').trim()}).filter(function(x){return x});
-  out.push({h:'شغل مش من المكتبة',lines:free,empty:'مفيش'});
+  out.push({h:'عمل غير موجود في المكتبة',lines:free,empty:'لا يوجد'});
   var note=String(rec.note||'').trim();
-  out.push({h:'ملاحظات',lines:note?[note]:[],empty:'مفيش ملاحظات'});
+  out.push({h:'ملاحظات',lines:note?[note]:[],empty:'لا توجد ملاحظات'});
   return out;
 }
 function dailyPrintHTML(p,rec){
@@ -4008,9 +4008,9 @@ function clientDayModel(p,rec){
   var S=[];
   S.push({h:'تقرير يومي — '+String(p.name||'')+' · '+fmtDateFull(rec.date),lines:[]});
   var crew=dailyCrewNames(rec);
-  S.push({h:'اللي اشتغل النهاردة',lines:[crew.length?crew.join('، '):'—']});
+  S.push({h:'ما تم تنفيذه اليوم',lines:[crew.length?crew.join('، '):'—']});
   var works=dailyWorkNames(p,rec);
-  S.push({h:'الشغل اللي اتعمل',lines:works.length?works:['—']});
+  S.push({h:'العمل المنجز',lines:works.length?works:['—']});
   var note=String(rec.note||'').trim();
   if(note)S.push({h:'ملاحظة',lines:[note]});
   return S;
@@ -4026,7 +4026,7 @@ function dailyClientPrintHTML(p,rec){
 }
 function printDailyClientPDF(pid){
   var p=byId(S.projects,pid)||byId(S.projects,DR.pid);if(!p)return;
-  if(!String(p.phone||'').trim()){toast('مفيش رقم عميل مسجل — التصدير للعميل متاح بعد ما تكتب رقمه في المشروع');return}
+  if(!String(p.phone||'').trim()){toast('لا يوجد رقم عميل مسجل — التصدير للعميل متاح بعد كتابة رقمه في المشروع');return}
   var rec=dailyGet(p.id,DR.date);
   toast('بنجهّز تقرير العميل…');
   var root=document.getElementById('print-root');
@@ -4076,7 +4076,7 @@ function doPrintDaily(p,rec){
     try{window.print()}catch(e){DPDF.state='fail'}
     try{document.title=oldTitle}catch(e){}
     try{render(false)}catch(e){}
-    toast(DPDF.state==='ready'?'من مربع الطباعة اختار «حفظ كـ PDF»':'مش قادر أفتح الطباعة');
+    toast(DPDF.state==='ready'?'من مربع الطباعة اختار «حفظ كـ PDF»':'تعذّر فتح الطباعة');
   });
 }
 function workRowHTML(x){
@@ -4112,7 +4112,7 @@ function grpRowsHTML(p,rec,grp){
         (cat.length?cat.map(function(c){
           var on=(String(x.name||'')===String(c.name));
           return '<div class="dit'+(on?' on':'')+'" data-act="dd-pick" data-grp="'+grp+'" data-id="'+esc(x.id)+'" data-name="'+esc(c.name)+'"><b>'+esc(c.name)+'</b><span class="ds">'+esc(priceRowSub(c))+'</span></div>';
-        }).join(''):'<div class="dit"><span class="ds">مفيش أصناف في القايمة — ضيفها من أسعار الخامات</span></div>')+
+        }).join(''):'<div class="dit"><span class="ds">لا توجد أصناف في القائمة — أضفها من أسعار الخامات</span></div>')+
         '</div>';
     }
     return '<div class="ditem"><div class="dnamewrap"><input class="din" data-dk="'+(dk==='thaw'?'thawname':'matname')+'" data-did="'+esc(x.id)+'" type="text" value="'+esc(x.name||'')+'" placeholder="'+(dk==='thaw'?'بند التشوين — مثال: نقلة رمل':'المادة — مثال: أسمنت')+'"><button class="dcv" data-act="dd-toggle" data-grp="'+grp+'" data-id="'+esc(x.id)+'" aria-label="اختار من القايمة">▼</button></div>'+
@@ -4123,7 +4123,7 @@ function grpRowsHTML(p,rec,grp){
       '<div class="tiny muted dcap" data-grp="'+grp+'" data-did="'+esc(x.id)+'">'+esc(capText(p.id,x,grp))+'</div>'+ddHTML+'</div>';
   }).join('')+'<button class="addlink" data-act="daily-add" data-kind="'+(grp==='thaw'?'thaw':'mats')+'"><span style="font-size:15px;line-height:1">+</span> إضافة حقل</button>'+'</div>';
   out+='<div class="card" style="display:flex;justify-content:space-between;align-items:center"><span class="tiny muted">'+(grp==='thaw'?'إجمالي التشوين':'إجمالي المؤن')+'</span><b style="color:var(--amber)" id="'+(grp==='thaw'?'dy-ttot':'dy-mtot')+'">'+money(grpTotal(rec,grp))+'</b></div>';
-  out+='<div class="tiny muted" style="margin:6px 2px 0">السعر من <button class="linkbtn" style="font-size:11.5px" data-act="go-mats" data-id="'+p.id+'">أسعار الخامات والتشوين</button> بتاعة المشروع ده. لو البند مش في القايمة، اكتب السعر بنفسك.</div>';
+  out+='<div class="tiny muted" style="margin:6px 2px 0">السعر من <button class="linkbtn" style="font-size:11.5px" data-act="go-mats" data-id="'+p.id+'">أسعار الخامات والتشوين</button> لهذا المشروع. إذا لم يكن البند في القائمة، اكتب السعر بنفسك.</div>';
   return out;
 }
 var LOGC={showEmpty:false};
@@ -4146,14 +4146,14 @@ function recSummary(p,r){
   var L=[];
   if(work.length)L.push(work.slice(0,3).join(' · ')+(work.length>3?' …':''));
   if(ph)L.push('فيها صور');
-  if(!L.length)L.push('مفيش تفاصيل');
+  if(!L.length)L.push('لا توجد تفاصيل');
   var cumTxt='';
   try{
     var itsQ=itemsOf(p.id).filter(function(it){return num(it.qty)>0&&(r.itemDone&&num(r.itemDone[it.id])>0)});
     if(itsQ.length)cumTxt=itsQ.map(function(it){return it.name+' '+itemCum(p.id,it.id,r.date)+'/'+num(it.qty)}).join(' · ');
   }catch(e){}
   if(cumTxt)L.push('التراكمي: '+cumTxt);
-  if(r.clientSnap)L.push('فيه تقرير عميل');
+  if(r.clientSnap)L.push('يوجد تقرير عميل');
   return L.join(' · ');
 }
 function archiveTotals(p){
@@ -4182,12 +4182,12 @@ function tabTafreed(p){return calcBodyHTML(p)}
 function tabLog(p){
   var t=archiveTotals(p);
   var h='<div class="card" style="padding:12px 14px">'+
-    '<div class="tiny muted" style="line-height:1.9">أرشيف أيام الشغل — كل يوم محفوظ لوحده بتاريخه، ومش بيتمسح لوحده.</div></div>';
-  h+='<div class="sec-head"><h2>سجل التقارير</h2><span class="sh-sub">اللي اتبعت فعلاً</span></div>';
+    '<div class="tiny muted" style="line-height:1.9">أرشيف أيام العمل — كل يوم محفوظ وحده بتاريخه، ولا يُمسح تلقائياً.</div></div>';
+  h+='<div class="sec-head"><h2>سجل التقارير</h2><span class="sh-sub">التي أُرسلت فعلاً</span></div>';
   h+='<div class="card">'+rlogRowsHTML()+'</div>';
   h+='<div class="sec-head"><h2>سجل أيام الشغل</h2><span class="sh-sub">'+t.recs.length+' يوم مسجّل</span></div>';
   if(!t.recs.length){
-    h+='<div class="card">'+emptyBox('مفيش تقارير لسه','افتح «تقرير يومي» واكتب شغل اليوم، وهيتحفظ هنا بتاريخه')+'</div>';
+    h+='<div class="card">'+emptyBox('لا توجد تقارير بعد','افتح «تقرير يومي» واكتب شغل اليوم، وهيتحفظ هنا بتاريخه')+'</div>';
     return h;
   }
   var months=[],byM={};
@@ -4202,8 +4202,8 @@ function tabLog(p){
     var show=(LOGC.showEmpty?all:withWork);
     var parts=m.split('-');
     var mlabel=parts[1]+'/'+parts[0];
-    h+='<div class="sec-head" style="margin-top:12px"><h2>'+esc(mlabel)+'</h2><span class="sh-sub">'+withWork.length+' يوم فيه شغل</span></div>';
-    if(!show.length){h+='<div class="card"><div class="tiny muted center">مفيش أيام فيها شغل في الشهر ده</div></div>';return}
+    h+='<div class="sec-head" style="margin-top:12px"><h2>'+esc(mlabel)+'</h2><span class="sh-sub">'+withWork.length+' يوم فيه عمل</span></div>';
+    if(!show.length){h+='<div class="card"><div class="tiny muted center">لا توجد أيام فيها عمل في هذا الشهر</div></div>';return}
     h+='<div class="card tight">'+show.map(function(r){
       var empty=!recHasWork(r);
       return '<div class="row" data-act="log-open" data-id="'+esc(r.date)+'" data-pid="'+p.id+'">'+
@@ -4217,7 +4217,7 @@ function tabLog(p){
   });
   h+='<div style="height:10px"></div>';
   h+='<button class="btn ghost" data-act="log-toggle-empty">'+(LOGC.showEmpty?'اخفي الأيام الفاضية':'اعرض الأيام الفاضية')+'</button>';
-  h+='<div class="tiny muted center" style="margin-top:10px">دوس على أي يوم يفتح تقريره كامل زي ما كان، وفيه زرار PDF وزرار سماع.</div>';
+  h+='<div class="tiny muted center" style="margin-top:10px">اضغط على أي يوم ليفتح تقريره كاملاً كما كان، وفيه زر PDF وزر سماع.</div>';
   return h;
 }
 function recentItems(pid){
@@ -4244,43 +4244,43 @@ function tabDaily(p){
         '<button class="btn sm '+(date===todayISO()?'':'ghost')+'" style="flex:1" data-act="daily-day" data-id="0">النهاردة</button>'+
         '<button class="btn sm '+(date===dayShift(1)?'':'ghost')+'" style="flex:1" data-act="daily-day" data-id="1">امبارح</button>'+
       '</div>'+
-      '<div class="tiny muted" style="margin-top:9px">ده تقرير داخلي لصاحب المكتب، مش للعميل: مين اشتغل، والمؤن، والتشوين، والأعمال. مبيتبعتش في لينك العميل.</div>'+
+      '<div class="tiny muted" style="margin-top:9px">هذا تقرير داخلي لصاحب المكتب، وليس للعميل: من عمل، والمؤن، والتشوين، والأعمال. لا يُرسل في رابط العميل.</div>'+
     '</div>';
   /* 1) العمال */
   var _usedTrades=[];
   try{dailyRecsOf(p.id).forEach(function(rr){(rr.lab||[]).forEach(function(ll){var tt=String(ll.trade||'').trim();if(tt&&_usedTrades.indexOf(tt)<0)_usedTrades.push(tt)})})}catch(e){}
   h+='<datalist id="dl-trades">'+TRADES.concat(_usedTrades.filter(function(t){return TRADES.indexOf(t)<0})).map(function(t){return '<option value="'+esc(t)+'">'}).join('')+'</datalist>';
   h+='<div class="sec-head"><h2>١. مين اشتغل النهاردة</h2><button class="btn sm" data-act="daily-add-lab">+ ضيف عامل</button></div>';
-  if(!rec.lab.length)h+='<div class="card">'+emptyBox('مفيش عمال','اكتب مين اشتغل النهاردة')+'</div>';
+  if(!rec.lab.length)h+='<div class="card">'+emptyBox('لا يوجد عمال','اكتب مين اشتغل النهاردة')+'</div>';
   else{
     h+='<div class="card tight">'+rec.lab.map(function(x){
       var tr=String(x.trade||'');
       var list=TRADES.slice();
       if(tr&&list.indexOf(tr)<0)list=[tr].concat(list);
       return '<div class="ditem"><input class="din" data-dk="labname" data-did="'+esc(x.id)+'" type="text" value="'+esc(x.name||'')+'" placeholder="اسم الصنايعي — مثال: أسطى رجب">'+
-        '<div class="dsub"><input class="dsel" list="dl-trades" style="max-width:46%" data-dk="labtrade" data-did="'+esc(x.id)+'" type="text" value="'+esc(tr)+'" placeholder="الصنعة — اكتب أي حاجة">'+
+        '<div class="dsub"><input class="dsel" list="dl-trades" style="max-width:46%" data-dk="labtrade" data-did="'+esc(x.id)+'" type="text" value="'+esc(tr)+'" placeholder="الصنعة — اكتب أي شيء">'+
         '<input class="dam" data-dk="labwage" data-did="'+esc(x.id)+'" type="text" inputmode="decimal" value="'+(num(x.wage)||'')+'" placeholder="السعر (اختياري)">'+
         '<button class="dx" data-act="daily-del" data-dk="lab" data-id="'+esc(x.id)+'" aria-label="حذف">✕</button></div></div>';
     }).join('')+'</div>';
   }
   /* 2) المؤن */
   h+='<div class="sec-head"><h2>٢. المؤن اللي دخلت</h2></div>';
-  if(!rec.mats.length)h+='<div class="card">'+emptyBox('مفيش مؤن','اختار من القايمة تحت')+'</div>';
+  if(!rec.mats.length)h+='<div class="card">'+emptyBox('لا توجد مؤن','اختار من القايمة تحت')+'</div>';
   h+=grpRowsHTML(p,rec,'mat');
   /* 3) التشوين */
   h+='<div class="sec-head"><h2>٣. التشوين</h2></div>';
-  if(!rec.thaw.length)h+='<div class="card">'+emptyBox('مفيش تشوين','اختار من القايمة تحت')+'</div>';
+  if(!rec.thaw.length)h+='<div class="card">'+emptyBox('لا يوجد تشوين','اختار من القايمة تحت')+'</div>';
   h+=grpRowsHTML(p,rec,'thaw');
   /* 4) الأعمال */
-  h+='<div class="sec-head"><h2>٤. الأعمال اللي تمت</h2><button class="btn sm" data-act="daily-add-work">+ ضيف سطر</button></div>';
-  if(!rec.work.length)h+='<div class="card">'+emptyBox('مفيش سطور','اكتب اللي اتعمل، وكل سطر تحت بنده')+'</div>';
+  h+='<div class="sec-head"><h2>٤. الأعمال التي تمت</h2><button class="btn sm" data-act="daily-add-work">+ ضيف سطر</button></div>';
+  if(!rec.work.length)h+='<div class="card">'+emptyBox('لا توجد سطور','اكتب ما تم، وكل سطر تحت بنده')+'</div>';
   else{
     h+='<div class="card tight">'+rec.work.map(function(x){
       return '<div class="ditem"><div class="dline">'+workRowHTML(x)+
-        '<input class="din" data-dk="work" data-did="'+esc(x.id)+'" type="text" value="'+esc(x.text||'')+'" placeholder="الشغل اللي اتعمل">'+
+        '<input class="din" data-dk="work" data-did="'+esc(x.id)+'" type="text" value="'+esc(x.text||'')+'" placeholder="العمل المنجز">'+
         '<button class="dx" data-act="daily-del" data-dk="work" data-id="'+esc(x.id)+'" aria-label="حذف">✕</button></div></div>';
     }).join('')+'</div>';
-    h+='<div class="tiny muted" style="margin:6px 2px 0">اختار البند من القايمة عشان التقرير يتجمع تحت بعضه: '+esc(d.groups.map(function(g){return g.phase}).join(' · ')||'—')+'</div>';
+    h+='<div class="tiny muted" style="margin:6px 2px 0">اختر البند من القائمة ليتجمع التقرير تحت بعضه: '+esc(d.groups.map(function(g){return g.phase}).join(' · ')||'—')+'</div>';
   }
   /* 5) الصور */
   var phIds=dayPhotoIds(p,rec);
@@ -4288,12 +4288,12 @@ function tabDaily(p){
   var itsQ=itemsOf(p.id).filter(function(x){return num(x.qty)>0||isHataUnit(x.unit)||x.daysOn===true});
   if(!itsQ.length){
     h+='<div class="sec-head"><h2>٤ب. الكميات المنفذة النهاردة</h2><button class="btn sm" data-act="daily-lib-add">+ بند من المكتبة</button></div>';
-    h+='<div class="card">'+emptyBox('مفيش بنود','اختار البنود من المكتبة، واكتب المنفذ النهاردة بس')+'</div>';
+    h+='<div class="card">'+emptyBox('لا توجد بنود','اختار البنود من المكتبة، واكتب المنفذ النهاردة بس')+'</div>';
   }
   if(itsQ.length){
     var pctNow=pctInfo(p.id);
     h+='<div class="sec-head"><h2>٤ب. الكميات المنفذة النهاردة</h2><button class="btn sm" data-act="daily-lib-add">+ بند من المكتبة</button></div>';
-    if(pctNow.over>0)h+='<div class="callout">فيه '+pctNow.over+' بند المنفذ فيه أكتر من الكمية الكلية — راجع الأرقام، غالباً فيه غلطة في الكتابة.</div>';
+    if(pctNow.over>0)h+='<div class="callout">فيه '+pctNow.over+' بند المنفذ فيه أكثر من الكمية الكلية — راجع الأرقام، غالباً هناك خطأ في الكتابة.</div>';
     var recent=recentItems(p.id);
     if(recent.length){
       h+='<div style="margin:0 2px 8px"><div class="tiny muted" style="margin-bottom:5px">آخر بنود استخدمتها</div>'+
@@ -4328,8 +4328,8 @@ function tabDaily(p){
         '</div>';
     }).join('')+'</div>';
   }
-  h+='<div class="sec-head"><h2>٤ج. شغل مش من المكتبة</h2><button class="btn sm" data-act="daily-add-free">+ ضيف سطر</button></div>';
-  if(!(rec.free||[]).length)h+='<div class="card">'+emptyBox('مفيش سطور حرة','اكتب أي شغل مش موجود في المكتبة — وصف وكمية، من غير سعر')+'</div>';
+  h+='<div class="sec-head"><h2>٤ج. عمل غير موجود في المكتبة</h2><button class="btn sm" data-act="daily-add-free">+ ضيف سطر</button></div>';
+  if(!(rec.free||[]).length)h+='<div class="card">'+emptyBox('لا توجد سطور حرة','اكتب أي عمل غير موجود في المكتبة — وصف وكمية، بدون سعر')+'</div>';
   else{
     h+='<div class="card tight">'+(rec.free||[]).map(function(x){
       return '<div class="ditem"><div class="dline">'+
@@ -4344,13 +4344,13 @@ function tabDaily(p){
   h+='<div class="sec-head"><h2>٥. صور النهاردة</h2><span class="sh-sub">بتطلع في التقرير</span></div>';
   h+='<div class="card">';
   if(!phIds.length){
-    h+=emptyBox('مفيش صور','صوّر الشغل من الموقع، والصورة بتطلع في تقرير المكتب');
+    h+=emptyBox('لا توجد صور','صوّر الشغل من الموقع، والصورة بتطلع في تقرير المكتب');
   }else{
     h+='<div class="pgrid">'+phIds.map(function(id){
       return '<div class="pcell"><img data-photo="'+id+'" alt="" src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27/%3E">'+
         '<button class="pdel" data-act="daily-photo-del" data-id="'+id+'">×</button></div>';
     }).join('')+'</div>';
-    if(phIds.length>12)h+='<div class="tiny muted">أول ١٢ صورة بس اللي تتحط في الـ PDF — الباقي موجود في صور المشروع</div>';
+    if(phIds.length>12)h+='<div class="tiny muted">أول ١٢ صورة فقط تُضاف في الـ PDF — والباقي موجود في صور المشروع</div>';
     h+='<div style="display:flex;gap:8px;margin-top:8px">'+
       '<button class="btn sm ghost" data-act="daily-photo-share" style="flex:1">ابعت الصور</button>'+
       '<button class="btn sm ghost" data-act="daily-photo-save" style="flex:1">نزّل الصور</button></div>';
@@ -4359,11 +4359,11 @@ function tabDaily(p){
     '<button class="btn sm" data-act="daily-photo-cam" style="flex:1">📷 صوّر</button>'+
     '<button class="btn sm ghost" data-act="daily-photo-gal" style="flex:1">🖼 من المعرض</button></div>';
   if(phIds.length)h+='<div style="height:8px"></div><button class="btn sm ghost" data-act="daily-photo-pick">+ من صور المشروع</button>';
-  h+='<div class="tiny muted" style="margin-top:8px;line-height:1.9">الصور بتتحفظ على تليفونك مع المشروع، ومش بتطلع في لينك العميل.</div>';
+  h+='<div class="tiny muted" style="margin-top:8px;line-height:1.9">تُحفظ الصور على هاتفك مع المشروع، ولا تظهر في رابط العميل.</div>';
   h+='</div>';
   /* ملاحظات */
   h+='<div class="sec-head"><h2>ملاحظات</h2><span class="sh-sub">اختياري</span></div>';
-  h+='<div class="card"><textarea id="dy-note" rows="3" placeholder="أي حاجة تحب تقولها للمكتب">'+esc(rec.note||'')+'</textarea></div>';
+  h+='<div class="card"><textarea id="dy-note" rows="3" placeholder="أي شيء تحب أن تقوله للمكتب">'+esc(rec.note||'')+'</textarea></div>';
   /* الإرسال */
   h+='<div class="sec-head"><h2>تقرير المكتب</h2><span class="sh-sub">بالأسعار والمؤن</span></div>';
   h+='<div class="card"><div class="dprev" style="max-height:150px;overflow:auto">'+esc(dailyText(p,rec,true))+'</div></div>';
@@ -4379,7 +4379,7 @@ function tabDaily(p){
   if(String(p.phone||'').trim()){
     h+='<button class="btn" data-act="daily-client-pdf" data-id="'+p.id+'">'+IC.doc+' تصدير PDF للعميل</button>';
   }else{
-    h+='<div class="callout">مفيش رقم عميل مسجل — التصدير للعميل يشتغل بعد ما تكتب رقمه في المشروع.</div>';
+    h+='<div class="callout">لا يوجد رقم عميل مسجل — يعمل التصدير للعميل بعد كتابة رقمه في المشروع.</div>';
   }
   h+='<div style="height:8px"></div><div style="display:flex;gap:8px">'+
      '<button class="btn sm soft" data-act="daily-client-copy" data-id="'+p.id+'" style="flex:1">'+IC.copy+' انسخ</button>'+
@@ -4388,9 +4388,9 @@ function tabDaily(p){
      '</div>';
   h+='<div style="height:8px"></div>';
   h+='<button class="btn ghost" data-act="speak" data-key="daily" data-read="#dy-prev" data-id="'+p.id+'">🔊 اسمع التقرير</button>';
-  h+='<div class="sec-head"><h2>النص اللي هيتبعت</h2><span class="sh-sub">ده اللي المكتب هيقراه</span></div>';
+  h+='<div class="sec-head"><h2>النص اللي هيتبعت</h2><span class="sh-sub">هذا ما سيقرأه المكتب</span></div>';
   h+='<div class="sec-head"><h2>التقرير</h2></div>';
-  h+=switchRow('dy-prices','إظهار الأسعار في تقرير المكتب','مقفول = تقرير المكتب بيطلع بالكميات بس من غير فلوس. تقرير العميل مش فيه أسعار خالص في الحالتين.',!!rec.showPrices);
+  h+=switchRow('dy-prices','إظهار الأسعار في تقرير المكتب','مقفول = يخرج تقرير المكتب بالكميات فقط بدون مبالغ. تقرير العميل لا أسعار فيه على الإطلاق في الحالتين.',!!rec.showPrices);
   h+='<div class="card"><div class="dprev" id="dy-prev">'+esc(dailyText(p,rec,!!rec.showPrices))+'</div></div>';
   return h;
 }
@@ -4398,8 +4398,8 @@ function tabDaily(p){
 function tabMats(p){
   var mats=pricesOf(p.id,'mat'),thaw=pricesOf(p.id,'thaw');
   var h=head('أسعار الخامات','ضيف مادة','add-price');
-  if(S.projects.length>1)h+='<button class="btn ghost" data-act="copy-prices" style="margin-bottom:10px">انسخ أسعار مشروع تاني</button>';
-  h+='<div class="tiny muted" style="margin:-2px 2px 9px;line-height:1.9">دي أسعار المشروع ده لوحده. اكتب الأسعار اللي عندك ودوس «حفظ الأسعار» مرة واحدة تحت.</div>';
+  if(S.projects.length>1)h+='<button class="btn ghost" data-act="copy-prices" style="margin-bottom:10px">انسخ أسعار مشروع آخر</button>';
+  h+='<div class="tiny muted" style="margin:-2px 2px 9px;line-height:1.9">هذه أسعار هذا المشروع وحده. اكتب الأسعار التي عندك واضغط «حفظ الأسعار» مرة واحدة بالأسفل.</div>';
   function block(title,list,grp,emptyT,emptyS){
     var o='<div class="sec-head"><h2>'+title+'</h2></div>';
     if(!list.length)o+='<div class="card">'+emptyBox(emptyT,emptyS)+'</div>';
@@ -4428,9 +4428,9 @@ function tabMats(p){
     }).join('')+'</div>';
     return o;
   }
-  h+=block('الخامات والمون',mats,'mat','مفيش خامات','ضيف أسمنت ورمل وطوب وسقالة');
-  h+=block('أسعار التشوين',thaw,'thaw','مفيش بنود تشوين','ضيف نقلة رمل أو طن أسمنت');
-  h+='<div class="tiny muted center" style="margin-top:9px">دوس «السعر» على أي صنف وتكتب سعره — بيتحفظ على طول في المشروع ده لوحده</div>';
+  h+=block('الخامات والمون',mats,'mat','لا توجد خامات','ضيف أسمنت ورمل وطوب وسقالة');
+  h+=block('أسعار التشوين',thaw,'thaw','لا توجد بنود تشوين','ضيف نقلة رمل أو طن أسمنت');
+  h+='<div class="tiny muted center" style="margin-top:9px">اضغط «السعر» على أي صنف واكتب سعره — يُحفظ فوراً في هذا المشروع وحده</div>';
   return h;
 }
 
@@ -4468,7 +4468,7 @@ function rlogRowsHTML(){
     return '<button class="btn sm '+(RLOGF===c[0]?'':'ghost')+'" data-act="rlog-filter" data-f="'+c[0]+'">'+c[1]+'</button>';
   }).join(' ');
   var h='<div style="display:flex;gap:6px;margin-bottom:10px">'+chips+'</div>';
-  if(!arr.length)return h+'<div class="tiny muted center">مفيش تقارير مسجلة لسه</div>';
+  if(!arr.length)return h+'<div class="tiny muted center">لا توجد تقارير مسجلة بعد</div>';
   h+='<div class="card tight">'+arr.slice(0,60).map(function(x){
     var sent=x.status==='sent';
     return '<div class="row">'+
@@ -4489,16 +4489,16 @@ function viewSettings(){
   h+='<div class="card">'+
       '<div style="font-size:13.5px;font-weight:800;margin-bottom:5px">شارك التطبيق أو نزّله على تليفونك</div>'+
       '<div class="tiny muted" style="line-height:1.9;margin-bottom:10px">'+
-        (ENV.quickLock?'النسخة اللي بتفتحها من الملفات هي اللي بتحفظ بياناتك من غير نت.':'إنت فاتح التطبيق من مرفق/رابط، والوضع ده مش بيحفظ حاجة. نزّل نسخة منه وافتحها من الملفات — ساعتها بياناتك بتتحفظ.' )+
+        (ENV.quickLock?'النسخة التي تفتحها من الملفات هي التي تحفظ بياناتك بدون إنترنت.':'أنت تفتح التطبيق من مرفق أو رابط، وهذا الوضع لا يحفظ شيئاً. نزّل نسخة منه وافتحها من الملفات — عندها تُحفظ بياناتك.' )+
       '</div>'+
       '<button class="btn" data-act="share-app">'+IC.up+' مشاركة التطبيق</button>'+
-      '<div class="tiny muted" style="margin-top:6px">هتفتح قائمة تطبيقات تليفونك — واتساب، ماسنجر، تليجرام، أي حاجة. التطبيق بيروح كملف كامل، مش لينك.</div>'+
+      '<div class="tiny muted" style="margin-top:6px">ستفتح قائمة تطبيقات هاتفك — واتساب، ماسنجر، تيليجرام، أي شيء. ينتقل التطبيق كملف كامل، وليس رابطاً.</div>'+
       '<div style="height:10px"></div>'+
       '<button class="btn ghost" data-act="download-app">'+IC.dl+' حمّل نسخة تجريبية</button>'+
       '<div style="height:8px"></div>'+
       shareStateHTML()+
       (SELF.state==='none'?'':'<div style="height:10px"></div>'+selfStepsHTML())+
-      (ENV.quickLock?'':'<div class="tiny muted" style="margin-top:9px">عندك بيانات في الجلسة دي؟ صدّر «نسخة عادية» الأول، وبعد ما تفتح النسخة الجديدة استوردها.</div>')+
+      (ENV.quickLock?'':'<div class="tiny muted" style="margin-top:9px">هل عندك بيانات في هذه الجلسة؟ صدّر «نسخة عادية» أولاً، وبعد فتح النسخة الجديدة استوردها.</div>')+
     '</div>';
   if(window.CLOUDV){
     var cvOn=CLOUDV.signedIn(),cvMail=(CLOUDV.mail?CLOUDV.mail():'')||'';
@@ -4510,15 +4510,15 @@ function viewSettings(){
         '<div style="font-size:13.5px;font-weight:800;margin-bottom:5px">'+(cvOn?'حسابك مربوط':'اربط حسابك وارفع شغلك')+'</div>'+
         (cvOn?('<div class="tiny" style="line-height:2;margin-bottom:8px"><b>الاسم:</b> '+esc(cvName||'—')+'<br><b>الإيميل:</b> '+esc(cvMail||'—')+'</div>'):'')+
         '<div class="tiny muted" style="line-height:1.9;margin-bottom:10px">'+
-          (cvOn?('مسجّل بـ '+esc(cvMail)+' — شغلك بيترفع مشفّر على حسابك، وأي جهاز تاني بيدخل بنفس الإيميل ونفس الـ PIN بيشوفه.')
-               :'شغلك على الجهاز ده بس الآن. اربطه بحسابك عشان يترفع مشفّر وتلاقيه على أي جهاز تاني — بنفس الـ PIN.')+
+          (cvOn?('مسجّل بـ '+esc(cvMail)+' — يُرفع عملك مشفّراً على حسابك، وأي جهاز آخر يدخل بنفس البريد ونفس الـ PIN يراه.')
+               :'عملك على هذا الجهاز فقط الآن. اربطه بحسابك ليُرفع مشفّراً وتجده على أي جهاز آخر — بنفس الـ PIN.')+
         '</div>'+
         (cvOn?'<button class="btn" data-act="cloud-push">ارفع شغلي على حسابي الآن</button>'
              :'<button class="btn" data-act="cloud-link">اربط حسابي وارفع شغلي</button>')+
         '<div style="height:8px"></div>'+
         (cvOn?'<button class="btn ghost" data-act="cloud-out">تسجيل خروج من الحساب</button>':'')+
-        '<div class="tiny muted" style="margin-top:7px">اللي على السيرفر مشفّر بالـ PIN بتاعك — إحنا مش بنشوفه.</div>'+
-        (cvOn?'<div class="tiny" style="margin-top:5px;font-weight:700;color:#17695e">'+(cvSync?'آخر رفع: '+syncWhen(cvSync):'لسه مرفعتش شغلك من الجهاز ده')+'</div>':'')+
+        '<div class="tiny muted" style="margin-top:7px">ما على السيرفر مشفّر بالـ PIN الخاص بك — ولا نراه.</div>'+
+        (cvOn?'<div class="tiny" style="margin-top:5px;font-weight:700;color:#17695e">'+(cvSync?'آخر رفع: '+syncWhen(cvSync):'لم ترفع عملك من هذا الجهاز بعد')+'</div>':'')+
         (cvOn?'<div class="tiny muted" style="margin-top:4px">'+phSummary()+'</div>'+
               '<div style="height:8px"></div><button class="btn ghost" data-act="cloud-phsync">زامن الصور الآن</button>':'')+
       '</div>';
@@ -4540,57 +4540,57 @@ function viewSettings(){
     h+='<button class="btn ghost" data-act="change-pin">تغيير الـ PIN</button>';
     h+='<div style="height:9px"></div>';
     h+='<button class="btn ghost" data-act="new-recovery">كود استرجاع جديد</button>';
-    h+='<div class="tiny muted" style="margin:8px 2px 0">لما تعمل كود جديد، القديم بيبقى مش شغال.</div>';
+    h+='<div class="tiny muted" style="margin:8px 2px 0">عند إنشاء كود جديد، يصبح القديم غير صالح.</div>';
   }else{
     h+='<div class="card" style="display:flex;align-items:center;gap:11px">'+
         '<div class="lockic" style="background:#fdf2e4;color:#b45309">'+IC.lock+'</div>'+
-        '<div style="flex:1;min-width:0"><b style="font-size:14px">مفيش قفل على المتصفح ده</b>'+
-        '<div class="tiny muted">المتصفح مش بيسمح بالتخزين هنا، فالتطبيق شغال في الذاكرة: مفيش PIN، والبيانات بتضيع لما تقفل الصفحة. افتح الملف من التحميلات عشان يبقى فيه تخزين وقفل.</div></div>'+
+        '<div style="flex:1;min-width:0"><b style="font-size:14px">لا يوجد قفل على هذا المتصفح</b>'+
+        '<div class="tiny muted">المتصفح لا يسمح بالتخزين هنا، فالتطبيق يعمل في الذاكرة: لا PIN، والبيانات تضيع عند إغلاق الصفحة. افتح الملف من التنزيلات ليكون هناك تخزين وقفل.</div></div>'+
       '</div>';
   }
   h+='<div class="sec-head"><h2>المكتبة</h2></div>';
   h+='<div class="card"><div class="tiny" style="line-height:1.9;font-weight:700;margin-bottom:8px">'+esc(tplVerLine())+'</div>'+
       '<button class="btn soft" data-act="tpl-reset">تحديث المكتبة</button>'+
       (libTrash().length?('<div style="margin-top:9px;background:#fff7ed;border:1px solid #fdba74;border-radius:10px;padding:9px 11px"><div class="tiny" style="color:#9a3412;font-weight:900;line-height:1.9">في سلة محذوفات المكتبة: '+libTrash().length+' بند</div><button class="btn sm ghost" data-act="lib-trash" style="width:100%;margin-top:7px;padding:9px 12px">افتح سلة المحذوفات</button></div>'):'')+
-      '<div class="tiny muted" style="margin-top:7px;line-height:1.9">بيستبدل المكتبة المحفوظة على الجهاز بالنسخة الجديدة اللي في التطبيق. هيتغير شكل المكتبة فقط — مشاريعك وتقاريرك وصورك وإعداداتك زي ما هي. البنود اللي ضفتها بنفسك في «بنودي الخاصة» بتفضل.</div></div>';
+      '<div class="tiny muted" style="margin-top:7px;line-height:1.9">يستبدل المكتبة المحفوظة على الجهاز بالنسخة الجديدة التي في التطبيق. يتغير شكل المكتبة فقط — مشاريعك وتقاريرك وصورك وإعداداتك كما هي. البنود التي أضفتها بنفسك في «بنودي الخاصة» تبقى.</div></div>';
   h+='<div class="sec-head"><h2>قايمة بنود الأنواع</h2></div>';
   h+='<button class="btn ghost" data-act="tpl-open" data-k="villa">'+IC.edit+' قايمة البنود الجاهزة (لكل نوع)</button>';
-  h+='<div class="tiny muted" style="margin:7px 2px 11px">اللي بتتقترح لما تعمل مشروع جديد. تعدّل فيها براحتك، وأي بند تضيفه بنفسك في مشروع بيدخلها أوتوماتيك.</div>';
+  h+='<div class="tiny muted" style="margin:7px 2px 11px">التي تُقترح عند إنشاء مشروع جديد. عدّلها كما تريد، وأي بند تضيفه بنفسك في مشروع يدخلها تلقائياً.</div>';
   h+='<div class="sec-head"><h2>النسخ الاحتياطي</h2></div>';
   h+='<button class="btn" data-act="export-full">'+IC.dl+' تصدير نسخة</button>';
-  h+='<div class="tiny muted" style="margin:7px 2px 11px">ملف واحد فيه كل حاجة: المشاريع والبنود والتقارير والصور. '+(ENV.quickLock?'بيفتح بالـ PIN أو كود الاسترجاع بتاعك بس، وينفع تبعته لنفسك على واتساب أو تحفظه في الدرايف.':'')+'</div>';
+  h+='<div class="tiny muted" style="margin:7px 2px 11px">ملف واحد فيه كل حاجة: المشاريع والبنود والتقارير والصور. '+(ENV.quickLock?'يُفتح بالـ PIN أو كود الاسترجاع الخاص بك فقط، ويمكن إرساله لنفسك على واتساب أو حفظه في الدرايف.':'')+'</div>';
   if(ENV.quickLock){
     h+='<button class="btn soft" data-act="export-enc">تصدير البيانات بس (من غير صور)</button>';
-    h+='<div class="tiny muted" style="margin:7px 2px 11px">الملف بيفتح بالـ PIN أو كود الاسترجاع بتاعك بس — حد تاني مايقدرش يقراه.</div>';
+    h+='<div class="tiny muted" style="margin:7px 2px 11px">الملف يُفتح بالـ PIN أو كود الاسترجاع الخاص بك فقط — لا يقدر أحد آخر على قراءته.</div>';
   }
   h+='<button class="btn soft" data-act="export-plain">تصدير نسخة عادية (غير مشفّرة)</button>';
-  h+='<div class="tiny muted" style="margin:7px 2px 11px;color:#a33">الملف ده مفتوح — أي حد يفتحه يقرأ كل بياناتك وأسعارك.</div>';
+  h+='<div class="tiny muted" style="margin:7px 2px 11px;color:#a33">هذا الملف مفتوح — أي شخص يفتحه يقرأ كل بياناتك وأسعارك.</div>';
   h+='<label class="btn ghost" for="import-file">'+IC.up+' استيراد نسخة</label>';
   h+='<input id="import-file" type="file" accept=".json,application/json" style="display:none">';
-  h+='<div class="tiny muted center" style="margin-top:8px">الاستيراد بيستبدل كل البيانات الحالية باللي في الملف</div>';
-  h+='<div class="tiny muted center" style="margin-top:6px;line-height:1.9">«تصدير نسخة» بينزّل ملف واحد فيه كل حاجة. لو فتحت التطبيق من لينك تاني أو جهاز تاني، استورد الملف ده وهتلاقي شغلك كله زي ما هو.</div>';
-  h+='<div class="sec-head"><h2>بيانات المثال</h2><span class="sh-sub">'+(demoCount?demoCount+' مشروع':'مش محمّل')+'</span></div>';
-  h+='<div class="tiny muted" style="margin:0 2px 8px">التطبيق بيبدأ فاضي. المثال مشروع جاهز تقدر تشوف بيه شكل الشغل، وتشيله في أي وقت من غير ما يأثر على شغلك.</div>';
+  h+='<div class="tiny muted center" style="margin-top:8px">الاستيراد يستبدل كل البيانات الحالية بالتي في الملف</div>';
+  h+='<div class="tiny muted center" style="margin-top:6px;line-height:1.9">«تصدير نسخة» ينزّل ملفاً واحداً فيه كل شيء. إذا فتحت التطبيق من رابط آخر أو جهاز آخر، استورد هذا الملف وستجد عملك كله كما هو.</div>';
+  h+='<div class="sec-head"><h2>بيانات المثال</h2><span class="sh-sub">'+(demoCount?demoCount+' مشروع':'غير محمّل')+'</span></div>';
+  h+='<div class="tiny muted" style="margin:0 2px 8px">يبدأ التطبيق فارغاً. المثال مشروع جاهز يمكنك أن ترى به شكل العمل، وتحذفه في أي وقت دون أن يؤثر على عملك.</div>';
   h+='<button class="btn soft" data-act="load-demo">'+IC.dl+' حمّل المشروع التجريبي</button>';
   if(demoCount)h+='<div style="height:8px"></div><button class="btn danger" data-act="wipe-demo">'+IC.trash+' امسح بيانات المثال</button>';
   h+='<div style="height:9px"></div>';
   h+='<button class="btn danger" data-act="wipe-all">'+IC.trash+' امسح كل البيانات</button>';
   h+='<div class="sec-head"><h2>إزاي تستخدمه</h2></div>';
   h+='<div class="card tiny" style="line-height:1.9;color:#4d5f70">'+
-      '1. ضيف المشروع من زر + في شاشة المشاريع.<br>'+
-      '2. جوّه المشروع: سجّل <b>البنود</b> (الكمية × السعر) — دي اللي بتكوّن قيمة العقد.<br>'+
-      '3. <b>المراحل والمهام</b> بالترتيب اللي بتشتغل بيه، وكل مهمة ليها صنايعي وتكلفة وحالة.<br>'+
-      '4. <b>الدفعات</b> اللي استلمتها و<b>المصروفات</b> اللي دفعتها.<br>'+
+      '1. أضف المشروع من زر + في شاشة المشاريع.<br>'+
+      '2. داخل المشروع: سجّل <b>البنود</b> (الكمية × السعر) — وهي التي تكوّن قيمة العقد.<br>'+
+      '3. <b>المراحل والمهام</b> بالترتيب الذي تعمل به، ولكل مهمة صنايعي وتكلفة وحالة.<br>'+
+      '4. <b>الدفعات</b> التي استلمتها و<b>المصروفات</b> التي دفعتها.<br>'+
       '5. <b>المخططات</b>: مخطط لكل دور ولكل نوع (سباكة، كهرباء، جبسم بورد...)، و<b>النقاط</b> مربوطة بالمخطط.<br>'+
-      '6. <b>الملخص</b> بيحسب الكاش والمستحق لك وعليك لوحده.<br>'+
-      '7. حدّد <b>مواعيد الدفعات</b> في تبويب الدفعات — التقرير بيوضّح للعميل اتدفع إيه والباقي وكام ومستحق امتى.<br>'+
+      '6. <b>الملخص</b> يحسب الكاش والمستحق لك وعليك تلقائياً.<br>'+
+      '7. حدّد <b>مواعيد الدفعات</b> في تبويب الدفعات — يوضّح التقرير للعميل ما دُفع والباقي وقيمته وموعد استحقاقه.<br>'+
       '8. من تبويب <b>الصور</b> صوّر كل مرحلة (بتتضغط وبتتحفظ على التليفون) — والتقرير بيذكرها.<br>'+
-      '9. في كل بند اكتب <b>سعر الشركة</b> (اللي بتتحاسب بيه العميل) و<b>سعر الصنايعي</b> (اللي بتدفعه إنت) — الفرق بينهم هو هامشك.<br>'+
-      '10. تاب <b>التسعير</b> فيه نسبة <b>هالك البضاعة</b> ونسبة <b>زيادة الخسائر</b> — التانية بتتزود على العقد وبتشوف الفرق قبل الحفظ.<br>'+
-      '11. <b>المخططات</b>: تختار ملف المخطط (PDF أو صورة) ويتحفظ مشفّر جوه التطبيق — مش محتاج لينكات.<br>'+
-      '12. <b>التقرير</b> فيه «نسخة العميل PDF» — بيطلع تقرير منسّق بالصور والمراحل والدفعات، تحفظه من مربع الطباعة «حفظ كـ PDF» وتبعته للعميل. وفيه أيضاً «اعرض للعميل» و«رسالة قصيرة». كلهم مفيهمش أي أرقام داخلية.'+
+      '9. في كل بند اكتب <b>سعر الشركة</b> (الذي تحاسب به العميل) و<b>سعر الصنايعي</b> (الذي تدفعه أنت) — والفرق بينهما هو هامشك.<br>'+
+      '10. تبويب <b>التسعير</b> فيه نسبة <b>هالك البضاعة</b> ونسبة <b>زيادة الخسائر</b> — والثانية تُضاف على العقد وترى الفرق قبل الحفظ.<br>'+
+      '11. <b>المخططات</b>: تختار ملف المخطط (PDF أو صورة) ويُحفظ مشفّراً داخل التطبيق — لا تحتاج روابط.<br>'+
+      '12. <b>التقرير</b> فيه «نسخة العميل PDF» — يخرج تقرير منسّق بالصور والمراحل والدفعات، تحفظه من مربع الطباعة «حفظ كـ PDF» وترسله للعميل. وفيه أيضاً «اعرض للعميل» و«رسالة قصيرة». وكلها بلا أي أرقام داخلية.'+
       '</div>';
-  h+='<div class="tiny muted" style="margin:2px 2px 10px;line-height:1.9">13. <b>النسخة الكاملة</b> — من «الإعدادات» ← «نسخة كاملة (البيانات + الصور)» بيطلعلك ملف واحد فيه كل حاجة. ابعته لنفسك على واتساب أو احفظه في الدرايف. ولما تغيّر التليفون: نزّل التطبيق، وبعد ما تفتحه استورد الملف من نفس الشاشة.</div>';
+  h+='<div class="tiny muted" style="margin:2px 2px 10px;line-height:1.9">13. <b>النسخة الكاملة</b> — من «الإعدادات» ← «نسخة كاملة (البيانات + الصور)» يخرج لك ملف واحد فيه كل شيء. أرسله لنفسك على واتساب أو احفظه في الدرايف. وعند تغيير الهاتف: نزّل التطبيق، وبعد فتحه استورد الملف من نفس الشاشة.</div>';
   h+='<div class="tiny muted center" style="margin:14px 0 4px">تشطيباتي — نسخة 14.0 (محلي)</div>';
   h+='</main>'+nav('settings');
   return h;
@@ -4634,7 +4634,7 @@ var TPL_TYPES=[
   {k:'bld',n:'عمارة',ch:'ع',floors:true},
   {k:'land',n:'أرض أو لاندسكيب',ch:'أ',floors:false}
 ];
-var TPL_LIB=[{"s":"أعمال مؤقتة وتجهيز الموقع","mains":[{"n":"سقالات","subs":[{"n":"سقالات معدنية","u":"حطة/يوم","k":"خامة"},{"n":"سقالات خشبية","u":"حطة/يوم","k":"خامة"},{"n":"حراسة الموقع","u":"شهر"}]}],"b":0},{"s":"هدم وإزالة","mains":[{"n":"هدم","subs":[{"n":"أعمال الهدم","u":"م²","o":["تكسير حوائط","تكسير أرضيات","إزالة سيراميك أو رخام"],"oName":1,"oHint":"اختار نوع الهدم — الاسم في المشروع والتقرير بيتغير على الاختيار","h":"بند واحد للهدم، ومنه تختار نوع الشغل"},{"n":"قص وكور خرسانة (منشار)","u":"م.ط","h":"قص السقف والسلالم والكور بالمنشار — الوحدة تقدر تخليها عدد أو متر طولي من خانة الوحدة"},{"n":"فك أبواب وشبابيك (نجارة وألوميتال)","u":"عدد","o":["نجارة","ألوميتال"]}]}],"b":0},{"s":"مباني وخرسانة","mains":[{"n":"مباني","subs":[{"n":"مباني","u":"م²","h":"يشمل سور الحوش بالطوب","og":[{"k":"السماكة","v":["نص طوبة","طوبة كاملة"]},{"k":"نوع الطوب","v":["طوب أسمنتي مصمت (الآلي) 20×20×40","طوب أسمنتي مفرغ 20×20×40","طوب أحمر 20 (25×12×6)","طوب أحمر 24 (25×12×12)","طوب أحمر دوبل (25×12×24)"]}]}]},{"n":"خرسانة","subs":[{"n":"خرسانة عادية","u":"م²","h":"يشمل سور الحوش الخرساني"},{"n":"خرسانة مسلحة","u":"م²","og":[{"k":"نوع","v":["أساسات","أرضيات","سلالم"]}]},{"n":"خزان أرضي خرساني","u":"م³"}]}],"b":1},{"s":"رطوبة وعزل","mains":[{"n":"عزل","subs":[{"n":"عزل","u":"م²","og":[{"k":"النوع","v":["عزل شخشيخة","عزل روف"]}]},{"n":"غمر عزل ٤٨ ساعة","u":"مقطوعية"}]}],"b":0},{"s":"محارة وبياض","mains":[{"n":"محارة","subs":[{"n":"محارة حوائط","u":"م²","h":"الحوائط والأسقف بند واحد"},{"n":"بؤج وأوتار","u":"م.ط"},{"n":"طرطشة","u":"م²"}]}],"b":1},{"s":"بلاط وسيراميك ورخام","mains":[{"n":"بلاط","subs":[{"n":"بلاط","u":"م²","h":"النوع والمكان والسطح — والخارجي أرضيات بس","og":[{"k":"النوع","v":["سيراميك","بورسلين","حجر (واجهات)","إنترلوك","بلاط حماية","مشايات وممرات"]},{"k":"المكان","v":["داخلي","خارجي"]},{"k":"أرضيات / حوائط","v":["أرضيات","حوائط"]}]},{"n":"وزرة سيراميك","u":"م.ط"}]},{"n":"رخام وجرانيت","subs":[{"n":"رخام وجرانيت","u":"م²","og":[{"k":"النوع","v":["رخام","جرانيت"]},{"k":"المكان","v":["أرضيات","درج","حوائط"]}]},{"n":"وزرة رخام","u":"م.ط"},{"n":"جلاية رخام","u":"م²"}]},{"n":"أرضيات صناعية","subs":[{"n":"أرضيات صناعية","u":"م²","og":[{"k":"النوع","v":["HDF","LVT","إيبوكسي"]}]}]}],"b":1},{"s":"نجارة وأعمال خشب","mains":[{"n":"أبواب","subs":[{"n":"أبواب","u":"عدد","o":["أبواب خشب","باب مصفح"],"ul":1,"ulp":["حمام","مطبخ","غرفة"],"h":"اختار النوع: أبواب خشب (سهم المكان والعدد) أو باب مصفح (عدد بس)"}]},{"n":"مطابخ","subs":[{"n":"مطابخ","u":"م.ط"}]},{"n":"دواليب ونجارة","subs":[{"n":"دواليب","u":"م.ط","og":[{"k":"النوع","v":["مطبخ","غرفة نوم","غرفة ملابس","تحت السلم"]}]}]},{"n":"أسقف وأرضيات خشب","subs":[{"n":"سقف خشب","u":"م²","fl":1,"flp":["غرف","ريسبشن"]},{"n":"أرضيات خشب","u":"م²","fl":1,"flp":["غرف","ريسبشن"]},{"n":"باركيه","u":"م²","fl":1,"flp":["غرف","ريسبشن"]}]},{"n":"برجولات","subs":[{"n":"برجولات","u":"م²","og":[{"k":"النوع","v":["خشب","ألوميتال","حديد","خشب ونيون"]}]}]},{"n":"سلالم خشب","subs":[{"n":"سلم خشب","u":"عدد","fl":1,"flf":["أول","تاني","تالت"],"flp":["سلم"]}]}],"b":1},{"s":"ألوميتال وزجاج","mains":[{"n":"ألوميتال","subs":[{"n":"ألوميتال","u":"عدد","og":[{"k":"النوع","v":["شباك","باب","مطبخ","أوفيس أو بلكونة"]},{"k":"سلك منخل","v":["بدون","مع سلك منخل"]}]}]},{"n":"زجاج","subs":[{"n":"زجاج سيكوريت","u":"م²"},{"n":"سلم","u":"م²"},{"n":"درابزين","u":"م²"},{"n":"واجهة","u":"م²"},{"n":"قطوع","u":"م²"}]}],"b":0},{"s":"حديد وحدادة","mains":[{"n":"حديد وكرتال","subs":[{"n":"حديد وكرتال","u":"عدد","h":"يشمل البوابة الرئيسية وسور الحوش الحديد","og":[{"k":"النوع","v":["شباك","باب","بوابة","جراج"]}]}]},{"n":"شبك ومشغولات","subs":[{"n":"شبك وسلك","u":"م²"},{"n":"كريتال ومشغولات","u":"م.ط"}]},{"n":"سلالم حديد","subs":[{"n":"سلم حديد","u":"م.ط"}]}],"b":0},{"s":"كهرباء","mains":[{"n":"كهرباء تأسيس","subs":[{"n":"تأسيس كهرباء","u":"نقطة","fl":1,"h":"يشمل الخراطيم والكابلات والسلك واللوحة والعلب والمفاتيح والنقط، وتغذية المصعد بالتيار الثلاثي، وتأسيس الإنتركم وتأسيس كهرباء باب الجراج الأوتوماتيك"},{"n":"تأريض","u":"نقطة"},{"n":"أوت دور","u":"نقطة","ul":1,"ulp":["إضاءة لاند سكيب","برجولا","شلال","ممرات","ممرات جانبية","كهرباء الجراج بالباب الأوتوماتيك","إنتركم"]}]},{"n":"كهرباء فينش","subs":[{"n":"فينش كهرباء","u":"نقطة","fl":1},{"n":"تأريض","u":"نقطة"},{"n":"أوت دور","u":"نقطة","ul":1,"ulp":["إضاءة لاند سكيب","برجولا","شلال","ممرات","ممرات جانبية","كهرباء الجراج بالباب الأوتوماتيك","إنتركم"]}]},{"n":"كهرباء","subs":[{"n":"كاميرات وانتركم","u":"عدد","h":"الكاميرات تنفيذ وفينش هنا — والإنتركم تأسيسه في «تأسيس كهرباء» وتركيبه في «أجهزة سمارت هوم»"}]}],"b":1},{"s":"سباكة","mains":[{"n":"سباكة تأسيس","subs":[{"n":"سباكة تأسيس","u":"مقطوعية","ul":1,"ulp":["حمام","مطبخ","أوفيس","عزل حمام","اختبار العزل — ٤٨ ساعة"],"h":"يشمل التغذية والصرف والمواسير والمحابس والخزانات وطلمبة الرفع ومجموعة الضغط والبيارة وخط الطرد والصرف الخارجي وميول وصرف الجراج وعزل الحمامات","stages":["تأسيس حمام","تأسيس مطبخ","تأسيس أوفيس","روف صرف","صرف شخشيخة"]}]},{"n":"سباكة فينش","subs":[{"n":"سباكة فينش","u":"مقطوعية","ul":1,"ulp":["حمام","مطبخ","أوفيس","عزل حمام","اختبار العزل — ٤٨ ساعة"],"h":"يشمل الفينش والخلاطات والسخانات وربط الصرف على الشبكة العمومية واختبار الضغط والاستلام","stages":["خلاطات","سخانات","أطقم","اختبار ضغط"]}]}],"b":1},{"s":"تكييف وتهوية","mains":[{"n":"تكييف","subs":[{"n":"تأسيس تكييف","u":"عدد","h":"يشمل النحاس والمواسير والصاج وتركيب الوحدة الداخلية والخارجية","og":[{"k":"النوع","v":["إسبليت","كونسيلد"]}],"stages":["مواسير نحاس","دكت صاج","تأسيس كهرباء التكييف"]},{"n":"فينش تكييف","u":"عدد","h":"يشمل الجريلات وفتحات الصيانة","og":[{"k":"النوع","v":["إسبليت","كونسيلد"]}],"stages":["تركيب الوحدات الداخلية","تركيب الوحدات الخارجية","تشغيل واختبار"]}]},{"n":"فاير سيستم","subs":[{"n":"فاير سيستم","u":"مقطوعية"}]}],"b":0},{"s":"جبس بورد وسيمينت بورد","mains":[{"n":"جبس بورد","subs":[{"n":"جبس بورد","u":"م²","h":"يشمل الأسقف والديكور وإطارات فتحات الصيانة والتركيب — بسعر واحد","og":[{"k":"المكان","v":["ريسبشن","غرف","مطبخ","حمام"]}]}]},{"n":"سيمينت بورد","subs":[{"n":"سيمينت بورد","u":"م²","og":[{"k":"المكان","v":["داخلي","خارجي"]}]}]}],"b":0},{"s":"دهانات","mains":[{"n":"نقاشة","subs":[{"n":"تأسيس نقاشة","u":"م²","fl":1,"flf":["أرضي","أول","تاني","تالت","رابع"],"flp":["ريسبشن","مطبخ","حوائط","أسقف","غرف","ماستر"],"h":"يشمل المعجون والسيلر والصنفرة والتنظيف"},{"n":"فينش نقاشة","u":"م²","fl":1,"flf":["أرضي","أول","تاني","تالت","رابع"],"flp":["ريسبشن","مطبخ","حوائط","أسقف","غرف","ماستر"],"h":"الدهان نفسه — داخلي/خارجي وتشطيب واجهة المبنى، والنوع تكتبه في الملاحظة"}]}],"b":0},{"s":"ستاير","mains":[{"n":"ستائر","subs":[{"n":"ستائر","u":"عدد","fl":1,"flf":["أرضي","أول","تاني","تالت","رابع"],"flp":["غرف","ريسبشن","مطبخ","حمامات"]}]},{"n":"شتر","subs":[{"n":"شتر (شيش، حصير)","u":"عدد","fl":1,"flf":["أرضي","أول","تاني","تالت","رابع"],"flp":["غرف","ريسبشن","مطبخ","حمامات"]}]}],"b":0},{"s":"سمارت هوم","mains":[{"n":"أجهزة سمارت هوم","subs":[{"n":"أجهزة سمارت هوم","u":"عدد","fl":1,"flf":["أرضي","أول","تاني","تالت","رابع"],"flp":["غرف","ماستر","ريسبشن","مطبخ"],"h":"الأجهزة نفسها وتركيبها وبرمجتها — تأسيس الإنتركم والكابلات في «تأسيس كهرباء»","og":[{"k":"النوع","v":["إضاءة ذكية","إنتركم","أكسس كنترول","باب جراج أوتوماتيك (موتور وتحكم)"]}]}]}],"b":0},{"s":"زراعة ولاندسكيب","mains":[{"n":"لاندسكيب","subs":[{"n":"تأسيس لاندسكيب","u":"م²","h":"مادة وخراطيم الري لأحواض الزرع في الجاردن الخلفي (اللاندسكيب الخلفي) + أحواض الزرع"},{"n":"فينش لاندسكيب","u":"م²","h":"تركيب كنترول التحكم + تركيب الرشاشات + تركيب المحابس + الزراعة (أي نوع) + رمي السماد"}]}],"b":0},{"s":"حمام سباحة وشلالات","mains":[{"n":"حمام سباحة","subs":[{"n":"حمام سباحة","u":"مقطوعية","h":"باكدج كامل من مقاول الحمام: الحفر والتأسيس والعزل والمواسير والكهرباء والسكيمر أو الأوفر فلو وتشطيب الحوض والفلتر والطلمبة والتعقيم والإضاءة وتعبئة المياه وأول تشغيل","o":["سكيمر","أوفر فلو","إنفينيتي","بلا زيرو (شاطئ)","سبا / جاكوزي"],"stages":["حفر","تأسيس وخرسانة","عزل","مواسير","كهرباء","تشطيب","فلتر وطلمبة","تعبئة وأول تشغيل"]}]},{"n":"شلالات","subs":[{"n":"تأسيس شلالات","u":"مقطوعية","h":"مباني أو خرسانة + كهرباء + سباكة (صرف وتغذية)"},{"n":"فينش شلالات","u":"مقطوعية","h":"تركيب رخام + تركيب حجر + تركيب المحابس + تركيب الاسبوتات الجدارية + تجربة الشلال"}]}],"b":0},{"s":"السطح كامل","mains":[{"n":"سطح","subs":[{"n":"روف درين ومزاريب","u":"م.ط"}]}],"b":0},{"s":"سلالم ومصعد","mains":[{"n":"مصعد","subs":[{"n":"غرفة ماكينة","u":"مقطوعية"},{"n":"توريد وتركيب المصعد","u":"عدد"},{"n":"تشطيب المصعد والأبواب","u":"عدد"}]}],"b":0},{"s":"أعمال أخرى وتفاصيل","mains":[{"n":"تفاصيل","subs":[{"n":"حماية الشغل الجاهز","u":"م²"},{"n":"حماية أرضيات ونجارة","u":"م²"}]},{"n":"إدارة الموقع","subs":[{"n":"مخالفة كومباوند","u":"مقطوعية","h":"بتتكتب بند بس لو حصلت مخالفة فعلًا — مفيش رسوم كومباوند"},{"n":"نظافة يومية","u":"شهر","h":"نظافة الموقع على طول فترة الشغل"},{"n":"رش حشرات","u":"مقطوعية","h":"حسب الاتفاق مع العميل"},{"n":"إكراميات عمال","u":"مقطوعية"},{"n":"استلام نهائي ومحضر","u":"مقطوعية"}]}],"b":0}];var TPL_VER=215;
+var TPL_LIB=[{"s":"أعمال مؤقتة وتجهيز الموقع","mains":[{"n":"سقالات","subs":[{"n":"سقالات معدنية","u":"حطة/يوم","k":"خامة"},{"n":"سقالات خشبية","u":"حطة/يوم","k":"خامة"},{"n":"حراسة الموقع","u":"شهر"}]}],"b":0},{"s":"هدم وإزالة","mains":[{"n":"هدم","subs":[{"n":"أعمال الهدم","u":"م²","o":["تكسير حوائط","تكسير أرضيات","إزالة سيراميك أو رخام"],"oName":1,"oHint":"اختار نوع الهدم — الاسم في المشروع والتقرير بيتغير على الاختيار","h":"بند واحد للهدم، ومنه تختار نوع الشغل"},{"n":"قص وكور خرسانة (منشار)","u":"م.ط","h":"قص السقف والسلالم والكور بالمنشار — الوحدة تقدر تخليها عدد أو متر طولي من خانة الوحدة"},{"n":"فك أبواب وشبابيك (نجارة وألوميتال)","u":"عدد","o":["نجارة","ألوميتال"]}]}],"b":0},{"s":"مباني وخرسانة","mains":[{"n":"مباني","subs":[{"n":"مباني","u":"م²","h":"يشمل سور الحوش بالطوب","og":[{"k":"السماكة","v":["نص طوبة","طوبة كاملة"]},{"k":"نوع الطوب","v":["طوب أسمنتي مصمت (الآلي) 20×20×40","طوب أسمنتي مفرغ 20×20×40","طوب أحمر 20 (25×12×6)","طوب أحمر 24 (25×12×12)","طوب أحمر دوبل (25×12×24)"]}]}]},{"n":"خرسانة","subs":[{"n":"خرسانة عادية","u":"م²","h":"يشمل سور الحوش الخرساني"},{"n":"خرسانة مسلحة","u":"م²","og":[{"k":"نوع","v":["أساسات","أرضيات","سلالم"]}]},{"n":"خزان أرضي خرساني","u":"م³"}]}],"b":1},{"s":"رطوبة وعزل","mains":[{"n":"عزل","subs":[{"n":"عزل","u":"م²","og":[{"k":"النوع","v":["عزل شخشيخة","عزل روف"]}]},{"n":"غمر عزل ٤٨ ساعة","u":"مقطوعية"}]}],"b":0},{"s":"محارة وبياض","mains":[{"n":"محارة","subs":[{"n":"محارة حوائط","u":"م²","h":"الحوائط والأسقف بند واحد"},{"n":"بؤج وأوتار","u":"م.ط"},{"n":"طرطشة","u":"م²"}]}],"b":1},{"s":"بلاط وسيراميك ورخام","mains":[{"n":"بلاط","subs":[{"n":"بلاط","u":"م²","h":"النوع والمكان والسطح — والخارجي أرضيات بس","og":[{"k":"النوع","v":["سيراميك","بورسلين","حجر (واجهات)","إنترلوك","بلاط حماية","مشايات وممرات"]},{"k":"المكان","v":["داخلي","خارجي"]},{"k":"أرضيات / حوائط","v":["أرضيات","حوائط"]}]},{"n":"وزرة سيراميك","u":"م.ط"}]},{"n":"رخام وجرانيت","subs":[{"n":"رخام وجرانيت","u":"م²","og":[{"k":"النوع","v":["رخام","جرانيت"]},{"k":"المكان","v":["أرضيات","درج","حوائط"]}]},{"n":"وزرة رخام","u":"م.ط"},{"n":"جلاية رخام","u":"م²"}]},{"n":"أرضيات صناعية","subs":[{"n":"أرضيات صناعية","u":"م²","og":[{"k":"النوع","v":["HDF","LVT","إيبوكسي"]}]}]}],"b":1},{"s":"نجارة وأعمال خشب","mains":[{"n":"أبواب","subs":[{"n":"أبواب","u":"عدد","o":["أبواب خشب","باب مصفح"],"ul":1,"ulp":["حمام","مطبخ","غرفة"],"h":"اختار النوع: أبواب خشب (سهم المكان والعدد) أو باب مصفح (عدد بس)"}]},{"n":"مطابخ","subs":[{"n":"مطابخ","u":"م.ط"}]},{"n":"دواليب ونجارة","subs":[{"n":"دواليب","u":"م.ط","og":[{"k":"النوع","v":["مطبخ","غرفة نوم","غرفة ملابس","تحت السلم"]}]}]},{"n":"أسقف وأرضيات خشب","subs":[{"n":"سقف خشب","u":"م²","fl":1,"flp":["غرف","ريسبشن"]},{"n":"أرضيات خشب","u":"م²","fl":1,"flp":["غرف","ريسبشن"]},{"n":"باركيه","u":"م²","fl":1,"flp":["غرف","ريسبشن"]}]},{"n":"برجولات","subs":[{"n":"برجولات","u":"م²","og":[{"k":"النوع","v":["خشب","ألوميتال","حديد","خشب ونيون"]}]}]},{"n":"سلالم خشب","subs":[{"n":"سلم خشب","u":"عدد","fl":1,"flf":["أول","تاني","تالت"],"flp":["سلم"]}]}],"b":1},{"s":"ألوميتال وزجاج","mains":[{"n":"ألوميتال","subs":[{"n":"ألوميتال","u":"عدد","og":[{"k":"النوع","v":["شباك","باب","مطبخ","أوفيس أو بلكونة"]},{"k":"سلك منخل","v":["بدون","مع سلك منخل"]}]}]},{"n":"زجاج","subs":[{"n":"زجاج سيكوريت","u":"م²"},{"n":"سلم","u":"م²"},{"n":"درابزين","u":"م²"},{"n":"واجهة","u":"م²"},{"n":"قطوع","u":"م²"}]}],"b":0},{"s":"حديد وحدادة","mains":[{"n":"حديد وكرتال","subs":[{"n":"حديد وكرتال","u":"عدد","h":"يشمل البوابة الرئيسية وسور الحوش الحديد","og":[{"k":"النوع","v":["شباك","باب","بوابة","جراج"]}]}]},{"n":"شبك ومشغولات","subs":[{"n":"شبك وسلك","u":"م²"},{"n":"كريتال ومشغولات","u":"م.ط"}]},{"n":"سلالم حديد","subs":[{"n":"سلم حديد","u":"م.ط"}]}],"b":0},{"s":"كهرباء","mains":[{"n":"كهرباء تأسيس","subs":[{"n":"تأسيس كهرباء","u":"نقطة","fl":1,"h":"يشمل الخراطيم والكابلات والسلك واللوحة والعلب والمفاتيح والنقط، وتغذية المصعد بالتيار الثلاثي، وتأسيس الإنتركم وتأسيس كهرباء باب الجراج الأوتوماتيك"},{"n":"تأريض","u":"نقطة"},{"n":"أوت دور","u":"نقطة","ul":1,"ulp":["إضاءة لاند سكيب","برجولا","شلال","ممرات","ممرات جانبية","كهرباء الجراج بالباب الأوتوماتيك","إنتركم"]}]},{"n":"كهرباء فينش","subs":[{"n":"فينش كهرباء","u":"نقطة","fl":1},{"n":"تأريض","u":"نقطة"},{"n":"أوت دور","u":"نقطة","ul":1,"ulp":["إضاءة لاند سكيب","برجولا","شلال","ممرات","ممرات جانبية","كهرباء الجراج بالباب الأوتوماتيك","إنتركم"]}]},{"n":"كهرباء","subs":[{"n":"كاميرات وانتركم","u":"عدد","h":"الكاميرات تنفيذ وفينش هنا — والإنتركم تأسيسه في «تأسيس كهرباء» وتركيبه في «أجهزة سمارت هوم»"}]}],"b":1},{"s":"سباكة","mains":[{"n":"سباكة تأسيس","subs":[{"n":"سباكة تأسيس","u":"مقطوعية","ul":1,"ulp":["حمام","مطبخ","أوفيس","عزل حمام","اختبار العزل — ٤٨ ساعة"],"h":"يشمل التغذية والصرف والمواسير والمحابس والخزانات وطلمبة الرفع ومجموعة الضغط والبيارة وخط الطرد والصرف الخارجي وميول وصرف الجراج وعزل الحمامات","stages":["تأسيس حمام","تأسيس مطبخ","تأسيس أوفيس","روف صرف","صرف شخشيخة"]}]},{"n":"سباكة فينش","subs":[{"n":"سباكة فينش","u":"مقطوعية","ul":1,"ulp":["حمام","مطبخ","أوفيس","عزل حمام","اختبار العزل — ٤٨ ساعة"],"h":"يشمل الفينش والخلاطات والسخانات وربط الصرف على الشبكة العمومية واختبار الضغط والاستلام","stages":["خلاطات","سخانات","أطقم","اختبار ضغط"]}]}],"b":1},{"s":"تكييف وتهوية","mains":[{"n":"تكييف","subs":[{"n":"تأسيس تكييف","u":"عدد","h":"يشمل النحاس والمواسير والصاج وتركيب الوحدة الداخلية والخارجية","og":[{"k":"النوع","v":["إسبليت","كونسيلد"]}],"stages":["مواسير نحاس","دكت صاج","تأسيس كهرباء التكييف"]},{"n":"فينش تكييف","u":"عدد","h":"يشمل الجريلات وفتحات الصيانة","og":[{"k":"النوع","v":["إسبليت","كونسيلد"]}],"stages":["تركيب الوحدات الداخلية","تركيب الوحدات الخارجية","تشغيل واختبار"]}]},{"n":"فاير سيستم","subs":[{"n":"فاير سيستم","u":"مقطوعية"}]}],"b":0},{"s":"جبس بورد وسيمينت بورد","mains":[{"n":"جبس بورد","subs":[{"n":"جبس بورد","u":"م²","h":"يشمل الأسقف والديكور وإطارات فتحات الصيانة والتركيب — بسعر واحد","og":[{"k":"المكان","v":["ريسبشن","غرف","مطبخ","حمام"]}]}]},{"n":"سيمينت بورد","subs":[{"n":"سيمينت بورد","u":"م²","og":[{"k":"المكان","v":["داخلي","خارجي"]}]}]}],"b":0},{"s":"دهانات","mains":[{"n":"نقاشة","subs":[{"n":"تأسيس نقاشة","u":"م²","fl":1,"flf":["أرضي","أول","تاني","تالت","رابع"],"flp":["ريسبشن","مطبخ","حوائط","أسقف","غرف","ماستر"],"h":"يشمل المعجون والسيلر والصنفرة والتنظيف"},{"n":"فينش نقاشة","u":"م²","fl":1,"flf":["أرضي","أول","تاني","تالت","رابع"],"flp":["ريسبشن","مطبخ","حوائط","أسقف","غرف","ماستر"],"h":"الدهان نفسه — داخلي/خارجي وتشطيب واجهة المبنى، والنوع تكتبه في الملاحظة"}]}],"b":0},{"s":"ستاير","mains":[{"n":"ستائر","subs":[{"n":"ستائر","u":"عدد","fl":1,"flf":["أرضي","أول","تاني","تالت","رابع"],"flp":["غرف","ريسبشن","مطبخ","حمامات"]}]},{"n":"شتر","subs":[{"n":"شتر (شيش، حصير)","u":"عدد","fl":1,"flf":["أرضي","أول","تاني","تالت","رابع"],"flp":["غرف","ريسبشن","مطبخ","حمامات"]}]}],"b":0},{"s":"سمارت هوم","mains":[{"n":"أجهزة سمارت هوم","subs":[{"n":"أجهزة سمارت هوم","u":"عدد","fl":1,"flf":["أرضي","أول","تاني","تالت","رابع"],"flp":["غرف","ماستر","ريسبشن","مطبخ"],"h":"الأجهزة نفسها وتركيبها وبرمجتها — تأسيس الإنتركم والكابلات في «تأسيس كهرباء»","og":[{"k":"النوع","v":["إضاءة ذكية","إنتركم","أكسس كنترول","باب جراج أوتوماتيك (موتور وتحكم)"]}]}]}],"b":0},{"s":"زراعة ولاندسكيب","mains":[{"n":"لاندسكيب","subs":[{"n":"تأسيس لاندسكيب","u":"م²","h":"مادة وخراطيم الري لأحواض الزرع في الجاردن الخلفي (اللاندسكيب الخلفي) + أحواض الزرع"},{"n":"فينش لاندسكيب","u":"م²","h":"تركيب كنترول التحكم + تركيب الرشاشات + تركيب المحابس + الزراعة (أي نوع) + رمي السماد"}]}],"b":0},{"s":"حمام سباحة وشلالات","mains":[{"n":"حمام سباحة","subs":[{"n":"حمام سباحة","u":"مقطوعية","h":"باكدج كامل من مقاول الحمام: الحفر والتأسيس والعزل والمواسير والكهرباء والسكيمر أو الأوفر فلو وتشطيب الحوض والفلتر والطلمبة والتعقيم والإضاءة وتعبئة المياه وأول تشغيل","o":["سكيمر","أوفر فلو","إنفينيتي","بلا زيرو (شاطئ)","سبا / جاكوزي"],"stages":["حفر","تأسيس وخرسانة","عزل","مواسير","كهرباء","تشطيب","فلتر وطلمبة","تعبئة وأول تشغيل"]}]},{"n":"شلالات","subs":[{"n":"تأسيس شلالات","u":"مقطوعية","h":"مباني أو خرسانة + كهرباء + سباكة (صرف وتغذية)"},{"n":"فينش شلالات","u":"مقطوعية","h":"تركيب رخام + تركيب حجر + تركيب المحابس + تركيب الاسبوتات الجدارية + تجربة الشلال"}]}],"b":0},{"s":"سلالم ومصعد","mains":[{"n":"مصعد","subs":[{"n":"غرفة ماكينة","u":"مقطوعية"},{"n":"توريد وتركيب المصعد","u":"عدد"},{"n":"تشطيب المصعد والأبواب","u":"عدد"}]}],"b":0},{"s":"أعمال أخرى وتفاصيل","mains":[{"n":"تفاصيل","subs":[{"n":"حماية الشغل الجاهز","u":"م²"},{"n":"حماية أرضيات ونجارة","u":"م²"}]},{"n":"إدارة الموقع","subs":[{"n":"مخالفة كومباوند","u":"مقطوعية","h":"بتتكتب بند بس لو حصلت مخالفة فعلًا — مفيش رسوم كومباوند"},{"n":"نظافة يومية","u":"شهر","h":"نظافة الموقع على طول فترة الشغل"},{"n":"رش حشرات","u":"مقطوعية","h":"حسب الاتفاق مع العميل"},{"n":"إكراميات عمال","u":"مقطوعية"},{"n":"استلام نهائي ومحضر","u":"مقطوعية"}]}],"b":0}];var TPL_VER=217;
 var TPL_RULES={
   apt:{secs:['أعمال مؤقتة وتجهيز الموقع','أعمال ابتدائية وهدم','مباني وخرسانة','رطوبة وعزل','محارة وبياض','بلاط وسيراميك ورخام','نجارة وأعمال خشب','ألوميتال وزجاج','حديد وحدادة','كهرباء','سباكة','تكييف وتهوية','جبس بورد وسيمينت بورد','دهانات','ستاير','سمارت هوم','أعمال أخرى وتفاصيل'],
        dropMains:['تكييف دكت','فاير سيستم']},
@@ -4672,7 +4672,7 @@ function tplStats(k){
   return {secs:t.length,mains:m,subs:u};
 }
 function tplCount(k){return tplStats(k).subs}
-var TPL_RETIRED=['توريد ردم','دك','ردم المياه','مخلفات وردم','ردم','حقن شروخ إيبوكسي','تأسيس سباكة','طلمبة رفع مياه','مجموعة ضغط','خزان علوي (بلاستيك/ستانلس)','اختبار ضغط سباكة','بيارة أو غرفة تجميع','مواسير صرف خارجي','طلمبة غاطسة للبدروم','خط طرد وغرفة طلمبات','ميول وصرف جراج','فينش سباكة','سخانات','عزل حمامات','ربط على شبكة الصرف العمومية','دواليب ونجارة','برجولات خشب','سيراميك','مشايات وبلاط خارجي','إنترلوك وممرات','واجهات حجر','بلاط حماية','تجليد حوائط حجر','حوائط ديكورية','وزرات أسمنتية','زخارف أسمنتية','محارة أسقف','محارة داخلية','محارة خارجية','بياض أسمنتي','طرطشة وتخشين','بؤج وزوايا','سيراميك أرضيات','سيراميك حوائط','بورسلين داخلي','بورسلين خارجي','طوب أسمنتي مفرغ 40×20×20','خرسانة ميول','فتح أبواب وشبابيك في حوائط','كور خرسانة','معالجة صدأ حديد وترميم خرسانة','ترميم مباني وفتحات','معالجة ملح وتقشير','جلاية وترميم رخام','تكسير بلاط قديم','نقل الرتش','هدم حوائط','مياه مؤقتة','كهرباء مؤقتة','لوحة أعمال ولوحة إعلانات','ونش رفع مواد','حفر وتأسيس الحمام', 'عزل الحوض وغرف المواتير والموازنة', 'اختبار الحمام بعد العزل قبل السيراميك', 'مواسير وسكيمر أو أوفر فلو', 'غرفة المواتير والفلتر', 'غرفة الموازنة', 'تشطيب الحوض', 'سلم الدخول للحوض', 'فلتر وطلمبة وتعقيم', 'إضاءة تحت الماء', 'تعبئة الحوض بالمياه', 'كيماويات وأول تشغيل', 'مباني الشلالات', 'تشطيب الشلال وحجره', 'مواسير وطلمبة الشلال','عزل ومواسير الحمام','تركيب سقالة','فك سقالة','باب','باب داخلي خشب','باب خارجي (شقة)','باب مصفح أو أمان','حلوق وبراويز','أعتاب وتراكيب','شباك خشب','درابزين خشب','بسطات خشب','سراير','مكتبة تلفزيون','مكتبة كتب','سقف خشب','برجولات خشب','أرضيات خشب','شباك ألوميتال','باب ألوميتال','شباك مطبخ','أوفيس أو بلكونة','حمايات ألوميتال','سلك منخل','باب حديد','بوابة حديد','باب حدائق','باب جراج حديد','شباك حديد','درابزين حديد','بسطات وسلالم حديد','حداد','تكييف سبليت','نقاط تكييف','نحاس وصرف تكييف','دكت صاج معزول','جريلات تغذية وراجع','فتحات صيانة','نحاس وصرف دكت','مراوح شفط وطرد','لوحة إنذار حريق','كواشف دخان وحرارة','طفايات وبطانية مطبخ','مواسير إنذار وكابلات','ستاير غرف','ستاير ريسبشن','ستاير مطبخ','ستاير كهربا','تركيب وتوريد كورنيش','شيش وشرائح','إضاءة ذكية','تكييف ذكي','إنتركم','أكسس كنترول','كابلات ولوحة سمارت','برمجة وضبط النظام','زرع ونجيلة','نباتات وزهور','أحواض زرع','تربة وسماد','مواسير ري','محابس مياه أوتوماتيك','تايمر ري','شبكة ري بالتنقيط','مشايات وبلاط خارجي','برجولات','خرسانة ميول','عزل حراري للسطح','بلاط حماية','حواجز السطح','غرفة غسيل ومؤن','سلم سطح','بسطات ودرج','المنور','بيت النور','بيت النور والمناور','سور خارجي','بوابة رئيسية','باب جراج أوتوماتيك','واجهات حجر','تشطيب واجهة المبنى','ميول وصرف جراج','درابزين','بئر المصعد','بئر سلم وتشطيبه','إنارة سلم','أسقف جبس بورد','أسقف معلقة ديكور','إطار فتحات صيانة','كرانيش جبس','ديكورات جبس','أعمدة وكرانيش مشغولة','حوائط جبس بورد','تجليد حوائط بديكور','حوائط سيمينت بورد','أسقف سيمينت بورد','شرائح سيمينت بورد','تركيب ومسامير ومعالجة وصلات','مواسير وخراطيم','كابلات وأسلاك','لوحات كهرباء','علب ومفاتيح ومآخذ','نقاط إضاءة','سبوت وشرائط LED','نجف وأباجورات','إنارة حديقة وواجهة','كابلات خارجية','تليفونات وداتا','انتركم','كاميرات مراقبة','تأسيس تغذية','مواسير PPR','محابس وعدادات','تأسيس صرف','مواسير صرف PVC','أرضيات وبلاعات','سنترال وتليفونات','قواطع زجاج','درابزين زجاج','سلم زجاج','واجهات زجاج','دولاب مطبخ','مطبخ كامل','دواليب وغرف نوم','وحدات تخزين وتحت السلم'];
+var TPL_RETIRED=['روف درين ومزاريب','توريد ردم','دك','ردم المياه','مخلفات وردم','ردم','حقن شروخ إيبوكسي','تأسيس سباكة','طلمبة رفع مياه','مجموعة ضغط','خزان علوي (بلاستيك/ستانلس)','اختبار ضغط سباكة','بيارة أو غرفة تجميع','مواسير صرف خارجي','طلمبة غاطسة للبدروم','خط طرد وغرفة طلمبات','ميول وصرف جراج','فينش سباكة','سخانات','عزل حمامات','ربط على شبكة الصرف العمومية','دواليب ونجارة','برجولات خشب','سيراميك','مشايات وبلاط خارجي','إنترلوك وممرات','واجهات حجر','بلاط حماية','تجليد حوائط حجر','حوائط ديكورية','وزرات أسمنتية','زخارف أسمنتية','محارة أسقف','محارة داخلية','محارة خارجية','بياض أسمنتي','طرطشة وتخشين','بؤج وزوايا','سيراميك أرضيات','سيراميك حوائط','بورسلين داخلي','بورسلين خارجي','طوب أسمنتي مفرغ 40×20×20','خرسانة ميول','فتح أبواب وشبابيك في حوائط','كور خرسانة','معالجة صدأ حديد وترميم خرسانة','ترميم مباني وفتحات','معالجة ملح وتقشير','جلاية وترميم رخام','تكسير بلاط قديم','نقل الرتش','هدم حوائط','مياه مؤقتة','كهرباء مؤقتة','لوحة أعمال ولوحة إعلانات','ونش رفع مواد','حفر وتأسيس الحمام', 'عزل الحوض وغرف المواتير والموازنة', 'اختبار الحمام بعد العزل قبل السيراميك', 'مواسير وسكيمر أو أوفر فلو', 'غرفة المواتير والفلتر', 'غرفة الموازنة', 'تشطيب الحوض', 'سلم الدخول للحوض', 'فلتر وطلمبة وتعقيم', 'إضاءة تحت الماء', 'تعبئة الحوض بالمياه', 'كيماويات وأول تشغيل', 'مباني الشلالات', 'تشطيب الشلال وحجره', 'مواسير وطلمبة الشلال','عزل ومواسير الحمام','تركيب سقالة','فك سقالة','باب','باب داخلي خشب','باب خارجي (شقة)','باب مصفح أو أمان','حلوق وبراويز','أعتاب وتراكيب','شباك خشب','درابزين خشب','بسطات خشب','سراير','مكتبة تلفزيون','مكتبة كتب','سقف خشب','برجولات خشب','أرضيات خشب','شباك ألوميتال','باب ألوميتال','شباك مطبخ','أوفيس أو بلكونة','حمايات ألوميتال','سلك منخل','باب حديد','بوابة حديد','باب حدائق','باب جراج حديد','شباك حديد','درابزين حديد','بسطات وسلالم حديد','حداد','تكييف سبليت','نقاط تكييف','نحاس وصرف تكييف','دكت صاج معزول','جريلات تغذية وراجع','فتحات صيانة','نحاس وصرف دكت','مراوح شفط وطرد','لوحة إنذار حريق','كواشف دخان وحرارة','طفايات وبطانية مطبخ','مواسير إنذار وكابلات','ستاير غرف','ستاير ريسبشن','ستاير مطبخ','ستاير كهربا','تركيب وتوريد كورنيش','شيش وشرائح','إضاءة ذكية','تكييف ذكي','إنتركم','أكسس كنترول','كابلات ولوحة سمارت','برمجة وضبط النظام','زرع ونجيلة','نباتات وزهور','أحواض زرع','تربة وسماد','مواسير ري','محابس مياه أوتوماتيك','تايمر ري','شبكة ري بالتنقيط','مشايات وبلاط خارجي','برجولات','خرسانة ميول','عزل حراري للسطح','بلاط حماية','حواجز السطح','غرفة غسيل ومؤن','سلم سطح','بسطات ودرج','المنور','بيت النور','بيت النور والمناور','سور خارجي','بوابة رئيسية','باب جراج أوتوماتيك','واجهات حجر','تشطيب واجهة المبنى','ميول وصرف جراج','درابزين','بئر المصعد','بئر سلم وتشطيبه','إنارة سلم','أسقف جبس بورد','أسقف معلقة ديكور','إطار فتحات صيانة','كرانيش جبس','ديكورات جبس','أعمدة وكرانيش مشغولة','حوائط جبس بورد','تجليد حوائط بديكور','حوائط سيمينت بورد','أسقف سيمينت بورد','شرائح سيمينت بورد','تركيب ومسامير ومعالجة وصلات','مواسير وخراطيم','كابلات وأسلاك','لوحات كهرباء','علب ومفاتيح ومآخذ','نقاط إضاءة','سبوت وشرائط LED','نجف وأباجورات','إنارة حديقة وواجهة','كابلات خارجية','تليفونات وداتا','انتركم','كاميرات مراقبة','تأسيس تغذية','مواسير PPR','محابس وعدادات','تأسيس صرف','مواسير صرف PVC','أرضيات وبلاعات','سنترال وتليفونات','قواطع زجاج','درابزين زجاج','سلم زجاج','واجهات زجاج','دولاب مطبخ','مطبخ كامل','دواليب وغرف نوم','وحدات تخزين وتحت السلم'];
 function tplMigrate(){
   if(!S.tpl||typeof S.tpl!=='object'||Array.isArray(S.tpl))S.tpl={};
   if((S.tplV||1)>=TPL_VER)return false;
@@ -4811,7 +4811,7 @@ var TPL_SEC_RULES=[
  [/زراع|لاندسكيب|نجيل|ري |شجر|نبات/,'زراعة ولاندسكيب'],
  [/سباحة|شلال/,'حمام سباحة وشلالات'],
  [/مصعد|سلم/,'سلالم ومصعد'],
- [/سطح|روف/,'السطح كامل'],
+ [/سطح|روف/,'سباكة'],
  [/بلاط|سيراميك|بورسلين|رخام|جرانيت|انترلوك|إنترلوك|وزر|جلاي/,'بلاط وسيراميك ورخام'],
  [/خشب|باركي|باركيه|باب|مطبخ|دواليب|برجول|نجار/,'نجارة وأعمال خشب']
 ];
@@ -5091,7 +5091,7 @@ function tplPurgeNoteHTML(){
     '<div class="tiny muted" style="margin-top:7px;line-height:1.85">محفوظين في سلة المحذوفات لمدة ٧ أيام — تقدر ترجّعهم في أي وقت.</div>'+
     '<div style="display:flex;gap:8px;margin-top:9px">'+
       '<button class="btn sm" data-act="lib-restore" style="flex:1;padding:9px 12px">رجّعهم كلهم</button>'+
-      '<button class="btn sm ghost" data-act="lib-copylist" style="flex:1;padding:9px 12px">انسخ الليستة</button>'+
+      '<button class="btn sm ghost" data-act="lib-copylist" style="flex:1;padding:9px 12px">انسخ القائمة</button>'+
     '</div></div>';
   return h;
 }
@@ -5156,7 +5156,7 @@ function tplInlinePanel(si,mi,xi,x){
     var q1=num(x.qtyReq)||0,q2=num(x.qtyDone)||0,pp=num(x.p),dd=(num(x.days)>0?num(x.days):1);
     var ins=num(x.wInstall),rem=num(x.wRemove),both=(ins>0&&rem>0);
     var qq=q2>0?q2:q1,tot=qq*dd*pp+(both?0:ins+rem); if(both)tot=0;
-    h+=fld('الوحدة','<input id="'+pre+'-u" type="text" value="حطة/يوم" readonly disabled style="background:#eef2f4;color:#4b5563;font-weight:700">','مثبتة — مش بتتعدل');
+    h+=fld('الوحدة','<input id="'+pre+'-u" type="text" value="حطة/يوم" readonly disabled style="background:#eef2f4;color:#4b5563;font-weight:700">','مثبتة — غير قابلة للتعديل');
     h+='<div class="grid2">'+
        fld('عدد الحطات المطلوبة','<input id="'+pre+'-q1" type="text" inputmode="numeric" value="'+(q1>0?q1:'')+'" placeholder="0">')+
        fld('عدد الحطات المنفذة','<input id="'+pre+'-q2" type="text" inputmode="numeric" value="'+(q2>0?q2:'')+'" placeholder="0">')+
@@ -5169,7 +5169,7 @@ function tplInlinePanel(si,mi,xi,x){
        fld('مصنعية التركيب (ج.م)','<input id="'+pre+'-ins" type="text" inputmode="decimal" value="'+(ins>0?ins:'')+'" placeholder="0">')+
        fld('مصنعية الحل (ج.م)','<input id="'+pre+'-rem" type="text" inputmode="decimal" value="'+(rem>0?rem:'')+'" placeholder="0">')+
        '</div>';
-    h+='<div id="'+pre+'-warn" class="tiny" style="display:'+(both?'block':'none')+';margin:-4px 2px 10px;color:#b45309;font-weight:700">السعرين مكتوبين — اختار واحد: تركيب ولا حل. الإجمالي مش بيتحسب غير لما تختار واحد.</div>';
+    h+='<div id="'+pre+'-warn" class="tiny" style="display:'+(both?'block':'none')+';margin:-4px 2px 10px;color:#b45309;font-weight:700">السعران مكتوبان — اختر واحداً: تركيب أو حل. لا يُحسب الإجمالي إلا بعد اختيار واحد.</div>';
     h+='<div class="card" style="box-shadow:none;background:#f4f8fa;padding:10px 12px;margin:0 0 11px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="tiny muted">إجمالي البند = المنفذ × سعر الحطة × الأيام + تركيب أو حل</span><b id="'+pre+'-tot" class="brand">'+(both?'—':money(tot))+'</b></div>';
   }else if(isMonth){
     var mu=(String(x.u||'')==='أسبوع'?'أسبوع':'شهر');
@@ -5185,7 +5185,7 @@ function tplInlinePanel(si,mi,xi,x){
     h+=fld('الكمية','<div style="display:flex;align-items:center;gap:9px">'+
        '<input id="'+pre+'-qty" type="text" inputmode="decimal" value="'+(gq>0?gq:'0.00')+'" placeholder="0.00" style="flex:1;min-width:0">'+
        '<span class="tiny" style="font-weight:800;color:#17695e;min-width:64px;text-align:center;background:#eef7f5;border-radius:9px;padding:9px 6px">'+esc(x.u||'—')+'</span>'+
-       '</div>','الوحدة مثبتة جنب الرقم — مش بتتعدل');
+       '</div>','الوحدة مثبتة جنب الرقم — غير قابلة للتعديل');
     h+='<div class="grid2">'+
        fld('سعر الوحدة (ج.م)','<input id="'+pre+'-p" type="text" inputmode="decimal" value="'+(gp>0?gp:'')+'" placeholder="0">')+
        fld('إجمالي الأعمال','<div class="card" style="box-shadow:none;background:#f4f8fa;padding:9px 12px;margin:0;text-align:center"><b id="'+pre+'-totu" class="brand">'+money(gq*gp)+'</b></div>')+
@@ -5203,7 +5203,7 @@ function tplInlinePanel(si,mi,xi,x){
     h+='<input id="'+pre+'-ot" type="text" value="'+esc(x.o.join('، '))+'" placeholder="الأنواع — افصل بينها بفاصلة" style="margin-bottom:6px">';
     h+='<button class="btn sm ghost" data-act="tpl-add-type" data-target="'+pre+'-ot" style="margin:0 0 10px;font-size:12px">+ ضيف نوع</button>';
   }
-  if(!(x.og&&x.og.length)&&!(x.o&&x.o.length))h+='<div class="tiny muted" style="margin:4px 2px 8px">البند ده مفيهوش اختيارات.</div>';
+  if(!(x.og&&x.og.length)&&!(x.o&&x.o.length))h+='<div class="tiny muted" style="margin:4px 2px 8px">هذا البند بلا خيارات.</div>';
   h+='<button class="btn sm" data-act="tpl-save-inline" data-sec="'+si+'" data-main="'+mi+'" data-sub="'+xi+'">حفظ البند</button>';
   h+='</div>';
   return h;
@@ -5218,7 +5218,7 @@ function viewTpl(){
   h+='<main class="main">';
   h+=tplPurgeNoteHTML();
   h+='<div class="card" style="padding:11px 12px">'+
-     '<div class="tiny muted" style="margin-bottom:9px;line-height:1.9">التعديل هنا بيمشي على أي مشروع جديد من النوع ده. المشاريع القديمة مش بتتأثر.</div>'+
+     '<div class="tiny muted" style="margin-bottom:9px;line-height:1.9">التعديل هنا يسري على أي مشروع جديد من هذا النوع. المشاريع القديمة لا تتأثر.</div>'+
      '<div style="display:flex;flex-wrap:wrap;gap:7px">'+TPL_TYPES.map(function(x){
         return '<button class="btn sm '+(x.k===k?'':'ghost')+'" data-act="tpl-type" data-k="'+x.k+'" style="flex:0 0 auto;padding:8px 13px;font-size:13px">'+esc(x.n)+'</button>';
      }).join('')+'</div></div>';
@@ -5263,7 +5263,7 @@ function viewTpl(){
 function tplSecSheet(){
   var k=TPLV.k;
   openSheet('قسم جديد','<div class="field"><label>اسم القسم</label><input id="t-name" type="text" placeholder="مثال: أعمال الحدادة"></div>'+
-    '<div class="tiny muted" style="line-height:1.9">القسم بيتضاف لمكتبة «'+esc(tplName(k))+'» — وبيبان في أي مشروع جديد من النوع ده.</div>',
+    '<div class="tiny muted" style="line-height:1.9">القسم بيتضاف لمكتبة «'+esc(tplName(k))+'» — ويظهر في أي مشروع جديد من هذا النوع.</div>',
     function(){
       var nm=val('t-name');if(!nm){toast('اكتب اسم القسم');return false}
       var t=tplOf(k);
@@ -5290,18 +5290,18 @@ function tplSubSheet(si,mi,xi){
       fld('سعر الوحدة (اختياري)','<input id="t-price" type="text" inputmode="decimal" value="'+(num(cur.p)||'')+'" placeholder="0.00">')+
       fld('المصنعية (اختياري)','<input id="t-wage" type="text" inputmode="decimal" value="'+(num(cur.w)||'')+'" placeholder="0.00">')+
     '</div>'+
-    fld('نوع البند','<select id="t-kind">'+opts(['مصنعية + خامة','مصنعية','خامة'],cur.k||'مصنعية + خامة')+'</select>','«خامة» يعني البند ده مفيهوش مصنعية')+
-    ((cur.og&&cur.og.length)?('<div class="sec-head" style="margin:6px 0 8px"><h2 style="font-size:13px">الاختيارات اللي جوه البند</h2></div>'+
+    fld('نوع البند','<select id="t-kind">'+opts(['مصنعية + خامة','مصنعية','خامة'],cur.k||'مصنعية + خامة')+'</select>','«خامة» تعني أن هذا البند بلا مصنعية')+
+    ((cur.og&&cur.og.length)?('<div class="sec-head" style="margin:6px 0 8px"><h2 style="font-size:13px">خيارات البند</h2></div>'+
       cur.og.map(function(g,gi){
         return fld(g.k,'<select id="t-og'+gi+'">'+opts(g.v,g.v[0])+'</select>')+
-               fld('أنواع «'+esc(g.k)+'»','<input id="t-ogv'+gi+'" type="text" value="'+esc(g.v.join('، '))+'">','القيم الجاهزة بتظهر في المشروع كقايمة منسدلة — افصل بينها بفاصلة');
+               fld('أنواع «'+esc(g.k)+'»','<input id="t-ogv'+gi+'" type="text" value="'+esc(g.v.join('، '))+'">','تظهر القيم الجاهزة في المشروع كقائمة منسدلة — افصل بينها بفاصلة');
       }).join('')):'')+
     ((!(cur.o&&cur.o.length)&&!(cur.og&&cur.og.length))?('<div class="sec-head" style="margin:6px 0 8px"><h2 style="font-size:13px">أنواع البند (اختياري)</h2></div>'+
-      fld('الأنواع','<input id="t-ov-new" type="text" placeholder="مثال: داخلي، خارجي">','اكتب الأنواع مفصولة بفاصلة — وتظهر في المشروع كقايمة منسدلة. سيبها فاضية لو البند مالوش أنواع.')):'')+
-    ((cur.o&&cur.o.length)?('<div class="sec-head" style="margin:6px 0 8px"><h2 style="font-size:13px">الاختيارات اللي جوه البند</h2></div>'+
+      fld('الأنواع','<input id="t-ov-new" type="text" placeholder="مثال: داخلي، خارجي">','اكتب الأنواع مفصولة بفاصلة — وتظهر في المشروع كقائمة منسدلة. اتركها فارغة إذا لم يكن للبند أنواع.')):'')+
+    ((cur.o&&cur.o.length)?('<div class="sec-head" style="margin:6px 0 8px"><h2 style="font-size:13px">خيارات البند</h2></div>'+
       fld('الاختيار','<select id="t-o">'+opts(cur.o,cur.o[0])+'</select>')+
-      fld('أنواع الاختيار','<input id="t-ov" type="text" value="'+esc(cur.o.join('، '))+'">','القيم الجاهزة بتظهر في المشروع كقايمة منسدلة — افصل بينها بفاصلة')):'')+
-    '<div class="tiny muted" style="line-height:1.9">جوه «'+esc(t[si].s)+'» ← «'+esc(t[si].mains[mi].n)+'». السعر هنا افتراضي بيتنقل للمشاريع الجديدة — تقدر تغيّره في أي مشروع.</div>',
+      fld('أنواع الاختيار','<input id="t-ov" type="text" value="'+esc(cur.o.join('، '))+'">','تظهر القيم الجاهزة في المشروع كقائمة منسدلة — افصل بينها بفاصلة')):'')+
+    '<div class="tiny muted" style="line-height:1.9">جوه «'+esc(t[si].s)+'» ← «'+esc(t[si].mains[mi].n)+'». السعر هنا افتراضي وينتقل للمشاريع الجديدة — يمكنك تغييره في أي مشروع.</div>',
     function(){
       var nm=val('t-name'),u=val('t-unit');
       if(!nm){toast('اكتب اسم البند');return false}
@@ -5361,8 +5361,8 @@ function viewPick(){
   var h=topbar(PK.pid?'اختار من المكتبة':'القايمة المقترحة — '+tplName(k),n+' بند مختار من '+st.subs,
     {back:true,right:'<button class="icon-btn" data-act="pick-close" aria-label="قفل">'+IC.x+'</button>'});
   h+='<main class="main">';
-  h+='<div class="tiny muted" style="margin:0 2px 10px;line-height:1.9">'+(PK.pid?'دوس على البنود اللي شغال فيها في المشروع ده — اللي تختاره بيتضاف، واللي تسيبه مش هيدخل.':'شيل علامة ✓ من أي بند مش موجود عند العميل ده — القايمة مقترح مش إلزام. اللي تشيله مش هيدخل المشروع، والمكتبة الأصلية زي ما هي.')+'</div>';
-  if(PK.pid)h+='<button class="btn" data-act="pick-done" style="width:100%;margin:0 0 10px">تمام، ضيفهم للمشروع ('+n+' بند)</button>';
+  h+='<div class="tiny muted" style="margin:0 2px 10px;line-height:1.9">'+(PK.pid?'اضغط على البنود التي تعمل فيها في هذا المشروع — ما تختاره يُضاف، وما تتركه لا يدخل.':'أزل علامة ✓ من أي بند غير موجود عند هذا العميل — القائمة اقتراح وليست إلزاماً. ما تزيله لا يدخل المشروع، والمكتبة الأصلية كما هي.')+'</div>';
+  if(PK.pid)h+='<button class="btn" data-act="pick-done" style="width:100%;margin:0 0 10px">تمام، أضفهم للمشروع ('+n+' بند)</button>';
   h+='<div style="margin-bottom:8px"><input id="pick-q" type="text" value="'+esc(PK.q||'')+'" placeholder="دوّر على بند — مثال: كهربا" style="width:100%;border:1.5px solid #dfe6e4;border-radius:11px;padding:10px 12px;font:inherit;font-size:13.5px"></div>';
   h+='<div style="display:flex;gap:8px;margin-bottom:10px">'+
      '<button class="btn sm ghost" data-act="pick-all" style="flex:1">حدد الكل</button>'+
@@ -5412,7 +5412,7 @@ function viewPick(){
     });
   });
   h+='<div style="height:14px"></div>';
-  h+='<button class="btn" data-act="pick-done">'+(PK.pid?'تمام، ضيفهم للمشروع':'تمام، اعمل المشروع')+' ('+n+' بند)</button>';
+  h+='<button class="btn" data-act="pick-done">'+(PK.pid?'تمام، أضفهم للمشروع':'تمام، أنشئ المشروع')+' ('+n+' بند)</button>';
   h+='<div style="height:9px"></div><button class="btn ghost" data-act="pick-back">رجوع</button><div style="height:20px"></div></main>';
   return h;
 }
@@ -5435,8 +5435,8 @@ function pickLeave(){
 function askPickApply(){
   var n=pickPendingCount();
   if(!n){pickLeave();return}
-  openSheet('تحب تضيف البنود المختارة؟','<div class="tiny muted" style="line-height:2">فيه '+n+' بند مختار ولسه متضافوش. لو خرجت كده، مش هيتضاف حاجة للمشروع.</div>',
-    function(){closeSheet();pickDone();},'ضيفهم للمشروع ('+n+')','رجوع للاختيار');
+  openSheet('تحب تضيف البنود المختارة؟','<div class="tiny muted" style="line-height:2">فيه '+n+' بند مختار ولم يُضف بعد. إذا خرجت هكذا، لن يُضاف شيء للمشروع.</div>',
+    function(){closeSheet();pickDone();},'أضفهم للمشروع ('+n+')','رجوع للاختيار');
 }
 function pickDone(){
   var t=tplOf(PK.k),n=0;
@@ -5458,7 +5458,7 @@ function pickDone(){
       });
     });
     if(!picked){toast('اختار بند أو أكتر الأول');return}
-    if(!n){toast('البنود دي موجودة في المشروع بالفعل ('+dups+' بند)');return}
+    if(!n){toast('هذه البنود موجودة في المشروع بالفعل ('+dups+' بند)');return}
     logAdd('إضافة بنود من المكتبة',(n+' بند')+(dups?(' — و'+dups+' كان موجود'):''),'',ep.name||'');
     save();
     PK.sel={};PK.mopen={};PK.iopen={};PK.pid=null;PK.P=null;
@@ -5468,7 +5468,7 @@ function pickDone(){
     return;
   }
   if(!PK.P){
-    toast('اختار المشروع الأول — افتح المشروع ودوس «اختار من المكتبة»');
+    toast('اختر المشروع أولاً — افتح المشروع واضغط «اختار من المكتبة»');
     go('#/projects');return;
   }
   var p=PK.P;
@@ -5486,7 +5486,7 @@ function pickDone(){
   save();
   PK.P=null;
   go('#/p/'+p.id+'/items');
-  toast(n?('اتضافت '+n+' بند — اكتب الكميات'):'المشروع اتعمل من غير بنود');
+  toast(n?('اتضافت '+n+' بند — اكتب الكميات'):'أُنشئ المشروع بدون بنود');
 }
 
 /* ============ v2.9: حاسبة كميات بمراجع — مباني وخرسانة ============ */
@@ -5588,7 +5588,7 @@ function calcRun(){
     rows+='<div class="kv"><span>الرمل</span><b>'+r.sand.toFixed(2)+' م³</b></div>';
     rows+='<div class="kv"><span>المياه</span><b>'+fmt(r.water)+' لتر</b></div>';
     rows+='<div class="tiny muted" style="margin-top:9px;line-height:1.9">طريقة الحساب: المساحة الصافية × '+r.per+' طوبة/م² = عدد الطوب · مونة '+r.mort0.toFixed(3)+' م³ لكل م² × المساحة · الأسمنت من خلطة ١:'+arNum(r.mix)+' (جاف = رطب × ١.٣٣، ١٤٤٠ كجم/م³) — يعني هات '+arNum(r.bagsUp)+' شيكارة كاملة. الهالك '+arNum(r.waste)+'%.</div>';
-    rows+='<div class="tiny muted" style="margin-top:6px;line-height:1.85">المصدر: عدد الطوب والبلوك محسوب من المقاس بلحام ١ سم — ECP 204-2005 وCMHA TEK 04-02A · المونة/م² من جدول كي بلس · أسمنت المونة ٢٥٠–٣٠٠ كجم/م³ من Civil Guide · والهالك ٥٪ محسوب في خانته لوحده (مش جوه الرقم).</div>';
+    rows+='<div class="tiny muted" style="margin-top:6px;line-height:1.85">المصدر: عدد الطوب والبلوك محسوب من المقاس بلحام ١ سم — ECP 204-2005 وCMHA TEK 04-02A · المونة/م² من جدول كي بلس · أسمنت المونة ٢٥٠–٣٠٠ كجم/م³ من Civil Guide · والهالك ٥٪ محسوب في خانته لوحده (وليس داخل الرقم).</div>';
     }
   }else{
     rows+='<div class="kv"><span>حجم الخرسانة</span><b>'+r.vol.toFixed(2)+' م³</b></div>';
@@ -5709,7 +5709,7 @@ function caResultsHTML(t,pid){
     var fromMix=(d.mix&&r.k==='sand'&&caRate(t,'cement')!=='');
     if(rate===''&&!fromMix)return '<tr><td>'+esc(r.l)+'</td><td>'+esc(r.u)+'</td>'+
       '<td><input data-ca-q="'+esc(r.k)+'" type="text" inputmode="decimal" value="" placeholder="اكتب الكمية" style="width:88px;text-align:center;font-size:12.5px;padding:4px 5px">'+
-      '<div class="tiny muted" style="margin-top:3px">محتاج رقم — أو اكتب الكمية اللي عندك</div></td><td>—</td></tr>';
+      '<div class="tiny muted" style="margin-top:3px">محتاج رقم — أو اكتب الكمية التي عندك</div></td><td>—</td></tr>';
     var q=(rate===''?0:rate)*area*(r.faces?faces:1);
     if(d.mix&&r.k==='sand'){
       var cRate=caRate(t,'cement');
@@ -5728,7 +5728,7 @@ function caResultsHTML(t,pid){
 function caHTML(p,t){
   var d=CALT[t];if(!d)return '';
   CA.type=t;CA.pid=p?p.id:'';
-  var h='<div class="tiny muted" style="line-height:1.9;margin-bottom:10px">جدول خامات '+esc(d.n)+' — المعدلات يدخلها محمد مرة واحدة وتتحفظ في المشروع، والكميات بتتحسب على طول.</div>';
+  var h='<div class="tiny muted" style="line-height:1.9;margin-bottom:10px">جدول خامات '+esc(d.n)+' — المعدلات يدخلها محمد مرة واحدة وتُحفظ في المشروع، والكميات تُحسب فوراً.</div>';
   d.fields.forEach(function(f){
     var v=CA.f[f.k]||'';
     if(f.opts){
@@ -5738,7 +5738,7 @@ function caHTML(p,t){
     }
   });
   if(d.mix){
-    h+=fld('نسبة الخلط','<select data-ca="mix"><option value="">اختار</option>'+CA_MIX.map(function(o){return '<option value="'+esc(o)+'"'+(String(CA.f.mix||'')===String(o)?' selected':'')+'>'+esc(o==='مخصص'?'مخصص':'أسمنت '+arNum(o.split(':')[0])+' : رمل '+arNum(o.split(':')[1]))+'</option>'}).join('')+'</select>','الرقم الأول دايمًا أسمنت، والتاني رمل. مثال: أسمنت ١ : رمل ٣ يعني جزء أسمنت على ٣ أجزاء رمل.');
+    h+=fld('نسبة الخلط','<select data-ca="mix"><option value="">اختار</option>'+CA_MIX.map(function(o){return '<option value="'+esc(o)+'"'+(String(CA.f.mix||'')===String(o)?' selected':'')+'>'+esc(o==='مخصص'?'مخصص':'أسمنت '+arNum(o.split(':')[0])+' : رمل '+arNum(o.split(':')[1]))+'</option>'}).join('')+'</select>','الرقم الأول دائماً أسمنت، والثاني رمل. مثال: أسمنت ١ : رمل ٣ يعني جزء أسمنت على ٣ أجزاء رمل.');
     if(String(CA.f.mix||'')==='مخصص'){
       h+='<div class="grid2">'+
         fld('أجزاء الأسمنت','<input data-ca="mixc" type="text" inputmode="decimal" value="'+esc(CA.f.mixc||'1')+'">')+
@@ -5758,7 +5758,7 @@ function caHTML(p,t){
 }
 
 var TAF_WASTE={0:10,1:10,2:10,3:10,4:20,5:10,6:10,7:10,8:10};
-var TAF_WSRC={0:'Weber/TTA',1:'Weber/TTA',2:'ممارسة سوق',3:'حسب الموقع — مفيش نسبة معتمدة',4:'نشرات مصنّعي العزل',5:'حسب الموقع — مفيش نسبة معتمدة',6:'Knauf للجبس · والسمنت بورد حسب الموقع (مفيش نسبة معتمدة)',7:'Armstrong',8:'Armstrong'};
+var TAF_WSRC={0:'Weber/TTA',1:'Weber/TTA',2:'ممارسة سوق',3:'حسب الموقع — لا توجد نسبة معتمدة',4:'نشرات مصنّعي العزل',5:'حسب الموقع — لا توجد نسبة معتمدة',6:'Knauf للجبس · والسمنت بورد حسب الموقع (لا توجد نسبة معتمدة)',7:'Armstrong',8:'Armstrong'};
 function tafWSrc(si,it){return (it&&it.wsrc)?it.wsrc:(TAF_WSRC[si]||'ممارسة سوق')}
 var WEDIT={};
 function tafWasteOpen(si,it){
@@ -5777,7 +5777,7 @@ function tdsSheetHTML(si,ii){
   var it=(TAF[si]||{items:[]}).items[ii]||{};
   var h='';
   if(it.img)h+='<div style="text-align:center;margin-bottom:10px"><a href="'+esc(it.img)+'" target="_blank" rel="noopener"><img src="'+esc(it.img)+'" alt="" style="max-width:220px;max-height:220px;border-radius:12px;border:1px solid #e5e7eb"></a><div class="tiny muted" style="margin-top:5px">'+esc(it.imgcap||'صورة المنتج')+'</div></div>';
-  else h+='<div class="tiny muted" style="margin-bottom:10px">مفيش صورة للمنتج ده.</div>';
+  else h+='<div class="tiny muted" style="margin-bottom:10px">لا توجد صورة لهذا المنتج.</div>';
   h+='<div style="font-size:14px;font-weight:900;line-height:1.6;margin-bottom:6px">'+esc(it.n||'')+'</div>';
   h+='<div class="tiny muted" style="line-height:1.9"><b>الاستهلاك:</b> '+esc(it.cons||'—')+'<br><b>الاستعمال:</b> '+esc(it.use||'—')+'<br><b>المصدر:</b> '+esc(it.s||'—')+'</div>';
   if(it.url)h+='<div style="margin-top:12px"><a class="btn" href="'+esc(it.url)+'" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">افتح النشرة PDF</a></div>';
@@ -5797,7 +5797,7 @@ function tafWasteHTML(si,ii,it){
   h+='<b style="color:#17695e;font-size:13px">'+caN(val,0)+'٪</b> '+
      '<button class="btn sm ghost" data-act="waste-edit" data-k="'+key+'" style="padding:4px 9px;font-size:11.5px">تعديل</button> ';
   if(open){
-    h+='<span class="tiny" style="color:#b45309;font-weight:800">حسب الموقع — مفيش نسبة معتمدة</span>';
+    h+='<span class="tiny" style="color:#b45309;font-weight:800">حسب الموقع — لا توجد نسبة معتمدة</span>';
   }else{
     h+='<span class="tiny muted">(المصدر: '+esc(tafWSrc(si,it))+')</span>';
   }
@@ -5831,7 +5831,7 @@ function gypWasteField(sys,waste,gOv){
   return '<div style="height:42px;border:1px solid #cbd5e1;border-radius:11px;background:#f1f5f9;display:flex;align-items:center;justify-content:space-between;padding:0 11px;font-size:14px;font-weight:800;color:#334155">'+
     '<span>'+caN(waste,0)+'٪</span>'+
     '<button class="btn sm ghost" data-act="waste-edit" data-k="gyp" style="padding:4px 9px;font-size:11.5px">تعديل</button></div>'+
-    (open?('<div class="tiny" style="color:#b45309;font-weight:800;margin-top:3px">حسب الموقع — مفيش نسبة معتمدة</div>')
+    (open?('<div class="tiny" style="color:#b45309;font-weight:800;margin-top:3px">حسب الموقع — لا توجد نسبة معتمدة</div>')
          :('<div class="tiny muted" style="margin-top:3px">(المصدر: '+esc(TAF_WSRC[6]||'Knauf')+')</div>'))+
     ((gOv!==undefined&&gOv!==null&&gOv!=='')?'<div class="tiny" style="color:#b45309;font-weight:800;margin-top:3px">يدوي</div>':'');
 }
@@ -5883,9 +5883,9 @@ function gypHTML(si,area){
   var Lp=num(CA.f.len),Wp=num(CA.f.wid);
   var perim=num(CA.f.gypPerim);
   if(!(perim>0)&&Lp>0&&Wp>0)perim=2*(Lp+Wp);
-  h+='<div class="field"><label>محيط الغرفة (م.ط)</label><input data-ca="gypPerim" type="text" inputmode="decimal" value="'+esc(CA.f.gypPerim||(perim>0?String(Math.round(perim*100)/100):''))+'" placeholder="٢ × (الطول + العرض)"><div class="tiny muted" style="margin-top:4px;line-height:1.75">بيتحسب تلقائي من الطول والعرض اللي فوق. لو بتدخل المساحة بس، اكتب المحيط هنا — UD والباند المحيطي بيتحسبوا من المحيط مش من المساحة.</div></div>';
-  h+='<div class="field"><label>طول الزوايا الخارجية (م.ط)</label><input data-ca="gypCorner" type="text" inputmode="decimal" value="'+esc(CA.f.gypCorner||'')+'" placeholder="سيبها فاضية لو مفيش — بتتحسب يدوي بس"></div>';
-  h+='<div class="tiny muted" style="line-height:1.85;margin:2px 2px 8px">الأرقام لكل م² من جداول كنوف، من غير هالك — والهالك هنا نسبة بتتعدل. UD (الباند المحيطي) بيتحسب من محيط الغرفة ٢ × (الطول + العرض) مش من المساحة × ٠.٤، وبيضرب في الهالك. الزوايا بالمتر الطولي: طول الزوايا × ١.١، ولو مفيش إدخال تبقى صفر. الهالك ١٠٪ ثابت للجبس · والسمنت بورد حسب الموقع (مفيش نسبة معتمدة) — والكمية × (١ + النسبة).'+(sp==='40'?' ومعاملات السي ٤٠ متطبقة: CD +٢٨٪ · معلقات +١٠٪ · CW +٥٠٪ · مسامير الحيطة +١٨٪.':'')+'</div>';
+  h+='<div class="field"><label>محيط الغرفة (م.ط)</label><input data-ca="gypPerim" type="text" inputmode="decimal" value="'+esc(CA.f.gypPerim||(perim>0?String(Math.round(perim*100)/100):''))+'" placeholder="٢ × (الطول + العرض)"><div class="tiny muted" style="margin-top:4px;line-height:1.75">يُحسب تلقائياً من الطول والعرض أعلاه. إذا كنت تدخل المساحة فقط، اكتب المحيط هنا — UD والباند المحيطي يُحسبان من المحيط لا من المساحة.</div></div>';
+  h+='<div class="field"><label>طول الزوايا الخارجية (م.ط)</label><input data-ca="gypCorner" type="text" inputmode="decimal" value="'+esc(CA.f.gypCorner||'')+'" placeholder="اتركها فارغة إن لم يوجد — تُحسب يدوياً فقط"></div>';
+  h+='<div class="tiny muted" style="line-height:1.85;margin:2px 2px 8px">الأرقام لكل م² من جداول كنوف، بدون هالك — والهالك هنا نسبة تُعدّل. UD (الباند المحيطي) يُحسب من محيط الغرفة ٢ × (الطول + العرض) لا من المساحة × ٠.٤، ويُضرب في الهالك. الزوايا بالمتر الطولي: طول الزوايا × ١.١، وإذا لم يوجد إدخال تكون صفراً. الهالك ١٠٪ ثابت للجبس · والسمنت بورد حسب الموقع (لا توجد نسبة معتمدة) — والكمية × (١ + النسبة).'+(sp==='40'?' ومعاملات السي ٤٠ متطبقة: CD +٢٨٪ · معلقات +١٠٪ · CW +٥٠٪ · مسامير الحيطة +١٨٪.':'')+'</div>';
   h+='<table class="p-tbl" style="font-size:12px"><thead><tr><th>البند</th><th>لكل م²</th><th>الكمية</th></tr></thead><tbody>';
   G.r.forEach(function(row){
     var key=row[0],nm=row[1],def=row[2],u=row[3];
@@ -5901,7 +5901,7 @@ function gypHTML(si,area){
   });
   if(corner>0)h+='<tr><td><b>زاوية (م.ط)</b><div class="tiny muted">م</div></td><td><span class="tiny muted">×١.١</span></td><td><b style="color:#17695e">'+caN(corner*1.1,2)+' م</b></td></tr>';
   h+='</tbody></table>';
-  h+='<div class="tiny muted" style="margin-top:6px;line-height:1.85">الكمية = المعدل × المساحة × (١ + هالك). كل معدل بيتعدل من الخانة وبيتحفظ مع المشروع زي باقي المعدلات.</div>';
+  h+='<div class="tiny muted" style="margin-top:6px;line-height:1.85">الكمية = المعدل × المساحة × (١ + هالك). كل معدل يُعدّل من الخانة ويُحفظ مع المشروع كباقي المعدلات.</div>';
   h+='</div>';
   return h;
 }
@@ -5924,7 +5924,7 @@ function tafOutHTML(si,p){
     if(it.kg&&q>0)kgTxt=' · '+caN(q*it.kg,1)+' كجم';
     h+='<tr><td><label style="display:flex;align-items:flex-start;gap:6px;cursor:pointer"><input type="checkbox" data-ca-pick="'+si+'.'+ii+'" '+(picked?'checked':'')+' style="margin-top:3px"><span><b>'+esc(it.n)+'</b><span class="tiny muted" style="display:block;margin-top:3px">'+(it.kg?('العبوة '+caN(it.kg,0)+' كجم'):esc(it.u))+'</span></span></label></td>'+
       '<td><input data-ca-tcov="'+si+'.'+ii+'" type="text" inputmode="decimal" value="'+(cov>0?cov:'')+'" style="width:64px;text-align:center;font-size:12.5px;padding:4px 5px"><div style="margin-top:4px;font-size:13px;font-weight:700;color:#0f766e;line-height:1.6">'+esc(it.covTxt||'')+'</div></td>'+
-      '<td>'+(picked?(q>0?('<b style="color:#17695e">'+caN(q,2)+' '+esc(it.u)+'</b>'+(q<1?('<div class="tiny muted">'+caN(q*100,0)+'٪ من ال'+esc(it.u)+kgTxt+'</div>'):('<div class="tiny muted">'+esc(it.u)+kgTxt+'</div>'))+(it.u==='لتر'?('<div class="tiny" style="margin-top:4px;color:#0f766e;line-height:1.7">يعني '+caN(Math.ceil(q/18),0)+' بستلة ١٨ لتر · أو '+caN(Math.ceil(q/3),0)+' جالون ٣ لتر · أو '+caN(Math.ceil(q),0)+' لتر</div>'):'')):'<span class="tiny muted">اكتب الأبعاد أو المساحة</span>'):'<span class="tiny muted">مش مختار</span>')+'</td>'+
+      '<td>'+(picked?(q>0?('<b style="color:#17695e">'+caN(q,2)+' '+esc(it.u)+'</b>'+(q<1?('<div class="tiny muted">'+caN(q*100,0)+'٪ من ال'+esc(it.u)+kgTxt+'</div>'):('<div class="tiny muted">'+esc(it.u)+kgTxt+'</div>'))+(it.u==='لتر'?('<div class="tiny" style="margin-top:4px;color:#0f766e;line-height:1.7">يعني '+caN(Math.ceil(q/18),0)+' بستلة ١٨ لتر · أو '+caN(Math.ceil(q/3),0)+' جالون ٣ لتر · أو '+caN(Math.ceil(q),0)+' لتر</div>'):'')):'<span class="tiny muted">اكتب الأبعاد أو المساحة</span>'):'<span class="tiny muted">غير مختار</span>')+'</td>'+
       '<td>'+((function(){if(!it.pn||q<=0)return '—';var pr=caPrice(p?p.id:'',it.pn);return pr>0?money(Math.round(q*pr*100)/100):'—'})())+'</td></tr>'+
       '<tr><td colspan="4" style="padding:0 7px 7px"><details><summary class="tiny" style="cursor:pointer;color:#0f766e">التفاصيل والمصدر</summary><div class="tiny muted" style="line-height:1.9;margin-top:4px"><b>الاستهلاك:</b> '+esc(it.cons||'—')+' · <b>وزن العبوة:</b> '+(it.kg?(caN(it.kg,0)+' كجم'):esc(it.u))+' · <b>الاستعمال:</b> '+esc(it.use||'—')+' · '+tafWasteHTML(si,ii,it)+'<br>'+esc(it.d)+tafWarnHTML(it)+tafImgHTML(it)+'<br>المصدر: '+esc(it.s)+' — '+(it.url?('<button data-act="tds" data-k="'+si+'.'+ii+'" style="background:none;border:0;padding:0;color:#0f766e;font-weight:800;text-decoration:underline;cursor:pointer;font-family:inherit;font-size:inherit">افتح النشرة</button>'):'')+'</div></details></td></tr>';
   });
@@ -5968,7 +5968,7 @@ function calcBodyHTML(p){
        '<button class="btn sm '+(QC.mDirect?'':'ghost')+'" data-act="qc-mode" data-k="m-dims" style="flex:1;font-size:12px">احسب من المقاسات</button>'+
        '<button class="btn sm '+(QC.mDirect?'':'ghost')+'" data-act="qc-mode" data-k="m-direct" style="flex:1;font-size:12px">أدخل المساحة مباشرة</button></div>';
     if(QC.mDirect){
-      h+=fld('المساحة (م²)','<input id="m-area" data-dk="qc" type="text" inputmode="decimal" placeholder="مثال: 120">','اكتب صافي مساحة المباني زي ما هي معاك');
+      h+=fld('المساحة (م²)','<input id="m-area" data-dk="qc" type="text" inputmode="decimal" placeholder="مثال: 120">','اكتب صافي مساحة المباني كما هي معك');
     }else{
       h+='<div class="grid2">'+
          fld('الطول (م)','<input id="m-l" data-dk="qc" type="text" inputmode="decimal" placeholder="مثال: 6">')+
@@ -5985,7 +5985,7 @@ function calcBodyHTML(p){
        '<div class="field"><label>نسبة الخلطة</label><select id="m-mix" data-dk="qc">'+
          [3,4,5,6].map(function(m){return '<option value="'+m+'"'+(m===QC.mix?' selected':'')+'>١ : '+arNum(m)+'</option>'}).join('')+
        '</select></div></div>';
-    h+=fld('خصم أبواب وشبابيك (م²)','<input id="m-open" data-dk="qc" type="text" inputmode="decimal" placeholder="سيبها فاضية لو مفيش">','مجموع مساحة الفتحات');
+    h+=fld('خصم أبواب وشبابيك (م²)','<input id="m-open" data-dk="qc" type="text" inputmode="decimal" placeholder="اتركها فارغة إن لم يوجد">','مجموع مساحة الفتحات');
     h+=switchRow('m-two','حيطة بنوعين طوب','بلوك ٢٠×٢٠×٤٠ تحت + طوب أحمر ٢٥×١٢×٦ فوق — بيطلع سطرين منفصلين',QC.two);
     if(QC.two){
       h+='<div class="grid2">'+
@@ -5994,19 +5994,19 @@ function calcBodyHTML(p){
          '</select></div>'+
          fld('ارتفاع البلوك أسفل الحيطة (سم)','<input id="m-mblock" data-dk="qc" type="text" inputmode="decimal" value="'+(QC.mBlock||60)+'">')+
          '</div>';
-      h+='<div style="margin:-2px 2px 10px">'+impNoteHTML('حمام ومطبخ: ٦٠ سم حد أدنى (٣ مداميك بلوك ٢٠ سم) — وبيزيد لمتر لو الأرضية مبلولة أو فيه مواسير في الحيطة. غرف: ٢٠–٤٠ سم. ممارسة موقع — مفيش رقم منشور.')+'</div>';
+      h+='<div style="margin:-2px 2px 10px">'+impNoteHTML('حمام ومطبخ: ٦٠ سم حد أدنى (٣ مداميك بلوك ٢٠ سم) — ويزيد لمتر إذا كانت الأرضية مبلولة أو توجد مواسير في الحائط. غرف: ٢٠–٤٠ سم. ممارسة موقعية — لا رقم منشور.')+'</div>';
     }
-    h+='<div class="field"><label>نسبة الهالك</label><div style="height:42px;border:1px solid #cbd5e1;border-radius:11px;background:#f1f5f9;display:flex;align-items:center;justify-content:space-between;padding:0 11px;font-size:14px;font-weight:800;color:#334155">٥٪ <span class="tiny muted" style="font-weight:700">ثابت — مش بتتعدل</span></div></div>';
+    h+='<div class="field"><label>نسبة الهالك</label><div style="height:42px;border:1px solid #cbd5e1;border-radius:11px;background:#f1f5f9;display:flex;align-items:center;justify-content:space-between;padding:0 11px;font-size:14px;font-weight:800;color:#334155">٥٪ <span class="tiny muted" style="font-weight:700">ثابت — غير قابلة للتعديل</span></div></div>';
   }else{
     h+='<div class="field"><label>رتبة الخرسانة (كجم/سم²)</label><select id="k-grade" data-dk="qc">'+
          [250,300,350,400].map(function(g){return '<option value="'+g+'"'+(g===QC.grade?' selected':'')+'>'+arNum(g)+'</option>'}).join('')+
        '</select></div>';
-    h+='<div class="tiny muted" style="margin:-4px 2px 10px;line-height:1.85">دي درجة مقاومة الخرسانة، مش الكمية. ٢٥٠ للعادي، و٣٠٠–٣٥٠ للأساسات والأسقف.</div>';
+    h+='<div class="tiny muted" style="margin:-4px 2px 10px;line-height:1.85">هذه درجة مقاومة الخرسانة، وليست الكمية. ٢٥٠ للعادي، و٣٠٠–٣٥٠ للأساسات والأسقف.</div>';
     h+='<div style="display:flex;gap:8px;margin-bottom:10px">'+
        '<button class="btn sm '+(QC.kDirect?'':'ghost')+'" data-act="qc-mode" data-k="k-dims" style="flex:1;font-size:12px">احسب من المقاسات</button>'+
        '<button class="btn sm '+(QC.kDirect?'':'ghost')+'" data-act="qc-mode" data-k="k-direct" style="flex:1;font-size:12px">أدخل الكمية مباشرة</button></div>';
     if(QC.kDirect){
-      h+=fld('الكمية (م³)','<input id="k-vol" data-dk="qc" type="text" inputmode="decimal" placeholder="مثال: 100">','اكتب حجم الخرسانة اللي عندك على طول');
+      h+=fld('الكمية (م³)','<input id="k-vol" data-dk="qc" type="text" inputmode="decimal" placeholder="مثال: 100">','اكتب حجم الخرسانة الذي عندك فوراً');
     }else{
       h+='<div class="grid2">'+
          fld('الطول (م)','<input id="k-l" data-dk="qc" type="text" inputmode="decimal" placeholder="مثال: 5">')+
@@ -6017,15 +6017,15 @@ function calcBodyHTML(p){
     h+='<div class="grid2">'+
        '<div class="field"><label>العنصر</label><select id="k-reb-p" data-dk="qc">'+
          Object.keys(QC_REB).map(function(k){return '<option value="'+k+'"'+(k===QC.rebP?' selected':'')+'>'+esc(QC_REB[k].n)+'</option>'}).join('')+
-       '</select><div class="tiny muted" style="margin-top:4px;line-height:1.7">بيحدد كمية الحديد — العمود حديده أكتر من البلاطة. أول ما تغيّر العنصر الرقم بيتحدث تحت.</div></div>'+
+       '</select><div class="tiny muted" style="margin-top:4px;line-height:1.7">يحدد كمية الحديد — حديد العمود أكثر من البلاطة. بمجرد تغيير العنصر يتحدث الرقم بالأسفل.</div></div>'+
        fld('حديد كجم/م³','<input id="k-reb" data-dk="qc" type="text" inputmode="decimal" value="'+(QC_REB[QC.rebP]||QC_REB.slab).v+'">')+
        '</div>';
     var _wv=(QC.rebP==='slabBase'||QC.rebP==='ramp')?10:5;
-    h+='<div class="field"><label>نسبة الهالك</label><div style="height:42px;border:1px solid #cbd5e1;border-radius:11px;background:#f1f5f9;display:flex;align-items:center;justify-content:space-between;padding:0 11px;font-size:14px;font-weight:800;color:#334155">'+arNum(_wv)+'٪ <span class="tiny muted" style="font-weight:700">ثابتة — مش بتتعدل</span></div><div class="hint">الخرسانة '+arNum(_wv)+'٪ (المصدر: Concrete Society) · حديد التسليح ٥٪.</div></div>';
+    h+='<div class="field"><label>نسبة الهالك</label><div style="height:42px;border:1px solid #cbd5e1;border-radius:11px;background:#f1f5f9;display:flex;align-items:center;justify-content:space-between;padding:0 11px;font-size:14px;font-weight:800;color:#334155">'+arNum(_wv)+'٪ <span class="tiny muted" style="font-weight:700">ثابتة — غير قابلة للتعديل</span></div><div class="hint">الخرسانة '+arNum(_wv)+'٪ (المصدر: Concrete Society) · حديد التسليح ٥٪.</div></div>';
   }
   h+='</div>';
   h+='<div class="card" id="calc-out"></div>';
-  h+='<button class="btn" data-act="calc-add" data-id="'+(p?p.id:'')+'">ضيفها كبند في المشروع</button>';
+  h+='<button class="btn" data-act="calc-add" data-id="'+(p?p.id:'')+'">أضفها كبند في المشروع</button>';
   h+='<button class="btn ghost" data-act="calc-src" style="margin-top:8px">📚 المصادر وطريقة الحساب</button>';
   h+='<div style="height:18px"></div>';
   return h;
@@ -6085,17 +6085,17 @@ function projectForm(p){
   var body=
     fld('اسم المشروع','<input id="f-name" type="text" value="'+esc(p.name||'')+'" placeholder="مثال: فيلا 98A — La Vista City">')+
     fld('العميل','<input id="f-client" type="text" value="'+esc(p.client||'')+'" placeholder="اسم العميل">')+
-    fld('موبايل العميل (واتساب)','<input id="f-phone" type="tel" dir="ltr" value="'+esc(p.phone||'')+'" placeholder="01xxxxxxxxx">','عشان زرار «أرسل للعميل» يفتح واتساب على رقمه على طول')+
-    '<div class="lbl" style="font-size:12.5px;font-weight:700;color:#5b6b68;margin:2px 2px 7px">نوع المشروع — هو اللي بيحدد القايمة</div>'+
+    fld('موبايل العميل (واتساب)','<input id="f-phone" type="tel" dir="ltr" value="'+esc(p.phone||'')+'" placeholder="01xxxxxxxxx">','لكي يفتح زر «أرسل للعميل» واتساب على رقمه مباشرة')+
+    '<div class="lbl" style="font-size:12.5px;font-weight:700;color:#5b6b68;margin:2px 2px 7px">نوع المشروع — وهو الذي يحدد القائمة</div>'+
     '<div id="tpl-chips" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px">'+
       TPL_TYPES.map(function(x){
         return '<button type="button" class="btn sm'+(x.k===tk?'':' ghost')+'" data-act="pick-type" data-k="'+x.k+'" style="flex:0 0 auto;padding:8px 12px;font-size:13px">'+esc(x.n)+'</button>';
       }).join('')+'</div>'+
     '<input type="hidden" id="f-type" value="'+esc(tk)+'">'+
     '<div id="f-floors-wrap" style="display:'+(tinfo.floors?'block':'none')+'">'+
-      fld('عدد الأدوار','<input id="f-floors" type="text" value="'+esc(p.floors||'')+'" placeholder="دورين / ٣ / ٤ — اللي إنت عايزه">','ده بيغيّر الاقتراح بس، مش بيمنع حاجة')+
+      fld('عدد الأدوار','<input id="f-floors" type="text" value="'+esc(p.floors||'')+'" placeholder="دورين / ٣ / ٤ — ما تريده">','هذا يغيّر الاقتراح فقط، ولا يمنع شيئاً')+
     '</div>'+
-    (isNew?'<label class="switch" for="f-withtpl"><div class="sw-txt"><b>ابدأ بقايمة بنود جاهزة</b><small id="f-withtpl-hint">'+tplCount(tk)+' بند لـ '+esc(tplName(tk))+' — تشيل اللي مش موجود وتكتب الكميات</small></div><span class="sw"><input type="checkbox" id="f-withtpl"><i></i></span></label>':'')+
+    (isNew?'<label class="switch" for="f-withtpl"><div class="sw-txt"><b>ابدأ بقايمة بنود جاهزة</b><small id="f-withtpl-hint">'+tplCount(tk)+' بند لـ '+esc(tplName(tk))+' — تزيل ما هو غير موجود وتكتب الكميات</small></div><span class="sw"><input type="checkbox" id="f-withtpl"><i></i></span></label>':'')+
     '<div class="lbl" style="font-size:12.5px;font-weight:700;color:#5b6b68;margin:2px 2px 7px">عدد الغرف في الوحدة</div>'+
     '<div class="grid2">'+
       fld('ريسبشن','<input id="f-c-recv" type="text" inputmode="numeric" value="'+esc(((p.counts||{}).recv)||'')+'" placeholder="مثال: 1">')+
@@ -6112,7 +6112,7 @@ function projectForm(p){
     fld('المكان','<input id="f-city" type="text" value="'+esc(p.city||'')+'" placeholder="الحي / المدينة">')+
     fld('ملاحظات','<textarea id="f-note" placeholder="أي تفاصيل تحب تفتكرها">'+esc(p.note||'')+'</textarea>')+
     (isNew?'':'<button type="button" class="btn soft" data-act="tpl-open" data-k="'+esc(tk)+'" style="margin-bottom:4px">📚 تعديل قايمة بنود النوع</button>'+
-      '<div class="tiny muted" style="margin:0 2px 11px;line-height:1.85">التعديل هنا بيسري على المشاريع الجديدة — المشاريع القديمة زي ما هي.</div>')+
+      '<div class="tiny muted" style="margin:0 2px 11px;line-height:1.85">التعديل هنا يسري على المشاريع الجديدة — والمشاريع القديمة كما هي.</div>')+
     (isNew?'':delBtn('del-project',p.id,'حذف المشروع وكل بياناته'));
   openSheet(isNew?'مشروع جديد':'تعديل المشروع',body,function(){
     var name=val('f-name');
@@ -6125,7 +6125,7 @@ function projectForm(p){
       if(chk('f-withtpl')){pickOpen(k,np);return true}
       S.projects.push(np);save();
       go('#/p/'+np.id+'/items');
-      toast('تم إضافة المشروع');
+      toast('تمت إضافة المشروع');
       return true;
     }else{
       p.name=name;p.client=val('f-client');p.phone=val('f-phone');p.type=tplName(k);p.tplKey=k;
@@ -6252,8 +6252,8 @@ function itemForm(pid,it){
     _cntCard+
     fld('اسم البند','<input id="f-name" type="text" value="'+esc(it.name||'')+'" placeholder="مثال: محارة حوائط وأسقف">')+
     _hint+
-    fld('الوحدة','<input id="f-unit" type="text" value="'+esc(it.unit||'')+'" placeholder="م² / شباك / حطة / باليوم… اكتبها زي ما بتتعامل بيها">')+
-    ((/سقال/.test(String(it.name||''))&&!isHataUnit(it.unit))?'<div class="tiny" style="margin:-6px 2px 10px;line-height:1.85;color:#b45309;font-weight:700">عشان تظهر خانات تركيب وفك السقالة وعدد الأيام، خلي الوحدة «حطة/يوم».</div>':'')+
+    fld('الوحدة','<input id="f-unit" type="text" value="'+esc(it.unit||'')+'" placeholder="م² / شباك / حطة / باليوم… اكتبها كما تتعامل بها">')+
+    ((/سقال/.test(String(it.name||''))&&!isHataUnit(it.unit))?'<div class="tiny" style="margin:-6px 2px 10px;line-height:1.85;color:#b45309;font-weight:700">لكي تظهر خانات تركيب وفك السقالة وعدد الأيام، اجعل الوحدة «حطة/يوم».</div>':'')+
     ((it.opts&&it.opts.length)?fld('النوع','<select id="f-opt">'+opts(it.opts,it.opt||it.opts[0])+'</select>',esc(it.oHint||'اختار النوع — بيتسجل مع البند'))+optPrices(it.opts,'f-optp',it.optp):'')+
     ((it.og&&it.og.length)?it.og.map(function(g,gi){
       var cur=(it.optv&&it.optv[g.k])||g.v[0];
@@ -6261,21 +6261,21 @@ function itemForm(pid,it){
     }).join(''):'')+
     (it.fl?
       ('<div class="sec-head" style="margin:4px 0 8px"><h2 style="font-size:13px">الأدوار والأماكن</h2></div>'+
-       '<div class="tiny muted" style="margin:-4px 2px 8px;line-height:1.8">كل دور ببنوده — اختار المكان واكتب العدد. «+ إضافة دور» لو فيه أدوار زيادة.</div>'+
+       '<div class="tiny muted" style="margin:-4px 2px 8px;line-height:1.8">كل دور ببنوده — اختر المكان واكتب العدد. «+ إضافة دور» إذا كانت هناك أدوار زائدة.</div>'+
        '<div id="f-floors">'+flHTML(it)+'</div>'):'')+
     ((it.ul||(it.lines&&it.lines.length&&!it.fl))?
       ('<div class="sec-head" style="margin:4px 0 8px"><h2 style="font-size:13px">المكان والعدد</h2></div>'+
        '<div class="tiny muted" style="margin:-4px 2px 8px;line-height:1.8">اختار المكان واكتب العدد — تقدر تضيف أكتر من سطر، والإجمالي بيتجمع.</div>'+
        '<div id="f-ulwrap" style="display:'+(((it.opt||'')==='باب مصفح')?'none':'block')+'">'+
        '<div id="f-lines" class="card tight" style="padding:8px 10px">'+ulRowsHTML(it)+'</div>'+
-       '<div class="tiny muted" style="margin:-4px 2px 8px;line-height:1.8">فيه أيضاً «عزل حمام» و«اختبار العزل» — الاختبار بيقعد ٤٨ ساعة.</div>'+
+       '<div class="tiny muted" style="margin:-4px 2px 8px;line-height:1.8">فيه أيضاً «عزل حمام» و«اختبار العزل» — الاختبار يستغرق ٤٨ ساعة.</div>'+
        '<button type="button" class="btn sm ghost" data-act="ul-add" style="width:100%;margin:2px 0 11px">+ ضيف مكان</button></div>'):'')+
     rbCard(it)+
     '<div class="grid2">'+
       fld('الكمية المطلوبة','<input id="f-qty" type="text" inputmode="decimal" value="'+(num(it.qty)||'')+'" placeholder="اكتب الكمية"'+(it.unit==='مقطوعية'?' disabled':'')+'>','من العقد — دي أساس نسبة الإنجاز')+
-      fld('الكمية المنفذة','<input id="f-done" type="text" inputmode="decimal" value="'+(isNew?'0':itemCum(pid,it.id))+'">','بتتجمع لوحدها من «المنفذ النهاردة» في التقرير اليومي — وتقدر تكتبها بإيدك هنا لو عايز')+
+      fld('الكمية المنفذة','<input id="f-done" type="text" inputmode="decimal" value="'+(isNew?'0':itemCum(pid,it.id))+'">','تتجمع وحدها من «المنفذ اليوم» في التقرير اليومي — ويمكنك كتابتها يدوياً هنا إن أردت')+
     '</div>'+
-    fld('سعر الوحدة — سعر الشركة ج.م (اختياري)','<input id="f-price" type="text" inputmode="decimal" value="'+(num(it.price)||'')+'" placeholder="0.00 ج.م">','ده اللي بتتحاسب بيه العميل — للوحدة الواحدة')+
+    fld('سعر الوحدة — سعر الشركة ج.م (اختياري)','<input id="f-price" type="text" inputmode="decimal" value="'+(num(it.price)||'')+'" placeholder="0.00 ج.م">','هذا ما تحاسب به العميل — للوحدة الواحدة')+
     '<div class="grid2">'+
       '<div id="f-wage-one" style="display:'+(isHataUnit(it.unit)?'none':'block')+'">'+
         fld('المصنعية — سعر الصنايعي ج.م (اختياري)','<input id="f-wprice" type="text" inputmode="decimal" value="'+(num(it.wprice)||'')+'" placeholder="0.00 ج.م">','إجمالي للبند كله — بيتضاف على إجمالي البند')+
@@ -6287,10 +6287,10 @@ function itemForm(pid,it){
         fld('مصنعية حل السقالة','<input id="f-wremove" type="text" inputmode="decimal" value="'+(num(it.wRemove)||'')+'" placeholder="0.00 ج.م">','مقطوعية للبند — بتتضاف على إجمالي البند')+
       '</div>'+
     '</div>'+
-    '<div id="f-scwarn" style="display:none;margin:-4px 2px 10px;color:#b45309;font-weight:700" class="tiny">السعرين مكتوبين — اختار واحد: تركيب ولا حل. الإجمالي مش بيتحسب غير لما تختار واحد.</div>'+
+    '<div id="f-scwarn" style="display:none;margin:-4px 2px 10px;color:#b45309;font-weight:700" class="tiny">السعران مكتوبان — اختر واحداً: تركيب أو حل. لا يُحسب الإجمالي إلا بعد اختيار واحد.</div>'+
 
     '<div id="f-days-wrap" style="display:'+(isHataUnit(it.unit)?'block':'none')+'">'+
-      fld('عدد الأيام','<input id="f-days" type="text" inputmode="numeric" value="'+(it.daysOverride!=null?it.daysOverride:((isNew?0:daysAuto(pid,it.id))||1))+'" placeholder="عدد الأيام">','بيزيد لوحده مع كل تقرير يومي فيه البند ده — وتقدر تكتبه بإيدك')+
+      fld('عدد الأيام','<input id="f-days" type="text" inputmode="numeric" value="'+(it.daysOverride!=null?it.daysOverride:((isNew?0:daysAuto(pid,it.id))||1))+'" placeholder="عدد الأيام">','يزيد وحده مع كل تقرير يومي فيه هذا البند — ويمكنك كتابته يدوياً')+
     '</div>'+
     '<div class="card" style="box-shadow:none;background:#f4f8fa;padding:10px 12px;margin:0 0 11px;display:flex;justify-content:space-between;align-items:center"><span class="tiny muted">إجمالي البند</span><b id="f-total" class="brand">0 ج.م</b></div>'+
     (isNew?'':delBtn('del-item',it.id));
@@ -6542,7 +6542,7 @@ function taskForm(pid,t){
       fld('التكلفة (ج.م)','<input id="f-cost" type="text" inputmode="decimal" value="'+num(t.cost)+'">')+
       fld('الحالة','<select id="f-status">'+opts(STATUSES,t.status)+'</select>')+
     '</div>'+
-    fld('نسبة الإنجاز %','<input id="f-pct" type="text" min="0" max="100" step="5" inputmode="numeric" value="'+(typeof t.pct==='number'?t.pct:(t.status==='خلصت'?100:(t.status==='جارية'?50:0)))+'">','من ٠ لـ ١٠٠ — بتتحسب في نسبة إنجاز المشروع والتقرير')+
+    fld('نسبة الإنجاز %','<input id="f-pct" type="text" min="0" max="100" step="5" inputmode="numeric" value="'+(typeof t.pct==='number'?t.pct:(t.status==='خلصت'?100:(t.status==='جارية'?50:0)))+'">','من ٠ إلى ١٠٠ — تُحسب في نسبة إنجاز المشروع والتقرير')+
     fld('لينك صور خارجي (اختياري)','<input id="f-photos" type="text" value="'+esc(t.photos||'')+'" placeholder="لينك فولدر صور على درايف">')+
     (isNew?'':delBtn('del-task',t.id));
   openSheet(isNew?'مهمة جديدة':'تعديل المهمة',body,function(){
@@ -6606,7 +6606,7 @@ function planForm(pid,x){
     '</div>'+
     fld('الصيغة','<select id="f-format">'+opts(FORMATS,x.format)+'</select>')+
     planFileBoxHTML(x)+
-    fld('لينك (اختياري)','<input id="f-link" type="text" dir="ltr" value="'+esc(x.link||'')+'" placeholder="لو الملف على درايف وعايز تحفظ اللينك">','مش لازم — الملف المحفوظ في التطبيق أفضل')+
+    fld('لينك (اختياري)','<input id="f-link" type="text" dir="ltr" value="'+esc(x.link||'')+'" placeholder="إذا كان الملف على درايف وتريد حفظ الرابط">','غير لازم — الملف المحفوظ في التطبيق أفضل')+
     fld('ملاحظات','<input id="f-note" type="text" value="'+esc(x.note||'')+'" placeholder="مثال: مخطط هدم — الحوائط بالأحمر">')+
     (isNew?'':delBtn('del-plan',x.id));
   pendingPlanFile=null;planFileCleared=false;
@@ -6667,7 +6667,7 @@ function copyText(txt,msg){
     var ok=false;
     try{ok=document.execCommand('copy')}catch(e){}
     ta.remove();
-    toast(ok?(msg||'تم النسخ'):'مش قادر أنسخ — حدد النص وانسخه');
+    toast(ok?(msg||'تم النسخ'):'تعذّر النسخ — حدّد النص وانسخه');
   }
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(txt).then(function(){toast(msg||'تم النسخ')},fb);
@@ -6688,7 +6688,7 @@ function exportEncrypted(){
   });
 }
 function exportPlain(){
-  if(!confirm('الملف ده هيتنزل غير مشفّر.\nأي حد يفتحه يقدر يقرأ كل بياناتك وأسعارك وعملائك.\n\nتحب تكمل؟'))return;
+  if(!confirm('سينزل هذا الملف غير مشفّر.\nأي شخص يفتحه يقرأ كل بياناتك وأسعارك وعملائك.\n\nهل تريد المتابعة؟'))return;
   download('نسخة-غير-مشفرة-تشطيباتي-'+todayISO()+'.json',JSON.stringify({app:'tashyibat',kind:'plain',state:S},null,1));
   toast('تم تنزيل نسخة غير مشفّرة');
 }
@@ -6732,17 +6732,17 @@ function exportFull(){
         backupReadySheet(true);
       });
     });
-  }).catch(function(){toast('مش قادر أجهّز النسخة')});
+  }).catch(function(){toast('تعذّر تجهيز النسخة')});
 }
 function exportFullPlain(){
-  if(!confirm('النسخة دي هتتكوّن غير مشفّرة.\nأي حد يفتحها يقدر يقرأ كل بياناتك وأسعارك وصورك.\n\nتحب تكمل؟'))return;
+  if(!confirm('ستُكوّن هذه النسخة غير مشفّرة.\nأي شخص يفتحها يقرأ كل بياناتك وأسعارك وصورك.\n\nهل تريد المتابعة؟'))return;
   toast('بنجهّز النسخة الكاملة… يتيمه شوية');
   collectPhotos().then(function(r){
     var payload={app:'tashyibat',kind:'fullplain',v:1,at:new Date().toISOString(),state:S,photos:r.photos};
     var blob=new Blob([JSON.stringify(payload)],{type:'application/json'});
     BK.last={name:'نسخة-كاملة-مفتوحة-تشطيباتي-'+todayISO()+'.json',blob:blob,photos:r.count};
     backupReadySheet(false);
-  }).catch(function(){toast('مش قادر أجهّز النسخة')});
+  }).catch(function(){toast('تعذّر تجهيز النسخة')});
 }
 function backupReadySheet(locked){
   var bz=BK.last.blob.size;
@@ -6752,7 +6752,7 @@ function backupReadySheet(locked){
     '<div style="font-weight:800;font-size:17px;margin-top:8px">النسخة جاهزة</div>'+
     '<div class="tiny muted" style="margin-top:6px">'+BK.last.photos+' صورة + كل البيانات · '+mb+'</div>'+
     '</div>'+
-    '<div class="tiny muted" style="margin:12px 2px 0;line-height:1.9">'+(locked?'الملف بيفتح بالـ PIN أو كود الاسترجاع بتاعك بس.':'الملف مفتوح — أي حد يفتحه يقرأ كل حاجة.')+' ابعته لنفسك على واتساب أو احفظه في الدرايف، وبعد كده امسحه من التحميلات لو حبيت.</div>'+
+    '<div class="tiny muted" style="margin:12px 2px 0;line-height:1.9">'+(locked?'الملف يُفتح بالـ PIN أو كود الاسترجاع الخاص بك فقط.':'الملف مفتوح — أي شخص يفتحه يقرأ كل شيء.')+' أرسله لنفسك على واتساب أو احفظه في الدرايف، ثم امسحه من التنزيلات إن أردت.</div>'+
     '<div style="height:10px"></div>'+
     '<button class="btn" data-act="backup-share">📤 ابعتها على واتساب / شاركها</button>'+
     '<div style="height:8px"></div>'+
@@ -6774,7 +6774,7 @@ function backupShare(){
     navigator.share({files:[f],title:'نسخة تشطيباتي'}).then(function(){toast('اتبعتت')},function(){});
   }else{
     downloadBlob(BK.last.name,BK.last.blob);
-    toast('المشاركة مش متاحة هنا — نزّلناها في التحميلات، ابعتها من واتساب (📎 → مستند)');
+    toast('المشاركة غير متاحة هنا — نُزّلت في التنزيلات، أرسلها من واتساب (📎 → مستند)');
   }
 }
 function restoreFull(st,pmap){
@@ -6796,8 +6796,8 @@ function restoreFull(st,pmap){
 }
 function askImportFull(d){
   openSheet('فتح النسخة الاحتياطية',
-    fld('PIN أو كود الاسترجاع','<input id="imp-secret" type="text" autocomplete="off" spellcheck="false" placeholder="PIN أو XXXX-XXXX-XXXX-XXXX-XXXX">','النسخة دي متشفّرة بمفتاحها — اكتب الـ PIN اللي كانت متعمولة بيه، أو كود الاسترجاع.')+
-    '<div class="tiny muted">لو النسخة من جهاز تاني، استخدم الكود بتاعها. الصور بترجع مع البيانات.</div>',
+    fld('PIN أو كود الاسترجاع','<input id="imp-secret" type="text" autocomplete="off" spellcheck="false" placeholder="PIN أو XXXX-XXXX-XXXX-XXXX-XXXX">','هذه النسخة مشفّرة بمفتاحها — اكتب الـ PIN الذي أُنشئت به، أو كود الاسترجاع.')+
+    '<div class="tiny muted">إذا كانت النسخة من جهاز آخر، استخدم الكود الخاص بها. تعود الصور مع البيانات.</div>',
     function(){
       var sec=val('imp-secret');
       if(!sec){toast('اكتب الـ PIN أو الكود');return false}
@@ -6816,20 +6816,20 @@ function importFile(file){
   var fr=new FileReader();
   fr.onload=function(){
     var d;
-    try{d=JSON.parse(String(fr.result))}catch(e){toast('الملف مش نسخة صحيحة');return}
+    try{d=JSON.parse(String(fr.result))}catch(e){toast('الملف ليس نسخة صحيحة');return}
     if(d&&d.kind==='full'&&d.env&&d.env.data){askImportFull(d);return}
     if(d&&d.kind==='fullplain'&&d.state&&Array.isArray(d.state.projects)){restoreFull(d.state,d.photos||{});setTimeout(function(){try{fixScaffoldUnits()}catch(e){}},50);return}
     if(d&&d.kind==='encrypted'&&d.env&&d.env.data){askImportSecret(d.env);return}
     var st=(d&&d.state&&Array.isArray(d.state.projects))?d.state:(Array.isArray(d.projects)?d:null);
-    if(!st){toast('الملف مش نسخة صحيحة');return}
+    if(!st){toast('الملف ليس نسخة صحيحة');return}
     S=normalize(st);save();location.hash='#/projects';render(true);toast('تم استيراد البيانات');
   };
   fr.readAsText(file);
 }
 function askImportSecret(env){
   openSheet('فتح النسخة الاحتياطية',
-    fld('PIN أو كود الاسترجاع','<input id="imp-secret" type="text" autocomplete="off" spellcheck="false" placeholder="PIN أو XXXX-XXXX-XXXX-XXXX-XXXX">','النسخة دي متشفّرة بمفتاحها — اكتب الـ PIN اللي كانت متعمولة بيه، أو كود الاسترجاع.')+
-    '<div class="tiny muted">لو النسخة من جهاز تاني، استخدم الكود بتاعها.</div>',
+    fld('PIN أو كود الاسترجاع','<input id="imp-secret" type="text" autocomplete="off" spellcheck="false" placeholder="PIN أو XXXX-XXXX-XXXX-XXXX-XXXX">','هذه النسخة مشفّرة بمفتاحها — اكتب الـ PIN الذي أُنشئت به، أو كود الاسترجاع.')+
+    '<div class="tiny muted">إذا كانت النسخة من جهاز آخر، استخدم الكود الخاص بها.</div>',
     function(){
       var sec=val('imp-secret');
       if(!sec){toast('اكتب الـ PIN أو الكود');return false}
@@ -6864,14 +6864,14 @@ function changePinSheet(){
       var o=val('cp-old'),n1=val('cp-new'),n2=val('cp-new2');
       if(!/^[0-9]{4,8}$/.test(o)){toast('اكتب الـ PIN الحالي');return false}
       if(!/^[0-9]{4,8}$/.test(n1)){toast('الـ PIN الجديد من ٤ لـ ٨ أرقام');return false}
-      if(n1!==n2){toast('التأكيد مش مطابق');return false}
+      if(n1!==n2){toast('التأكيد غير مطابق');return false}
       changePin(o,n1).then(function(){toast('تم تغيير الـ PIN');closeSheet();render(false)})
         .catch(function(){toast('الـ PIN الحالي غلط')});
       return false;
     },'حفظ');
 }
 function newRecoverySheet(){
-  if(!confirm('هيتعمل كود استرجاع جديد، والقديم هيبقى مش شغال.\nتحب تكمل؟'))return;
+  if(!confirm('سيُنشأ كود استرجاع جديد، ويصبح القديم غير صالح.\nهل تريد المتابعة؟'))return;
   var code=genRecovery(),saltR=b64(rnd(16));
   crypto.subtle.exportKey('raw',A.dek).then(function(raw){
     return deriveKey(normCode(code),saltR,A.env.iter).then(function(k){
@@ -6881,16 +6881,16 @@ function newRecoverySheet(){
     A.env.saltR=saltR;A.env.wrapR=w;writeEnv(A.env);
     openSheet('كود الاسترجاع الجديد',
       '<div class="code-box" style="background:#f4f8fa;border-color:#cfe0dd;color:#0f172a">'+esc(code)+'</div>'+
-      '<div class="tiny muted" style="margin-bottom:12px">احفظه في مكان آمن — ده الطريق الوحيد لو نسيت الـ PIN.</div>'+
+      '<div class="tiny muted" style="margin-bottom:12px">احفظه في مكان آمن — هذا الطريق الوحيد إذا نسيت الـ PIN.</div>'+
       '<button class="btn ghost" data-act="rec-copy" data-code="'+esc(code)+'">انسخ الكود</button>',
       function(){closeSheet();return true},'تم، حفظته');
-  }).catch(function(){toast('حصلت مشكلة')});
+  }).catch(function(){toast('حدثت مشكلة')});
 }
 
 function wipeDemo(){
   var ids=S.projects.filter(function(p){return p.demo}).map(function(p){return p.id});
-  if(!ids.length){toast('مفيش بيانات مثال');return}
-  if(!confirm('هتمسح '+ids.length+' مشروع تجريبي وكل اللي جواهم. باقي شغلك مش هيتأثر. تمام؟'))return;
+  if(!ids.length){toast('لا توجد بيانات مثال');return}
+  if(!confirm('هتمسح '+ids.length+' مشروع تجريبي وكل ما فيهما. باقي عملك لن يتأثر. هل توافق؟'))return;
   S.projects=S.projects.filter(function(p){return ids.indexOf(p.id)<0});
   ['items','tasks','payments','expenses','plans','points','daily'].forEach(function(k){
     if(!Array.isArray(S[k]))return;
@@ -6899,7 +6899,7 @@ function wipeDemo(){
   save();render(false);toast('اتمسحت بيانات المثال');
 }
 function wipeAll(){
-  if(!confirm('هتمسح كل المشاريع والبيانات خالص. الخطوة دي مش بترجع. تمام؟'))return;
+  if(!confirm('ستُمسح كل المشاريع والبيانات تماماً. هذه الخطوة لا رجعة فيها. هل توافق؟'))return;
   S=emptyState();save();render(true);toast('اتمسحت كل البيانات');
 }
 
@@ -6913,7 +6913,7 @@ function dueForm(pid,x){
       fld('المبلغ (ج.م)','<input id="d-amount" type="text" inputmode="decimal" value="'+num(x.amount)+'">')+
       fld('تاريخ الاستحقاق','<input id="d-date" type="date" value="'+esc(x.date||'')+'">')+
     '</div>'+
-    '<div class="tiny muted">التاريخ هو اللي بيظهر للعميل في التقرير.</div>'+
+    '<div class="tiny muted">التاريخ هو الذي يظهر للعميل في التقرير.</div>'+
     (isNew?'':delBtn('del-due',x.id));
   openSheet(isNew?'استحقاق جديد':'تعديل الاستحقاق',body,function(){
     var amt=num(val('d-amount'));
@@ -6960,7 +6960,7 @@ function photoCap(id){
     return '<option value="'+esc(ph)+'"'+(x.phase===ph?' selected':'')+'>'+esc(ph)+'</option>';
   })).join('');
   var body=
-    fld('الصورة بتاعة إيه؟','<input id="p-cap" type="text" value="'+esc(x.caption||'')+'" placeholder="مثال: وتار المحارة قبل الدفانة">')+
+    fld('ما موضوع الصورة؟','<input id="p-cap" type="text" value="'+esc(x.caption||'')+'" placeholder="مثال: وتار المحارة قبل الدفانة">')+
     fld('المرحلة','<select id="p-phase">'+opts+'</select>')+
     '<div class="tiny muted">الوصف والمرحلة بيظهروا في تقرير العميل.</div>';
   openSheet('تفاصيل الصورة',body,function(){
@@ -7019,7 +7019,7 @@ document.addEventListener('click',function(e){
   if(act==='cloud-phsync'){
     toast('بيزامن الصور…');
     photoSync().then(function(r){
-      if(!r||!r.ok)toast('مش قادر يزامن — اتأكد من النت');
+      if(!r||!r.ok)toast('تعذّرت المزامنة — تحقق من الاتصال');
       else toast('الصور اتزامنت — '+r.pushed+' طلعت، '+r.downloaded+' نزلت');
       render(false);
     });
@@ -7030,11 +7030,11 @@ document.addEventListener('click',function(e){
     toast('بيرفع شغلك…');
     save().then(function(){return CLOUDV.pushNow(JSON.stringify(A.env))})
       .then(function(){toast('شغلك اترفع على حسابك ✓');render(false)})
-      .catch(function(){toast('مش قادر يرفع — اتأكد من النت وجرب تاني')});
+      .catch(function(){toast('تعذّر الرفع — تحقق من الاتصال وحاول مرة أخرى')});
     return;
   }
   if(act==='cloud-out'){
-    openSheet('تسجيل خروج من الحساب','<div class="tiny muted" style="line-height:2">هيخرج من الحساب على الجهاز ده بس. الخزنة المحلية وشغلك هيفضلوا زي ما هم، ومش هيتمسح أي حاجة على السيرفر.</div>',function(){
+    openSheet('تسجيل خروج من الحساب','<div class="tiny muted" style="line-height:2">سيخرج من الحساب على هذا الجهاز فقط. تبقى الخزنة المحلية وعملك كما هما، ولن يُمسح شيء على السيرفر.</div>',function(){
       if(window.CLOUDV&&CLOUDV.signOut)CLOUDV.signOut();
       toast('خرجت من الحساب');render(false);return true;
     },'اخرج','إلغاء');
@@ -7046,18 +7046,18 @@ document.addEventListener('click',function(e){
       return;
     }
     openSheet('ابدأ من جديد واسحب شغلك',
-      '<div class="tiny muted" style="line-height:2">ده بيمسح الخزنة المحلية اللي على الجهاز ده بس (اللي مش عارف بينها)، وبعدين ينزّل نسخة شغلك من حسابك ويسألك الـ PIN بتاعها.</div>'+
-      '<div class="lock-warn" style="margin-top:8px">⚠️ لو على الجهاز ده شغل مش مرفوع على حسابك، هيتشال من الجهاز ده ومش هيرجع.</div>'+
-      '<div class="tiny muted" style="line-height:2;margin-top:8px"><b>اللي على حسابك وعلى الأجهزة التانية مش هيتأثر.</b></div>',
+      '<div class="tiny muted" style="line-height:2">هذا يمسح الخزنة المحلية على هذا الجهاز فقط (غير المعروفة محتوياتها)، ثم ينزّل نسخة عملك من حسابك ويسألك عن الـ PIN الخاص بها.</div>'+
+      '<div class="lock-warn" style="margin-top:8px">⚠️ إذا كان على هذا الجهاز عمل غير مرفوع على حسابك، فسيُزال منه ولن يعود.</div>'+
+      '<div class="tiny muted" style="line-height:2;margin-top:8px"><b>ما على حسابك وعلى الأجهزة الأخرى لن يتأثر.</b></div>',
       function(){
         try{localStorage.removeItem(VKEY)}catch(e){}
         A.env=null;A.dek=null;A.unlocked=false;S=null;
         if(window.CLOUDV&&CLOUDV.signedIn()){
           CLOUDV.pull().then(function(env){
             if(env){writeEnv(env);toast('اتنزل شغلك — اكتب الـ PIN')}
-            else toast('مفيش نسخة على حسابك لسه');
+            else toast('لا توجد نسخة على حسابك بعد');
             boot();
-          }).catch(function(){toast('مش قادر يوصل للسحابة');boot()});
+          }).catch(function(){toast('تعذّر الوصول إلى السحابة');boot()});
         }else{
           CLOUDV.renderLogin(function(){boot()});
         }
@@ -7083,7 +7083,7 @@ document.addEventListener('click',function(e){
     var ms=num(t.getAttribute('data-ms'));
     IDLE_MS=ms;
     try{localStorage.setItem(IDLE_KEY,String(ms))}catch(e){}
-    armIdle();render(false);toast(ms?('هيقفل بعد '+Math.round(ms/60000)+' دقيقة خمول'):'مش هيقفل لوحده');return;
+    armIdle();render(false);toast(ms?('هيقفل بعد '+Math.round(ms/60000)+' دقيقة خمول'):'لن يُقفل تلقائياً');return;
   }
   if(act==='change-pin'){changePinSheet();return}
   if(act==='new-recovery'){newRecoverySheet();return}
@@ -7184,9 +7184,9 @@ document.addEventListener('click',function(e){
   }
   if(act==='daily-client-wa'){
     var pW=byId(S.projects,id)||byId(S.projects,DR.pid);
-    if(pW){var rW=dailyGet(pW.id,DR.date);var ph=String(pW.phone||'').replace(/[^0-9]/g,'');if(!ph){toast('مفيش رقم عميل');return}
+    if(pW){var rW=dailyGet(pW.id,DR.date);var ph=String(pW.phone||'').replace(/[^0-9]/g,'');if(!ph){toast('لا يوجد رقم عميل');return}
       var u2='https://wa.me/'+(ph.indexOf('0')===0?('2'+ph):ph)+'?text='+encodeURIComponent(clientDailyText(pW,rW));
-      try{window.open(u2,'_blank')}catch(e){toast('مش قادر أفتح واتساب')}}
+      try{window.open(u2,'_blank')}catch(e){toast('تعذّر فتح واتساب')}}
     return;
   }
   if(act==='daily-voice-office'){
@@ -7215,10 +7215,10 @@ document.addEventListener('click',function(e){
     var cdate=t.getAttribute('data-id'),cpid=t.getAttribute('data-pid');
     var crecs=dailyAll().filter(function(x){return x&&x.projectId===cpid&&x.date===cdate});
     var cr=crecs[0];
-    if(!cr||!cr.clientSnap||!cr.clientSnap.model){toast('مفيش تقرير عميل محفوظ لليوم ده');return}
+    if(!cr||!cr.clientSnap||!cr.clientSnap.model){toast('لا يوجد تقرير عميل محفوظ لهذا اليوم');return}
     var ctxt=clientTextModel(cr.clientSnap.model);
     openSheet('تقرير العميل — '+fmtDateFull(cdate),
-      '<div class="tiny muted" style="margin-bottom:8px">دي نسخة محفوظة وقت الإرسال، مش بتتغير لو المشروع اتغير بعده.</div>'+
+      '<div class="tiny muted" style="margin-bottom:8px">هذه نسخة محفوظة وقت الإرسال، ولا تتغير إذا تغيّر المشروع بعدها.</div>'+
       '<button class="btn ghost" data-act="speak" data-key="snap" data-read="#snap-txt">🔊 اسمع التقرير</button>'+
       '<div style="height:8px"></div>'+
       '<div class="card"><div class="dprev" id="snap-txt">'+esc(ctxt)+'</div></div>',
@@ -7228,7 +7228,7 @@ document.addEventListener('click',function(e){
   if(act==='log-del'){
     var rdate=t.getAttribute('data-id'),rpid=t.getAttribute('data-pid');
     openSheet('تمسح تقرير يوم '+fmtDateFull(rdate)+'؟',
-      '<div class="tiny muted" style="line-height:1.9">ده يمسح شغل اليوم ده كله: العمال والمؤن والتشوين والأعمال والملاحظات. الصور نفسها بتفضل في المشروع. مفيش رجوع بعد المسح.</div>',
+      '<div class="tiny muted" style="line-height:1.9">هذا يمسح عمل هذا اليوم كله: العمال والمؤن والتشوين والأعمال والملاحظات. الصور نفسها تبقى في المشروع. لا رجوع بعد المسح.</div>',
       function(){
         var a=dailyAll();
         for(var i=0;i<a.length;i++){if(a[i]&&a[i].projectId===rpid&&a[i].date===rdate){a.splice(i,1);break}}
@@ -7239,7 +7239,7 @@ document.addEventListener('click',function(e){
   if(act==='daily-del'){
     var dkind=t.getAttribute('data-dk'),ddid=t.getAttribute('data-id');
     openSheet('تمسح بند '+delLineName(dkind,ddid)+'؟',
-      '<div class="tiny muted" style="line-height:1.9">لو مسحت السطر ده، إجمالي البند هيتحسب من جديد.</div>',
+      '<div class="tiny muted" style="line-height:1.9">إذا مسحت هذا السطر، يُحسب إجمالي البند من جديد.</div>',
       function(){dailyDel(dkind,ddid);return true;},'نعم، امسح','لا');
     return;
   }
@@ -7283,7 +7283,7 @@ document.addEventListener('click',function(e){
     var rdd=dailyEnsure(pdd.id,DR.date);
     var ldd=ensureRecPhotos(pdd,rdd);
     rdd.photos=ldd.filter(function(z){return z!==id});
-    save();render(false);toast('اتشالت من التقرير — لسه موجودة في صور المشروع');
+    save();render(false);toast('أُزيلت من التقرير — ولا تزال موجودة في صور المشروع');
     return;
   }
   if(act==='daily-photo-pick'){dailyPhotoPick();return}
@@ -7298,7 +7298,7 @@ document.addEventListener('click',function(e){
   if(act==='daily-photo-save'){dailyPhotosDownload();return}
   if(act==='daily-photo-share'){dailyPhotosShare();return}
   if(act==='send-wa'){sendWhatsApp(byId(S.projects,reportPid));rlogSent(reportPid,'client','wa');return}
-  if(act==='client-link'){var _p=projById(id||reportPid);if(!_p){toast('اختار مشروع الأول');return}freezeClientSnap(_p);toast('بنجهّز اللينك…');clientLink(_p).then(function(u){openLinkSheet(u,_p);rlogSent(_p.id,'client','wa')}).catch(function(){toast('مش قادر أجهّز اللينك')});return}
+  if(act==='client-link'){var _p=projById(id||reportPid);if(!_p){toast('اختر مشروعاً أولاً');return}freezeClientSnap(_p);toast('جارٍ تجهيز الرابط…');clientLink(_p).then(function(u){openLinkSheet(u,_p);rlogSent(_p.id,'client','wa')}).catch(function(){toast('تعذّر تجهيز الرابط')});return}
   if(act==='load-demo'){loadDemo();return}
   if(act==='client-mode'){freezeClientSnap(byId(S.projects,id||reportPid));closeSheet();go('#/client/'+(id||reportPid));return}
   if(act==='client-pdf'){var _pc=byId(S.projects,id||reportPid);freezeClientSnap(_pc);printClientPDF(_pc);rlogSent(id||reportPid,'client','pdf');return}
@@ -7321,7 +7321,7 @@ document.addEventListener('click',function(e){
   if(act==='plan-file-drop'){
     var pl2=byId(S.plans,id);
     if(!pl2||!pl2.file)return;
-    if(!confirm('تحذف ملف المخطط ده؟'))return;
+    if(!confirm('هل تحذف ملف هذا المخطط؟'))return;
     phDel(pl2.file.id);
     pl2.file=null;
     save();render(false);toast('اتحذف الملف');
@@ -7368,7 +7368,7 @@ document.addEventListener('click',function(e){
     if(subP&&curP>0)curP=Math.round((curP/subP.per)*100)/100;
     openSheet('سعر '+nmP,
       '<div class="tiny muted" style="margin-bottom:8px;line-height:1.9">'+
-        (subP?('اكتب سعر ال'+esc(subP.sub)+' للمشروع ده — والطن بيتحسب '+subP.per+' '+esc(subP.sub)+' أوتوماتيك.'):('اكتب سعر '+esc(nmP)+' ('+esc(uP||'وحدة')+') للمشروع ده.'))+'</div>'+
+        (subP?('اكتب سعر ال'+esc(subP.sub)+' لهذا المشروع — ويُحسب الطن '+subP.per+' '+esc(subP.sub)+' أوتوماتيك.'):('اكتب سعر '+esc(nmP)+' ('+esc(uP||'وحدة')+') لهذا المشروع.'))+'</div>'+
       fld(subP?('سعر '+subP.sub+' (ج.م)'):'السعر (ج.م)','<input id="f-mprice" type="text" inputmode="decimal" value="'+(curP>0?curP:'')+'" placeholder="0">'),
       function(){
         var vP=num(val('f-mprice'));
@@ -7391,7 +7391,7 @@ document.addEventListener('click',function(e){
       if(ex){if(num(ex.price)!==valM){ex.price=valM;cnt++}}
       else{var rec2={id:uid('pr'),projectId:pidM,name:nm,unit:e.getAttribute('data-unit')||'',sub:'',per:0,price:valM,grp:grpM};pricesAll().push(rec2);cnt++}
     }
-    save();render(false);toast(cnt?('اتحفظت '+cnt+' سعر'):'مفيش تغيير');
+    save();render(false);toast(cnt?('اتحفظت '+cnt+' سعر'):'لا تغيير');
     return;
   }
   if(act==='add-price'){priceForm(r.id,null);return}
@@ -7518,7 +7518,7 @@ document.addEventListener('click',function(e){
       sc.mains.forEach(function(m,mi){m.subs.forEach(function(x,xi){PK.sel[si+':'+mi+':'+xi]=0})});
     });
     render(false);
-    toast('اتشال الكل — مفيش بند مختار');
+    toast('أُزيل الكل — لا يوجد بند مختار');
     return;
   }
   if(act==='pick-done'){pickDone();return}
@@ -7539,20 +7539,20 @@ document.addEventListener('click',function(e){
     _ta.forEach(function(x){var kk=x.n+'|'+x.sec;if(_seen2.indexOf(kk)>=0)return;_seen2.push(kk);
       _rows+='<div class="row"><div class="row-main"><div class="row-title" style="font-size:13px">'+esc(x.n)+'</div><div class="row-sub tiny">'+esc(x.sec||'')+'</div></div></div>'});
     openSheet('سلة محذوفات المكتبة ('+_seen2.length+')',
-      '<div class="tiny muted" style="line-height:1.9;margin-bottom:8px">البنود دي اتشالت من المكتبة وقت التنظيف. محفوظة ٧ أيام وبعدها بتتمسح لوحدها.</div>'+
-      '<div class="card tight">'+(_rows||'<div class="tiny muted" style="padding:10px">مفيش بنود محذوفة متسجلة</div>')+'</div>'+
+      '<div class="tiny muted" style="line-height:1.9;margin-bottom:8px">أُزيلت هذه البنود من المكتبة وقت التنظيف. محفوظة ٧ أيام ثم تُمسح تلقائياً.</div>'+
+      '<div class="card tight">'+(_rows||'<div class="tiny muted" style="padding:10px">لا توجد بنود محذوفة مسجلة</div>')+'</div>'+
       '<div style="height:10px"></div>'+
       (_seen2.length?('<button class="btn" data-act="lib-restore">'+(_ta.some(function(x){return x.src==='proj'})?'ضيفهم للمكتبة':'رجّعهم كلهم للمكتبة')+'</button><div style="height:8px"></div>'+
-        '<button class="btn soft" data-act="lib-copylist">انسخ الليستة</button><div style="height:8px"></div>'):'')+
-      '<button class="btn soft" data-act="lib-deepscan">دوّر على المحذوفين تاني</button>'+
-      '<div class="tiny muted" style="margin-top:7px;line-height:1.9">بيدور في كل النسخ المحفوظة على الجهاز ويطلّع أي بند كان في مكتبتك ومش موجود في مكتبة التطبيق الأصلية.</div>',
+        '<button class="btn soft" data-act="lib-copylist">انسخ القائمة</button><div style="height:8px"></div>'):'')+
+      '<button class="btn soft" data-act="lib-deepscan">ابحث عن المحذوفين مرة أخرى</button>'+
+      '<div class="tiny muted" style="margin-top:7px;line-height:1.9">يبحث في كل النسخ المحفوظة على الجهاز ويُظهر أي بند كان في مكتبتك وغير موجود في مكتبة التطبيق الأصلية.</div>',
       function(){return true},'تمام');
     return;
   }
   if(act==='lib-deepscan'){
     toast('بيدور…');
     libDeepScan().then(function(list){
-      if(!list||!list.length){toast('مفيش نسخة قديمة فيها بنودك');return}
+      if(!list||!list.length){toast('لا توجد نسخة قديمة فيها بنودك');return}
       var _t=Array.isArray(S.libTrash)?S.libTrash:[];
       var _seen={};
       _t.forEach(function(x){_seen[x.n+'|'+x.sec]=1});
@@ -7563,24 +7563,24 @@ document.addEventListener('click',function(e){
       toast('لقيت '+list.length+' بند');
       var t2=document.querySelector('[data-act="lib-trash"]');
       if(t2)t2.click();
-    }).catch(function(){toast('مش قادر أدور')});
+    }).catch(function(){toast('تعذّر البحث')});
     return;
   }
   if(act==='lib-restore'){
     var _rn=tplRestoreAdded();
     render(true);
-    toast(_rn?('رجّعت '+_rn+' بند للمكتبة'):'مفيش بنود ترجع');
+    toast(_rn?('رجّعت '+_rn+' بند للمكتبة'):'لا توجد بنود للاسترجاع');
     return;
   }
   if(act==='lib-copylist'){
     var _a=libTrash(),_seen=[],_lines=[];
     _a.forEach(function(x){var key=x.n+'|'+x.sec;if(_seen.indexOf(key)>=0)return;_seen.push(key);_lines.push(x.n+' — '+x.sec)});
-    copyText(_lines.join('\n'),'اتنسخت الليستة');
+    copyText(_lines.join('\n'),'نُسخت القائمة');
     return;
   }
   if(act==='tpl-reset'){
     openSheet('تحديث المكتبة',
-      '<div class="tiny" style="line-height:2">هيتغير شكل المكتبة فقط، مشاريعك وتقاريرك زي ما هي.<br>البنود اللي ضفتها بنفسك في «بنودي الخاصة» هتفضل موجودة.</div>',
+      '<div class="tiny" style="line-height:2">يتغير شكل المكتبة فقط، ومشاريعك وتقاريرك كما هي.<br>البنود التي أضفتها بنفسك في «بنودي الخاصة» تبقى موجودة.</div>',
       function(){tplResetAll();closeSheet();toast('المكتبة اتحدثت');render(true);return true},'حدّث','إلغاء');
     return;
   }
@@ -7624,7 +7624,7 @@ document.addEventListener('click',function(e){
       var sc=tplScafCalc(pre2);
       if(sc.both){
         var wn=document.getElementById(pre2+'-warn');if(wn)wn.style.display='block';
-        toast('انت كاتب التركيب والفك مع بعض — اختار واحد بس');return;
+        toast('أنت كتبت التركيب والفك معاً — اختر واحداً فقط');return;
       }
       itm.u='حطة/يوم';
       itm.p=sc.p;itm.pown=1;itm.days=sc.d||1;
@@ -7662,7 +7662,7 @@ document.addEventListener('click',function(e){
     if(!tt[dS]||!tt[dS].mains[dM]||!tt[dS].mains[dM].subs[dX])return;
     var nm=tt[dS].mains[dM].subs[dX].n;
     openSheet('حذف من المكتبة',
-      '<div class="tiny muted" style="line-height:1.9">هتشيل بند «'+esc(nm)+'» من «'+esc(tt[dS].s)+'» ← «'+esc(tt[dS].mains[dM].n)+'» في مكتبة «'+esc(tplName(TPLV.k))+'». المشاريع القديمة مش هتتأثر.</div>',
+      '<div class="tiny muted" style="line-height:1.9">هتشيل بند «'+esc(nm)+'» من «'+esc(tt[dS].s)+'» ← «'+esc(tt[dS].mains[dM].n)+'» في مكتبة «'+esc(tplName(TPLV.k))+'». المشاريع القديمة لن تتأثر.</div>',
       function(){
         var cur=tplOf(TPLV.k);
         cur[dS].mains[dM].subs.splice(dX,1);
@@ -7689,7 +7689,7 @@ document.addEventListener('click',function(e){
         if(!Array.isArray(S[k]))return;
         S[k]=S[k].filter(function(x){return x.projectId!==id});
       });
-      save();closeSheet();ROUTE={screen:'projects'};try{location.hash='#/projects'}catch(e){}render(true);toast('اتمسح المشروع');return;
+      save();closeSheet();ROUTE={screen:'projects'};try{location.hash='#/projects'}catch(e){}render(true);toast('تم مسح المشروع');return;
     }
     var map={item:'items',task:'tasks',payment:'payments',expense:'expenses',plan:'plans',point:'points',due:'dues',price:'prices'};
     if(kind==='photo'){var ph2=byId(S.photos,id);if(ph2){phDel(id);S.photos=S.photos.filter(function(x){return x.id!==id});save();closeSheet();render(false);toast('اتمسحت')}return;}
@@ -7918,7 +7918,7 @@ function storageBanner(){
   var d=document.createElement('div');
   d.id='storage-warn';
   d.style.cssText='position:fixed;inset-inline:0;bottom:0;z-index:9999;background:#b45309;color:#fff;padding:10px 14px;font-size:12.5px;line-height:1.9;text-align:center';
-  d.innerHTML='التطبيق مش قادر يحفظ على المتصفح ده — الشغل هيضيع لو قفلت الصفحة. افتحه في كروم أو سفاري (مش جوه تيليجرام أو فيسبوك).';
+  d.innerHTML='التطبيق لا يستطيع الحفظ على هذا المتصفح — سيضيع العمل إذا أغلقت الصفحة. افتحه في كروم أو سفاري (وليس داخل تيليجرام أو فيسبوك).';
   document.body.appendChild(d);
 }
 function boot(){
@@ -7948,7 +7948,7 @@ function boot(){
   }
   if(!subtleOK()){
     el('app').innerHTML='<div class="lock"><div class="lock-inner"><div class="lock-logo">'+IC.lock+'</div>'+
-      '<div class="lock-title">التشفير مش متاح</div>'+
+      '<div class="lock-title">التشفير غير متاح</div>'+
       '<div class="lock-sub">افتح الملف في Chrome حديث على تليفونك.</div></div></div>';
     return;
   }
@@ -7999,7 +7999,7 @@ function makeAutoVault(){
         A.env=env;A.dek=dek;A.unlocked=true;S=st;
         try{history.replaceState(null,'','#/projects')}catch(e){}
         render(true);
-        toast('اتعملت خزنة محلية — شغلك هيتحفظ أوتوماتيك على الجهاز ده');
+        toast('أُنشئت خزنة محلية — سيُحفظ عملك تلقائياً على هذا الجهاز');
       });
     }).catch(function(){lockScreen()});
   }catch(e){lockScreen()}
@@ -8009,7 +8009,7 @@ function lockScreen(){
   L.buf='';L.first='';L.msg='';L.code='';L.busy=false;
   renderLock();
 }
-/* خانات الأرقام: مفيش تغيير بالعجلة ولا أسهم، والأرقام العربية بتتحول لإنجليزي وهي بتتكتب */
+/* خانات الأرقام: لا تغيير بالعجلة ولا أسهم، والأرقام العربية بتتحول لإنجليزي وهي بتتكتب */
 function isNumInput(t){
   if(!t||t.tagName!=='INPUT')return false;
   if(t.type==='number')return true;
