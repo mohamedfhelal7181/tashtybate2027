@@ -5160,7 +5160,7 @@ var QC_BRICKS=[
  {k:'ley',n:'طوب لي رملي 25×12×6',per:{12:60,25:120},mortByTh:{12:0.025,25:0.06},tBase:12}
 ];
 var QC_GRADES={150:{kg:250,w:170},250:{kg:350,w:170},300:{kg:375,w:170},350:{kg:400,w:175},400:{kg:400,w:180}};
-var QC_REB={lean:{n:'نظافة',v:0},slabBase:{n:'خرسانة عادية',v:0},ramp:{n:'أرضية رامب',v:85},raft:{n:'لبشة',v:70},foundation:{n:'قواعد',v:70},column:{n:'أعمدة',v:120},beam:{n:'كمرات',v:140},slab:{n:'بلاطات',v:95},stair:{n:'سلالم',v:110},wall:{n:'حوائط خرسانية',v:90},shoring:{n:'شدادات',v:60}};
+var QC_REB={slabBase:{n:'خرسانة عادية',v:0},ramp:{n:'أرضية رامب',v:85},raft:{n:'لبشة',v:70},foundation:{n:'قواعد',v:70},column:{n:'أعمدة',v:120},beam:{n:'كمرات',v:140},slab:{n:'بلاطات',v:95},stair:{n:'سلالم',v:110},wall:{n:'حوائط خرسانية',v:90},shoring:{n:'شدادات',v:60}};
 function arNum(n){return String(n).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[+d]})}
 function qcType(){return QC_BRICKS.filter(function(x){return x.k===QC.type})[0]||QC_BRICKS[0]}
 function qcMix(){var v=num(val('m-mix'));return (v>=3&&v<=6)?v:4}
@@ -5570,7 +5570,7 @@ function calcBodyHTML(p){
        '<div class="field"><label>العنصر</label><select id="k-reb-p" data-dk="qc">'+
          Object.keys(QC_REB).map(function(k){return '<option value="'+k+'"'+(k===QC.rebP?' selected':'')+'>'+esc(QC_REB[k].n)+'</option>'}).join('')+
        '</select><div class="tiny muted" style="margin-top:4px;line-height:1.7">بيحدد كمية الحديد — العمود حديده أكتر من البلاطة. أول ما تغيّر العنصر الرقم بيتحدث تحت.</div></div>'+
-       fld('حديد كجم/م³','<input id="k-reb" data-dk="qc" type="text" inputmode="decimal" value="'+QC_REB[QC.rebP].v+'">')+
+       fld('حديد كجم/م³','<input id="k-reb" data-dk="qc" type="text" inputmode="decimal" value="'+(QC_REB[QC.rebP]||QC_REB.slab).v+'">')+
        '</div>';
     h+=fld('نسبة الهالك %','<input id="k-waste" data-dk="qc" type="text" inputmode="decimal" value="5">','المتعارف عليه ٥%');
   }
