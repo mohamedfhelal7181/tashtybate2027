@@ -2248,7 +2248,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١٠:٣٢ م';
+var BUILD_STAMP='١٠:٤٢ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -5378,6 +5378,13 @@ function tafHTML(p,si){
   if(facesOK){
     h+=fld('عدد الوشوش','<input data-ca="faces" type="text" inputmode="numeric" value="'+esc(CA.f.faces||'')+'" placeholder="اكتب أي رقم — 1 أو 2 أو 3 أو 4 أو أكتر">','وش = ١× · وشين = ٢× · وتقدر تكتب ٤ أو ٥ أو أي رقم — بتظهر في الدهانات والعزل المائي بس');
   }
+  h+='<div id="taf-out">'+tafOutHTML(si,p)+'</div>';
+  return h;
+}
+function tafOutHTML(si,p){
+  var d=TAF[si];if(!d)return '';
+  var facesOK=tafFacesOK(si);
+  var h='';
   var area=tafArea(),faces=facesOK?caFaces():1;
   if(area>0){
     var how=(String(CA.f.mode||'dims')==='area')?'المساحة':(num(CA.f.len)>0&&num(CA.f.wid)>0?(caN(num(CA.f.len),2)+' × '+caN(num(CA.f.wid),2)+' = '):'');
@@ -5400,6 +5407,7 @@ function tafHTML(p,si){
   h+='</tbody></table>';
   return h;
 }
+
 function viewCalc(p){
   var h=topbar('حاسبة الكميات',p?p.name:'',{back:true});
   h+='<main class="main">';
@@ -7308,6 +7316,38 @@ if('serviceWorker' in navigator){
     }catch(e){}
   });
 }
+
+document.addEventListener('input',function(e){
+  var t=e.target;if(!t||!t.getAttribute)return;
+  if(t.getAttribute('data-ca')){
+    CA.f[t.getAttribute('data-ca')]=String(t.value||'');
+    clearTimeout(window.__caT);
+    window.__caT=setTimeout(function(){
+      var o=el('taf-out');if(o){o.innerHTML=tafOutHTML(+String(CA.type).replace('taf',''),byId(S.projects,CA.pid));return}
+      var o2=el('ca-out');if(o2){o2.innerHTML=caResultsHTML(CA.type,CA.pid)}
+    },180);
+    return;
+  }
+  if(t.getAttribute('data-ca-tcov')||t.getAttribute('data-ca-rate')){
+    clearTimeout(window.__caT2);
+    window.__caT2=setTimeout(function(){
+      var tk=t.getAttribute('data-ca-tcov');
+      if(tk){
+        var p2=String(tk).split('.');var r2=caRates();var k2=tafKey(+p2[0],+p2[1],'cov');
+        var v2=String(t.value||'').trim();
+        if(v2===''){delete r2[k2]}else{r2[k2]=num(v2)}
+        save();
+        var o3=el('taf-out');if(o3){o3.innerHTML=tafOutHTML(+p2[0],byId(S.projects,CA.pid))}
+        return;
+      }
+      var rk=t.getAttribute('data-ca-rate');var rr=caRates();
+      var vv=String(t.value||'').trim();
+      if(vv===''){delete rr[caKey(CA.type,rk)]}else{rr[caKey(CA.type,rk)]=num(vv);save()}
+      var o4=el('ca-out');if(o4){o4.innerHTML=caResultsHTML(CA.type,CA.pid)}
+    },200);
+    return;
+  }
+},true);
 </script>
 </body>
 </html>
