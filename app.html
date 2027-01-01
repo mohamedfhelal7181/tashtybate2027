@@ -5143,7 +5143,7 @@ function pickDone(){
 }
 
 /* ============ v2.9: حاسبة كميات بمراجع — مباني وخرسانة ============ */
-var QC={sec:'masonry',type:'block20',th:20,mix:4,waste:5,mode:'r',grade:350,rebP:'slab',reb:95,mDirect:false,kDirect:false,rebOn:true};
+var QC={sec:'masonry',type:'block20',th:20,mix:4,waste:5,mode:'r',grade:350,rebP:'slab',reb:95,mDirect:false,kDirect:false,rebOn:true,two:false,mBlock:60};
 var QC_SRC=[
  {k:'kpl',n:'حساب كمية الطوب والمونة للمتر المربع — كي بلس',u:'https://kplussupply.com/guides/how-to-calculate-bricks/',d:'عدد الطوب لكل م² والمونة لكل م² لسُمك ١٢ و٢٥ سم، وأسمنت مونة المباني ٢٥٠–٣٠٠ كجم لكل م³ مونة، وهالك ٣–٥%'},
  {k:'cg',n:'معدلات استهلاك المواد الخام في الأعمال الإنشائية — Civil Guide',u:'https://www.civil-guide.com/2021/09/Performance%20rates%20and%20consumption%20of%20raw%20materials%20in%20construction%20work.html',d:'خرسانة عادية: ٥ شكاير أسمنت + ٠.٨ م³ زلط + ٠.٤ م³ رمل + ١٢٥ لتر مياه لكل م³ · خرسانة مسلحة: ٧ شكاير + ١٧٥ لتر · وفي حالة ٤٠٠ كجم (٨ شكاير)'},
@@ -5164,6 +5164,13 @@ var QC_REB={slabBase:{n:'خرسانة عادية',v:0},ramp:{n:'أرضية را�
 function arNum(n){return String(n).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[+d]})}
 function qcType(){return QC_BRICKS.filter(function(x){return x.k===QC.type})[0]||QC_BRICKS[0]}
 function qcMix(){var v=num(val('m-mix'));return (v>=3&&v<=6)?v:4}
+function qcMixParts(area,per,mort0,mix,k){
+  var bricks=Math.ceil(area*per*k);
+  var mort=area*mort0*k;
+  var dry=mort*1.33,parts=mix+1;
+  var cemKg=dry/parts*1440;
+  return {bricks:bricks,mort:mort,cemKg:cemKg,bags:cemKg/50,bagsUp:Math.ceil(cemKg/50),sand:dry*mix/parts,water:cemKg*0.5};
+}
 function qcMasonry(){
   var L=num(val('m-l')),H=num(val('m-h')),open=num(val('m-open')),waste=5;
   var directArea=QC.mDirect?num(val('m-area')):0;
@@ -5173,14 +5180,23 @@ function qcMasonry(){
   var area=gross-open,k=1+waste/100;
   var per=bt.per[th]||bt.per[bt.tBase];
   var mort0=bt.mortByTh[th]||(bt.mortByTh[bt.tBase]*th/bt.tBase);
-  var bricks=Math.ceil(area*per*k);
-  var mort=area*mort0*k;
-  var dry=mort*1.33,parts=mix+1;
-  var cemKg=dry/parts*1440;
-  var bags=cemKg/50;
-  var sand=dry*mix/parts;
-  return {sec:'masonry',area:area,gross:gross,open:open,bt:bt,th:th,mix:mix,waste:waste,per:per,mort0:mort0,
-    bricks:bricks,mort:mort,cemKg:cemKg,bags:bags,bagsUp:Math.ceil(bags),sand:sand,water:cemKg*0.5};
+  var base=qcMixParts(area,per,mort0,mix,k);
+  var out={sec:'masonry',area:area,gross:gross,open:open,bt:bt,th:th,mix:mix,waste:waste,per:per,mort0:mort0,two:false};
+  for(var _k in base)out[_k]=base[_k];
+  var hB=num(QC.mBlock)/100;
+  if(QC.two&&hB>0&&H>0){
+    if(hB>H)hB=H;
+    var share=hB/H;
+    var aB=area*share,aR=area-aB;
+    var pb=qcMixParts(aB,12.5,0.018,mix,k);     // طوب آلي: 12.5 طوبة/م² · مونة 0.018 م³/م²
+    var pr=qcMixParts(aR,55,0.025,mix,k);       // طوب أحمر: 55 طوبة/م² · مونة 0.025 م³/م²
+    out.two=true; out.hB=hB; out.areaB=aB; out.areaR=aR;
+    out.parts=[{n:'طوب آلي',h:hB,area:aB,p:pb},{n:'طوب أحمر',h:Math.max(0,H-hB),area:aR,p:pr}];
+    out.bricks=pb.bricks+pr.bricks; out.mort=pb.mort+pr.mort;
+    out.bags=pb.bags+pr.bags; out.bagsUp=pb.bagsUp+pr.bagsUp;
+    out.sand=pb.sand+pr.sand; out.cemKg=pb.cemKg+pr.cemKg; out.water=pb.water+pr.water;
+  }
+  return out;
 }
 function qcConcrete(){
   var L=num(val('k-l')),W=num(val('k-w')),T=num(val('k-t')),waste=(QC.rebP==='slabBase'||QC.rebP==='ramp')?10:5;
@@ -5194,7 +5210,7 @@ function qcConcrete(){
 }
 function qcVals(){return QC.sec==='concrete'?qcConcrete():qcMasonry()}
 function qcSnap(){
-  var ids=['k-vol','k-l','k-w','k-t','k-waste','k-grade','k-reb','k-reb-p','m-l','m-h','m-area','m-open','m-waste','m-mix','m-th','m-type'],o={};
+  var ids=['k-vol','k-l','k-w','k-t','k-waste','k-grade','k-reb','k-reb-p','m-l','m-h','m-area','m-open','m-waste','m-mix','m-th','m-type','m-mblock'],o={};
   ids.forEach(function(i){var e=document.getElementById(i);if(e)o[i]=e.value});
   return o;
 }
@@ -5207,6 +5223,15 @@ function calcRun(){
   if(r.sec==='masonry'){
     rows+='<div class="kv"><span>المساحة الصافية</span><b>'+fmt(r.area)+' م²</b></div>';
     if(r.open>0)rows+='<div class="kv"><span>خصم أبواب وشبابيك</span><b>'+fmt(r.open)+' م²</b></div>';
+    if(r.two){
+      r.parts.forEach(function(pt){
+        rows+='<div class="kv" style="margin-top:8px"><span><b>'+pt.n+'</b> · ارتفاع '+fmt(pt.h)+' م · '+fmt(pt.area)+' م²</span><b>'+fmt(pt.p.bricks)+' طوبة</b></div>';
+        rows+='<div class="kv"><span>&nbsp;&nbsp;أسمنت '+pt.n+'</span><b>'+arNum(pt.p.bagsUp)+' شيكارة</b></div>';
+        rows+='<div class="kv"><span>&nbsp;&nbsp;رمل '+pt.n+'</span><b>'+pt.p.sand.toFixed(2)+' م³</b></div>';
+      });
+      rows+='<div class="kv" style="margin-top:8px;border-top:1px solid #e2e8f0;padding-top:8px"><span><b>الإجمالي</b></span><b>'+fmt(r.bricks)+' طوبة · '+arNum(r.bagsUp)+' شيكارة · '+r.sand.toFixed(2)+' م³ رمل</b></div>';
+      rows+='<div class="tiny muted" style="margin-top:6px;line-height:1.85">الطوب الآلي: ١٢.٥ طوبة/م² ومدماك ٢٠ سم · الطوب الأحمر: ٥٥ طوبة/م² ومدماك ٦ سم · تقسيم المساحة بنسبة ارتفاع كل جزء (ارتفاع الآلي ÷ ارتفاع الحيطة). المصدر: ممارسة موقع.</div>';
+    }else{
     rows+='<div class="kv"><span>عدد الطوب</span><b>'+fmt(r.bricks)+' طوبة</b></div>';
     rows+='<div class="kv"><span>مونة المباني</span><b>'+r.mort.toFixed(2)+' م³</b></div>';
     rows+='<div class="kv"><span>شكاير الأسمنت</span><b>'+r.bags.toFixed(1)+' شيكارة</b></div>';
@@ -5214,6 +5239,7 @@ function calcRun(){
     rows+='<div class="kv"><span>المياه</span><b>'+fmt(r.water)+' لتر</b></div>';
     rows+='<div class="tiny muted" style="margin-top:9px;line-height:1.9">طريقة الحساب: المساحة الصافية × '+r.per+' طوبة/م² = عدد الطوب · مونة '+r.mort0.toFixed(3)+' م³ لكل م² × المساحة · الأسمنت من خلطة ١:'+arNum(r.mix)+' (جاف = رطب × ١.٣٣، ١٤٤٠ كجم/م³) — يعني هات '+arNum(r.bagsUp)+' شيكارة كاملة. الهالك '+arNum(r.waste)+'%.</div>';
     rows+='<div class="tiny muted" style="margin-top:6px;line-height:1.85">المصدر: عدد الطوب والمونة/م² من جدول كي بلس، وأسمنت المونة ٢٥٠–٣٠٠ كجم/م³ من Civil Guide، والهالك ٥٪ للبلوك والطوب من CMHA.</div>';
+    }
   }else{
     rows+='<div class="kv"><span>حجم الخرسانة</span><b>'+r.vol.toFixed(2)+' م³</b></div>';
     rows+='<div class="kv"><span>شكاير الأسمنت</span><b>'+r.bags.toFixed(1)+' شيكارة</b></div>';
@@ -5574,6 +5600,10 @@ function calcBodyHTML(p){
          [3,4,5,6].map(function(m){return '<option value="'+m+'"'+(m===QC.mix?' selected':'')+'>١ : '+arNum(m)+'</option>'}).join('')+
        '</select></div></div>';
     h+=fld('خصم أبواب وشبابيك (م²)','<input id="m-open" data-dk="qc" type="text" inputmode="decimal" placeholder="سيبها فاضية لو مفيش">','مجموع مساحة الفتحات');
+    h+=switchRow('m-two','حيطة بنوعين طوب','طوب آلي تحت + طوب أحمر فوق — بيطلع سطرين منفصلين',QC.two);
+    if(QC.two){
+      h+=fld('ارتفاع الطوب الآلي أسفل الحيطة (سم)','<input id="m-mblock" data-dk="qc" type="text" inputmode="decimal" value="'+(QC.mBlock||60)+'">','الافتراضي ٦٠ سم · ممارسة موقع — مش من مرجع. حمام ومطبخ ٦٠ سم–١ م · غرف ٣٠–٤٠ سم');
+    }
     h+='<div class="field"><label>نسبة الهالك</label><div style="height:42px;border:1px solid #cbd5e1;border-radius:11px;background:#f1f5f9;display:flex;align-items:center;justify-content:space-between;padding:0 11px;font-size:14px;font-weight:800;color:#334155">٥٪ <span class="tiny muted" style="font-weight:700">ثابت — مش بتتعدل</span></div></div>';
   }else{
     h+='<div class="field"><label>رتبة الخرسانة (كجم/سم²)</label><select id="k-grade" data-dk="qc">'+
@@ -5630,10 +5660,19 @@ function calcAdd(pid){
     made++;
   }
   if(r.sec==='masonry'){
-    add('مباني — '+r.bt.n,'م²',Math.round(r.area*100)/100,'مباني');
-    add('طوب','عدد',r.bricks,'مباني');
-    add('أسمنت','شيكارة',r.bagsUp,'مباني');
-    add('رمل','م³',Math.round(r.sand*100)/100,'مباني');
+    if(r.two){
+      r.parts.forEach(function(pt){
+        add('مباني — '+pt.n+' (ارتفاع '+Math.round(pt.h*100)+' سم)','م²',Math.round(pt.area*100)/100,'مباني');
+        add('طوب '+pt.n,'عدد',pt.p.bricks,'مباني');
+        add('أسمنت '+pt.n,'شيكارة',pt.p.bagsUp,'مباني');
+        add('رمل '+pt.n,'م³',Math.round(pt.p.sand*100)/100,'مباني');
+      });
+    }else{
+      add('مباني — '+r.bt.n,'م²',Math.round(r.area*100)/100,'مباني');
+      add('طوب','عدد',r.bricks,'مباني');
+      add('أسمنت','شيكارة',r.bagsUp,'مباني');
+      add('رمل','م³',Math.round(r.sand*100)/100,'مباني');
+    }
   }else{
     add('خرسانة '+r.grade,'م³',Math.round(r.vol*100)/100,'خرسانة');
     add('أسمنت','شيكارة',r.bagsUp,'خرسانة');
@@ -7184,6 +7223,7 @@ document.addEventListener('input',function(e){
     if(qid==='m-mix')QC.mix=num(e.target.value);
     if(qid==='k-grade')QC.grade=num(e.target.value);
     if(qid==='k-reb-p'){var rp=QC_REB[e.target.value];if(rp){QC.rebP=e.target.value;var rf=document.getElementById('k-reb');if(rf)rf.value=rp.v}}
+    if(qid==='m-mblock')QC.mBlock=num(e.target.value);
     calcRun();
     return;
   }
