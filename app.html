@@ -289,7 +289,12 @@ button,input,select,textarea{font-family:inherit}
   .p-listen-s{font-size:8.8pt;color:#334155;margin-bottom:8px}
   .p-listen-a{display:block;text-align:center;background:#0f766e;color:#fff !important;text-decoration:none;border-radius:9px;padding:9px 12px;font-size:11pt;font-weight:800}
   .p-listen-u{margin-top:7px;font-size:7.4pt;color:#475569;direction:ltr;text-align:left;word-break:break-all;line-height:1.45}
-  .p-sec{margin-top:10px}
+  .p-imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:6px}
+  .p-imgs img{width:100%;height:34mm;object-fit:cover;border-radius:7px;border:1px solid #e2e8f0;display:block}
+  .p-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
+  .p-meta div{border:1px solid #e2e8f0;border-radius:8px;padding:6px 9px;font-size:9pt;background:#fbfdfe}
+  .p-meta b{display:block;font-size:7.8pt;color:#64748b;font-weight:700;margin-bottom:2px}
+  .p-sec{margin-top:11px}
   .p-sec h3{break-after:avoid;page-break-after:avoid}
   .p-sec h3{font-size:11pt;margin:0 0 6px;color:#0f766e;border-bottom:2px solid #ccfbf1;padding-bottom:4px}
   table.p-tbl{width:100%;border-collapse:collapse;font-size:9pt}
@@ -2216,7 +2221,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٨:٢٦ م';
+var BUILD_STAMP='٨:٣٢ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3707,22 +3712,78 @@ function dailyCopy(pid){
   var p=byId(S.projects,pid)||byId(S.projects,DR.pid);if(!p)return;
   copyText(dailyText(p,dailyGet(p.id,DR.date),!!(dailyGet(p.id,DR.date)||{}).showPrices),'النص اتنسخ');
 }
-function modelPrintHTML(p,rec,S,imgs){
+function arNum(n){var d='٠١٢٣٤٥٦٧٨٩';return String(n).replace(/[0-9]/g,function(x){return d[+x]})}
+function pTable(cols,rows){
+  var h='<table class="p-tbl"><thead><tr>'+cols.map(function(c){return '<th>'+esc(c)+'</th>'}).join('')+'</tr></thead><tbody>';
+  rows.forEach(function(r){h+='<tr>'+r.map(function(c){return '<td>'+esc(c==null||c===''?'—':String(c))+'</td>'}).join('')+'</tr>'});
+  return h+'</tbody></table>';
+}
+function modelPrintHTML(p,rec,S,imgs,meta){
   var h='<div class="p-doc">';
   h+='<div class="p-head"><div class="p-h1">'+esc(p.name)+'</div><div class="p-h2">'+esc(S[0].h)+'</div></div>';
+  if(meta&&meta.length)h+='<div class="p-meta">'+meta.map(function(m){return '<div><b>'+esc(m[0])+'</b>'+esc(m[1])+'</div>'}).join('')+'</div>';
+  var n=0;
   S.slice(1).forEach(function(sec){
-    h+='<div class="p-sec"><h3>'+esc(sec.h)+'</h3>';
-    if(sec.lines.length)h+='<ul class="p-ul">'+sec.lines.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ul>';
-    else h+='<div class="p-li">—</div>';
+    n++;
+    h+='<div class="p-sec"><h3>'+arNum(n)+'. '+esc(sec.h)+'</h3>';
+    if(sec.rows&&sec.rows.length)h+=pTable(sec.cols||['البيان','التفاصيل'],sec.rows);
+    else if(sec.lines&&sec.lines.length)h+='<ul class="p-ul">'+sec.lines.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ul>';
+    else h+='<div class="p-li">'+esc(sec.empty||'—')+'</div>';
     h+='</div>';
   });
-  if(imgs&&imgs.length)h+='<div class="p-sec"><h3>صور</h3><div class="p-imgs">'+imgs.map(function(id){return '<img data-ph="'+esc(id)+'" alt="">'}).join('')+'</div></div>';
+  if(imgs&&imgs.length){n++;h+='<div class="p-sec"><h3>'+arNum(n)+'. الصور</h3><div class="p-imgs">'+imgs.map(function(id){return '<img data-ph="'+esc(id)+'" alt="">'}).join('')+'</div></div>'}
+  h+='<div class="p-foot">تشطيباتي — '+esc(fmtDateFull(rec.date))+'</div>';
   h+='</div>';
   return h;
 }
+function daySections(p,rec,client){
+  var d=dailyLines(rec),out=[];
+  var crew=(d.lab||[]).map(function(x){
+    var nm=String(x.name||'').trim()||'عامل', tr=String(x.trade||'').trim()||'';
+    return client?[nm,tr]:[nm,tr,num(x.wage)>0?fmt(x.wage)+' ج.م':'—'];
+  });
+  out.push({h:'العمال',cols:client?['الاسم','الصنعة']:['الاسم','الصنعة','اليومية'],rows:crew,empty:'مفيش عمال متسجلين النهاردة'});
+  if(!client){
+    out.push({h:'المؤن',cols:['الخامة','الكمية','القيمة'],rows:(d.mats||[]).map(function(x){
+      return [String(x.name||'').trim()||'خامات',lineQtyText(p.id,x,'mat')||'—',num(x.amount)>0?fmt(x.amount)+' ج.م':'—'];
+    }),empty:'مفيش مؤن متسجلة النهاردة'});
+    out.push({h:'التشوين',cols:['البند','الكمية','القيمة'],rows:(d.thaw||[]).map(function(x){
+      return [String(x.name||'').trim()||'تشوين',lineQtyText(p.id,x,'thaw')||'—',num(x.amount)>0?fmt(x.amount)+' ج.م':'—'];
+    }),empty:'مفيش تشوين متسجل النهاردة'});
+  }
+  var works=[];
+  try{
+    itemsOf(p.id).forEach(function(it){
+      var today=(rec.itemDone&&num(rec.itemDone[it.id])>0)?num(rec.itemDone[it.id]):0;
+      if(!(today>0))return;
+      var tgs=((rec.itemTags&&rec.itemTags[it.id])||[]).filter(function(x){return String(x||'').trim()});
+      var nte=String((rec.itemNotes&&rec.itemNotes[it.id])||'').trim();
+      if(client){
+        var st=(it.stages||[]).filter(function(sg){return stageDays(p.id,it.id,sg)>0}).join(' · ');
+        works.push([it.name,tgs.join('، ')||st||'اتنفذ',nte]);
+      }else{
+        var cum=itemCum(p.id,it.id);
+        var qty=(it.unit?today+' '+String(it.unit):String(today));
+        var priceTxt='—';
+        if(num(it.price)>0)priceTxt=fmt(it.price)+' × '+fmt(today)+' = '+fmt(today*num(it.price))+' ج.م';
+        works.push([it.name,qty,String(cum)+(num(it.qty)>0?(' من '+num(it.qty)):''),priceTxt,tgs.join('، ')||'—',nte||'—']);
+      }
+    });
+  }catch(e){}
+  out.push(client
+    ?{h:'الأعمال اللي اتعملت',cols:['البند','الشغل','ملاحظة'],rows:works,empty:'مفيش بنود منفذة النهاردة'}
+    :{h:'البنود والكميات المنفذة',cols:['البند','النهاردة','التراكمي','القيمة','الشغل','ملاحظة'],rows:works,empty:'مفيش بنود منفذة النهاردة'});
+  var free=(rec.free||[]).map(function(x){return String(x.text||'').trim()}).filter(function(x){return x});
+  out.push({h:'شغل مش من المكتبة',lines:free,empty:'مفيش'});
+  var note=String(rec.note||'').trim();
+  out.push({h:'ملاحظات',lines:note?[note]:[],empty:'مفيش ملاحظات'});
+  return out;
+}
 function dailyPrintHTML(p,rec){
   var ids=dayPhotoIds(p,rec).slice(0,12);
-  return modelPrintHTML(p,rec,officeDayModel(p,rec,!!rec.showPrices),ids);
+  var meta=[['العميل',String(p.client||'').trim()||'بدون عميل'],['التاريخ',fmtDateFull(rec.date)],['نسبة الإنجاز',projectPct(p.id)+'%']];
+  var S=[{h:'تقرير يومي لصاحب المكتب'}].concat(daySections(p,rec,false));
+  return modelPrintHTML(p,rec,S,ids,meta);
 }
 function dailyCrewNames(rec){
   var d=dailyLines(rec);
@@ -3759,7 +3820,9 @@ function clientDailyText(p,rec){
 }
 function dailyClientPrintHTML(p,rec){
   var ids=dayPhotoIds(p,rec).slice(0,12);
-  return modelPrintHTML(p,rec,clientDayModel(p,rec),ids);
+  var meta=[['العميل',String(p.client||'').trim()||'—'],['التاريخ',fmtDateFull(rec.date)]];
+  var S=[{h:'تقرير يومي'}].concat(daySections(p,rec,true));
+  return modelPrintHTML(p,rec,S,ids,meta);
 }
 function printDailyClientPDF(pid){
   var p=byId(S.projects,pid)||byId(S.projects,DR.pid);if(!p)return;
