@@ -2246,7 +2246,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٩:٥٠ م';
+var BUILD_STAMP='٩:٥٥ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -5262,7 +5262,9 @@ function caResultsHTML(t,pid){
   var rows=d.rows.map(function(r){
     var rate=caRate(t,r.k);
     var fromMix=(d.mix&&r.k==='sand'&&caRate(t,'cement')!=='');
-    if(rate===''&&!fromMix)return '<tr><td>'+esc(r.l)+'</td><td>'+esc(r.u)+'</td><td><span class="chip todo">محتاج رقم من محمد</span></td><td>—</td></tr>';
+    if(rate===''&&!fromMix)return '<tr><td>'+esc(r.l)+'</td><td>'+esc(r.u)+'</td>'+
+      '<td><input data-ca-q="'+esc(r.k)+'" type="text" inputmode="decimal" value="" placeholder="اكتب الكمية" style="width:88px;text-align:center;font-size:12.5px;padding:4px 5px">'+
+      '<div class="tiny muted" style="margin-top:3px">محتاج رقم — أو اكتب الكمية اللي عندك</div></td><td>—</td></tr>';
     var q=(rate===''?0:rate)*area*(r.faces?faces:1);
     if(d.mix&&r.k==='sand'){
       var cRate=caRate(t,'cement');
