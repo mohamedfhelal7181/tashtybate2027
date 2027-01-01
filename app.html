@@ -2246,7 +2246,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١٠:٤٠ م';
+var BUILD_STAMP='١٠:٤٨ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -5230,12 +5230,10 @@ function tafArea(){
   var mode=String(CA.f.mode||'dims');
   if(mode==='area')return num(CA.f.area);
   var L=num(CA.f.len),W=num(CA.f.wid);
-  return (L>0&&W>0)?L*W:0;
-}
-function tafVol(){
-  var H=num(CA.f.hgt);
-  var a=tafArea();
-  return (a>0&&H>0)?a*H:0;
+  if(L>0&&W>0)return L*W;
+  if(L>0)return L;
+  if(W>0)return W;
+  return 0;
 }
 function tafHTML(p,si){
   var d=TAF[si];if(!d)return '';
@@ -5251,16 +5249,18 @@ function tafHTML(p,si){
   }else{
     h+='<div class="grid2">'+
       fld('الطول (م)','<input data-ca="len" type="text" inputmode="decimal" value="'+esc(CA.f.len||'')+'" placeholder="مثال: 5">')+
-      fld('العرض (م)','<input data-ca="wid" type="text" inputmode="decimal" value="'+esc(CA.f.wid||'')+'" placeholder="مثال: 4">')+
+      fld('العرض أو الارتفاع (م)','<input data-ca="wid" type="text" inputmode="decimal" value="'+esc(CA.f.wid||'')+'" placeholder="مثال: 4">')+
       '</div>'+
-      fld('الارتفاع أو السمك (م) — اختياري','<input data-ca="hgt" type="text" inputmode="decimal" value="'+esc(CA.f.hgt||'')+'" placeholder="مثال: 0.15">');
+      '<div class="tiny muted" style="margin:-4px 2px 8px;line-height:1.8">الطول × العرض (أو الطول × الارتفاع) = مساحة بالمتر المربع. لو سيبت خانة فاضية، بيحسب باللي موجود — الطول لوحده يعتبر مساحة.</div>';
   }
   if(facesOK){
     h+=fld('عدد الوشوش','<select data-ca="faces"><option value="">اختار</option>'+['١','٢','٣'].map(function(o){return '<option value="'+esc(o)+'"'+(String(CA.f.faces||'')===String(o)?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select>','وش = ١× · وشين = ٢× · تلات = ٣× — بتظهر في الدهانات والعزل المائي بس');
   }
   var area=tafArea(),faces=facesOK?caFaces():1;
-  var vol=tafVol();
-  if(area>0)h+='<div class="tiny" style="margin:4px 2px 8px;font-weight:700;color:#17695e">المساحة = '+caN(area,2)+' م²'+(vol>0?(' · الحجم = '+caN(vol,2)+' م³'):'')+(facesOK&&faces>1?(' · بعد الوشوش = '+caN(area*faces,2)+' م²'):'')+'</div>';
+  if(area>0){
+    var how=(String(CA.f.mode||'dims')==='area')?'المساحة':(num(CA.f.len)>0&&num(CA.f.wid)>0?(caN(num(CA.f.len),2)+' × '+caN(num(CA.f.wid),2)+' = '):'');
+    h+='<div class="tiny" style="margin:4px 2px 8px;font-weight:700;color:#17695e">المساحة = '+(how?esc(how):'')+caN(area,2)+' م²'+(facesOK&&faces>1?(' · بعد الوشوش = '+caN(area*faces,2)+' م²'):'')+'</div>';
+  }
   h+='<div class="sec-head" style="margin-top:8px"><h2>الخامات والكميات</h2></div>';
   h+='<table class="p-tbl" style="font-size:12px"><thead><tr><th>الخامة</th><th>التغطية لكل وحدة</th><th>الكمية</th></tr></thead><tbody>';
   d.items.forEach(function(it,ii){
