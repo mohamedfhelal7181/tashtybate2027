@@ -619,7 +619,7 @@ var CAT=[
   {name:'نقلة سن',unit:'نقلة',sub:'',per:0,price:2100},
   {name:'طوب مصمت آلي',unit:'ألف',sub:'',per:0,price:4.6},
   {name:'طوب احمر 20',unit:'ألف',sub:'',per:0,price:3},
-  {name:'طوب احمر 24',unit:'ألف',sub:'',per:0,price:4.6},
+  {name:'طوب احمر 24',unit:'ألف',sub:'',per:0,price:0},
   {name:'طوب احمر دوبل',unit:'ألف',sub:'',per:0,price:6.3},
   {name:'اسمنت طره خرسانات',unit:'طن',sub:'شيكارة',per:20,price:0},
   {name:'شيكارة جبس',unit:'شيكارة',sub:'',per:0,price:100},
@@ -1291,21 +1291,8 @@ function go(hash){
   try{if(location.hash!==hash)location.hash=hash}catch(e){}
   render(true);
 }
-function fillRed24(){
-  try{
-    if(localStorage.getItem('tashyibat2.red24.v1')==='1')return;
-    var ps=S.prices||[];
-    ps.forEach(function(r){
-      var n=String(r.name||'');
-      if(/احمر 24|أحمر 24/.test(n)&&!(num(r.price)>0)){r.price=4.6}
-    });
-    localStorage.setItem('tashyibat2.red24.v1','1');
-    save();
-  }catch(e){}
-}
 function render(resetScroll){
   if(!S.rlog)S.rlog=[];
-  fillRed24();
   if(CLIENT)return;
   if(ENV.quickLock&&!A.unlocked){renderLock();return}
   var r=parseHash(),app=el('app'),html='';
@@ -2234,7 +2221,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٨:٣٨ م';
+var BUILD_STAMP='٨:٤٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
