@@ -2246,7 +2246,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١٠:٢٢ م';
+var BUILD_STAMP='١٠:٤٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -5222,14 +5222,46 @@ function tafCov(si,ii){
   var v=caRates()[tafKey(si,ii,'cov')];
   return (v===undefined||v===null||v==='')?TAF[si].items[ii].cov:num(v);
 }
+function tafFacesOK(si){
+  var nm=String((TAF[si]||{}).sec||'');
+  return /دهانات|عزل مائي|^عزل$/.test(nm);
+}
+function tafArea(){
+  var mode=String(CA.f.mode||'dims');
+  if(mode==='area')return num(CA.f.area);
+  var L=num(CA.f.len),W=num(CA.f.wid);
+  return (L>0&&W>0)?L*W:0;
+}
+function tafVol(){
+  var H=num(CA.f.hgt);
+  var a=tafArea();
+  return (a>0&&H>0)?a*H:0;
+}
 function tafHTML(p,si){
   var d=TAF[si];if(!d)return '';
   CA.type='taf'+si;CA.pid=p?p.id:'';
-  var h='<div class="tiny muted" style="line-height:1.9;margin-bottom:10px">جدول تفريد '+esc(d.sec)+' — التغطية من الجدول اللي بعته، وقابلة للتعديل، وتتحفظ مع المشروع. عدد الوشوش بيضاعف الكمية.</div>';
-  h+=fld('المساحة (م²)','<input data-ca="area" type="text" inputmode="decimal" value="'+esc(CA.f.area||'')+'" placeholder="مثال: 100">');
-  h+=fld('عدد الوشوش','<select data-ca="faces"><option value="">اختار</option>'+['١','٢','٣'].map(function(o){return '<option value="'+esc(o)+'"'+(String(CA.f.faces||'')===String(o)?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select>','وش = ١× · وشين = ٢× · تلات = ٣×');
+  var facesOK=tafFacesOK(si);
+  var mode=String(CA.f.mode||'dims');
+  var h='<div class="tiny muted" style="line-height:1.9;margin-bottom:10px">جدول تفريد '+esc(d.sec)+' — التغطية من الجدول اللي بعته، وقابلة للتعديل، وتتحفظ مع المشروع.</div>';
+  h+='<div style="display:flex;gap:8px;margin-bottom:10px">'+
+     '<button class="btn sm '+(mode==='dims'?'':'ghost')+'" data-act="ca-mode" data-k="dims" style="flex:1;font-size:12px">أدخل الأبعاد</button>'+
+     '<button class="btn sm '+(mode==='area'?'':'ghost')+'" data-act="ca-mode" data-k="area" style="flex:1;font-size:12px">مساحة مباشرة</button></div>';
+  if(mode==='area'){
+    h+=fld('المساحة (م²)','<input data-ca="area" type="text" inputmode="decimal" value="'+esc(CA.f.area||'')+'" placeholder="مثال: 100">');
+  }else{
+    h+='<div class="grid2">'+
+      fld('الطول (م)','<input data-ca="len" type="text" inputmode="decimal" value="'+esc(CA.f.len||'')+'" placeholder="مثال: 5">')+
+      fld('العرض (م)','<input data-ca="wid" type="text" inputmode="decimal" value="'+esc(CA.f.wid||'')+'" placeholder="مثال: 4">')+
+      '</div>'+
+      fld('الارتفاع أو السمك (م) — اختياري','<input data-ca="hgt" type="text" inputmode="decimal" value="'+esc(CA.f.hgt||'')+'" placeholder="مثال: 0.15">');
+  }
+  if(facesOK){
+    h+=fld('عدد الوشوش','<select data-ca="faces"><option value="">اختار</option>'+['١','٢','٣'].map(function(o){return '<option value="'+esc(o)+'"'+(String(CA.f.faces||'')===String(o)?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select>','وش = ١× · وشين = ٢× · تلات = ٣× — بتظهر في الدهانات والعزل المائي بس');
+  }
+  var area=tafArea(),faces=facesOK?caFaces():1;
+  var vol=tafVol();
+  if(area>0)h+='<div class="tiny" style="margin:4px 2px 8px;font-weight:700;color:#17695e">المساحة = '+caN(area,2)+' م²'+(vol>0?(' · الحجم = '+caN(vol,2)+' م³'):'')+(facesOK&&faces>1?(' · بعد الوشوش = '+caN(area*faces,2)+' م²'):'')+'</div>';
   h+='<div class="sec-head" style="margin-top:8px"><h2>الخامات والكميات</h2></div>';
-  var area=caArea(),faces=caFaces();
   h+='<table class="p-tbl" style="font-size:12px"><thead><tr><th>الخامة</th><th>التغطية لكل وحدة</th><th>الكمية</th></tr></thead><tbody>';
   d.items.forEach(function(it,ii){
     var cov=tafCov(si,ii);
@@ -5238,122 +5270,10 @@ function tafHTML(p,si){
     if(it.kg&&q>0)kgTxt=' · '+caN(q*it.kg,1)+' كجم';
     h+='<tr><td><b>'+esc(it.n)+'</b><div class="tiny muted" style="margin-top:3px">'+(it.kg?('العبوة '+caN(it.kg,0)+' كجم'):esc(it.u))+'</div></td>'+
       '<td><input data-ca-tcov="'+si+'.'+ii+'" type="text" inputmode="decimal" value="'+(cov>0?cov:'')+'" style="width:64px;text-align:center;font-size:12.5px;padding:4px 5px"><div class="tiny muted" style="margin-top:3px">'+esc(it.covTxt||'')+'</div></td>'+
-      '<td>'+(q>0?('<b style="color:#17695e">'+caN(q,2)+' '+esc(it.u)+'</b>'+(q<1?('<div class="tiny muted">'+caN(q*100,0)+'٪ من ال'+esc(it.u)+kgTxt+'</div>'):('<div class="tiny muted">'+esc(it.u)+'</div>'))):'<span class="tiny muted">اكتب المساحة</span>')+'</td></tr>'+
+      '<td>'+(q>0?('<b style="color:#17695e">'+caN(q,2)+' '+esc(it.u)+'</b>'+(q<1?('<div class="tiny muted">'+caN(q*100,0)+'٪ من ال'+esc(it.u)+kgTxt+'</div>'):('<div class="tiny muted">'+esc(it.u)+kgTxt+'</div>'))):'<span class="tiny muted">اكتب الأبعاد أو المساحة</span>')+'</td></tr>'+
       '<tr><td colspan="3" style="padding:0 7px 7px"><details><summary class="tiny" style="cursor:pointer;color:#0f766e">التفاصيل والمصدر</summary><div class="tiny muted" style="line-height:1.9;margin-top:4px">'+esc(it.d)+'<br>المصدر: '+esc(it.s)+' — <a href="'+esc(it.url)+'" target="_blank" rel="noopener" style="color:#0f766e">افتح النشرة</a></div></details></td></tr>';
   });
   h+='</tbody></table>';
-  return h;
-}
-var CA={type:'plaster',f:{},pid:''};
-function caRates(){if(!S.crates)S.crates={};return S.crates}
-function caKey(t,k){return String(CA.pid||'')+'|'+t+'.'+k}
-function caRate(t,k){var v=caRates()[caKey(t,k)];return (v===undefined||v===null||v==='')?'':num(v)}
-var CA_MIX=['1:3','1:4','1:5','مخصص'];
-function caMixTxt(){
-  var m=String(CA.f.mix||'1:3');
-  if(m==='مخصص'){var c=String(CA.f.mixc||'1'),r=String(CA.f.mixr||'3');return 'أسمنت '+arNum(c)+' : رمل '+arNum(r)}
-  var parts=m.split(':');
-  return 'أسمنت '+arNum(parts[0]||'1')+' : رمل '+arNum(parts[1]||'3');
-}
-function caMixSand(){
-  var m=String(CA.f.mix||'1:3');
-  if(m==='مخصص')return num(CA.f.mixr)||3;
-  var parts=m.split(':');
-  return num(parts[1])||3;
-}
-function caArea(){return num(CA.f.area)}
-function caFaces(){var f=String(CA.f.faces||'');var m={'١':1,'٢':2,'٣':3};return m[f]||num(f)||1}
-function caN(x,dec){
-  var m=Math.pow(10,dec||0);
-  var v=Math.round((num(x)||0)*m)/m;
-  var t=v.toFixed(dec||0);
-  if((dec||0)>0)t=t.replace(/0+$/,'').replace(/\.$/,'');
-  var parts=t.split('.');
-  parts[0]=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');
-  return parts.join('.');
-}
-function caQty(q,u){
-  if(!q)return '—';
-  if(u==='شكارة'){
-    var kg=Math.round(q*50);
-    if(q<1)return (caN(q,2)+' شكارة = '+caN(q*100,0)+'٪ من الشكارة = '+caN(kg,0)+' كجم');
-    return (caN(q,1)+' شكارة = '+caN(kg,0)+' كجم');
-  }
-  if(u==='م³'){
-    var lt=Math.round(q*1000);
-    if(q<1)return (caN(q,3)+' م³ = '+caN(q*100,1)+'٪ من المتر = '+caN(lt,0)+' لتر');
-    return caN(q,2)+' م³';
-  }
-  if(u==='لتر'){
-    if(q<1000)return (caN(q,0)+' لتر = '+caN(q/10,1)+'٪ من المتر');
-    return (caN(q/1000,2)+' م³ = '+caN(q,0)+' لتر');
-  }
-  return caN(q,2)+' '+u;
-}
-function caPrice(pid,name){
-  if(!pid||!name)return 0;
-  try{
-    var rec=priceOf(pid,name,'mat')||priceOf(pid,name,'thaw');
-    if(!rec)return 0;
-    var pr=num(rec.price);
-    if(rec.sub&&num(rec.per)>0)pr=pr/num(rec.per);
-    return pr;
-  }catch(e){return 0}
-}
-function caResultsHTML(t,pid){
-  var d=CALT[t];if(!d)return '';
-  var area=caArea(),faces=caFaces();
-  if(!area)return '<div class="tiny muted center" style="padding:10px">اكتب المساحة الأول</div>';
-  var rows=d.rows.map(function(r){
-    var rate=caRate(t,r.k);
-    var fromMix=(d.mix&&r.k==='sand'&&caRate(t,'cement')!=='');
-    if(rate===''&&!fromMix)return '<tr><td>'+esc(r.l)+'</td><td>'+esc(r.u)+'</td>'+
-      '<td><input data-ca-q="'+esc(r.k)+'" type="text" inputmode="decimal" value="" placeholder="اكتب الكمية" style="width:88px;text-align:center;font-size:12.5px;padding:4px 5px">'+
-      '<div class="tiny muted" style="margin-top:3px">محتاج رقم — أو اكتب الكمية اللي عندك</div></td><td>—</td></tr>';
-    var q=(rate===''?0:rate)*area*(r.faces?faces:1);
-    if(d.mix&&r.k==='sand'){
-      var cRate=caRate(t,'cement');
-      if(cRate!==''){q=cRate*area*(r.faces?faces:1)*0.0347*caMixSand()}
-    }
-    var pr=caPrice(pid,r.pn);
-    var cost=pr>0?money(Math.round(q*pr*100)/100):'—';
-    return '<tr><td>'+esc(r.l)+'</td><td>'+esc(r.u)+'</td>'+
-      '<td><input data-ca-q="'+esc(r.k)+'" type="text" inputmode="decimal" value="'+(Math.round(q*1000)/1000)+'" style="width:74px;text-align:center;font-size:12.5px;padding:4px 5px">'+
-      '<div class="tiny muted" style="margin-top:3px">'+esc(caQty(q,r.u))+'</div></td>'+
-      '<td>'+cost+'</td></tr>';
-  }).join('');
-  return '<table class="p-tbl" style="font-size:12px"><thead><tr><th>البيان</th><th>الوحدة</th><th>الكمية</th><th>التكلفة</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-    '<div class="tiny muted" style="margin-top:6px;line-height:1.8">المساحة '+fmt(area)+' م²'+(d.fields.some(function(f){return f.k==='faces'})?(' · عدد الوشوش '+caFaces()+'×'):'')+' — التكلفة بتتحسب من «أسعار الخامات» لما يكون السعر مسجل.'+(d.mix?(' · الرمل محسوب من نسبة الخلط: '+esc(caMixTxt())+' (شكارة الأسمنت ≈ ٠.٠٣٤٧ م³).'):'')+'</div>';
-}
-function caHTML(p,t){
-  var d=CALT[t];if(!d)return '';
-  CA.type=t;CA.pid=p?p.id:'';
-  var h='<div class="tiny muted" style="line-height:1.9;margin-bottom:10px">جدول خامات '+esc(d.n)+' — المعدلات يدخلها محمد مرة واحدة وتتحفظ في المشروع، والكميات بتتحسب على طول.</div>';
-  d.fields.forEach(function(f){
-    var v=CA.f[f.k]||'';
-    if(f.opts){
-      h+=fld(f.l,'<select data-ca="'+f.k+'"><option value="">اختار</option>'+f.opts.map(function(o){return '<option value="'+esc(o)+'"'+(String(v)===String(o)?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select>');
-    }else{
-      h+=fld(f.l,'<input data-ca="'+f.k+'" type="text" inputmode="decimal" value="'+esc(v)+'" placeholder="مثال: 100">');
-    }
-  });
-  if(d.mix){
-    h+=fld('نسبة الخلط','<select data-ca="mix"><option value="">اختار</option>'+CA_MIX.map(function(o){return '<option value="'+esc(o)+'"'+(String(CA.f.mix||'')===String(o)?' selected':'')+'>'+esc(o==='مخصص'?'مخصص':'أسمنت '+arNum(o.split(':')[0])+' : رمل '+arNum(o.split(':')[1]))+'</option>'}).join('')+'</select>','الرقم الأول دايمًا أسمنت، والتاني رمل. مثال: أسمنت ١ : رمل ٣ يعني جزء أسمنت على ٣ أجزاء رمل.');
-    if(String(CA.f.mix||'')==='مخصص'){
-      h+='<div class="grid2">'+
-        fld('أجزاء الأسمنت','<input data-ca="mixc" type="text" inputmode="decimal" value="'+esc(CA.f.mixc||'1')+'">')+
-        fld('أجزاء الرمل','<input data-ca="mixr" type="text" inputmode="decimal" value="'+esc(CA.f.mixr||'3')+'">')+
-        '</div>';
-    }
-    if(CA.f.mix)h+='<div class="tiny" style="margin:-4px 0 8px;font-weight:700;color:#17695e">النسبة المختارة: '+esc(caMixTxt())+'</div>';
-  }
-  h+='<div class="sec-head" style="margin-top:6px"><h2>المعدلات لكل م²</h2><span class="sh-sub">يدخلها مرة واحدة</span></div>';
-  h+='<div class="grid2">'+d.rows.map(function(r){
-    var rv=caRate(t,r.k);
-    return '<div class="field"><label>'+esc(r.l)+' ('+esc(r.u)+' لكل م²)</label><input data-ca-rate="'+esc(r.k)+'" type="text" inputmode="decimal" value="'+(rv===''?'':rv)+'" placeholder="—">'+(rv===''?'<div class="hint">محتاج رقم</div>':'<div class="hint">افتراضي — عدّله</div>')+'</div>';
-  }).join('')+'</div>';
-  h+='<div class="sec-head" style="margin-top:8px"><h2>الكميات</h2></div>';
-  h+='<div id="ca-out">'+caResultsHTML(t,p?p.id:'')+'</div>';
   return h;
 }
 function viewCalc(p){
@@ -6374,6 +6294,7 @@ document.addEventListener('click',function(e){
   if(act==='go-daily'){go('#/p/'+id+'/daily');return}
   if(act==='go-log'){go('#/p/'+id+'/log');return}
   if(act==='rlog-filter'){RLOGF=t.getAttribute('data-f')||'all';render(false);return}
+  if(act==='ca-mode'){CA.f.mode=t.getAttribute('data-k')||'dims';render(false);return}
   if(act==='preview-office'){openPrev(id||reportPid,'office');return}
   if(act==='preview-client'){openPrev(id||reportPid,'client');return}
   if(act==='preview-close'){closePrev();return}
