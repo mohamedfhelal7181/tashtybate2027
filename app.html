@@ -2246,7 +2246,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١٢:١٥ ص';
+var BUILD_STAMP='١٢:٢٢ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -5239,7 +5239,11 @@ function caMixSand(){
   return num(parts[1])||3;
 }
 function caArea(){return num(CA.f.area)}
-function caFaces(){var f=String(CA.f.faces||'');var m={'١':1,'٢':2,'٣':3};return m[f]||num(f)||1}
+function caFaces(){
+  var f=String(CA.f.faces||'').replace(/[٠-٩]/g,function(d){return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))}).trim();
+  var v=num(f);
+  return v>0?v:1;
+}
 function caN(x,dec){
   var m=Math.pow(10,dec||0);
   var v=Math.round((num(x)||0)*m)/m;
@@ -5366,7 +5370,7 @@ function tafHTML(p,si){
       '<div class="tiny muted" style="margin:-4px 2px 8px;line-height:1.8">الطول × العرض (أو الطول × الارتفاع) = مساحة بالمتر المربع. لو سيبت خانة فاضية، بيحسب باللي موجود — الطول لوحده يعتبر مساحة.</div>';
   }
   if(facesOK){
-    h+=fld('عدد الوشوش','<select data-ca="faces"><option value="">اختار</option>'+['١','٢','٣'].map(function(o){return '<option value="'+esc(o)+'"'+(String(CA.f.faces||'')===String(o)?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select>','وش = ١× · وشين = ٢× · تلات = ٣× — بتظهر في الدهانات والعزل المائي بس');
+    h+=fld('عدد الوشوش','<input data-ca="faces" type="text" inputmode="numeric" value="'+esc(CA.f.faces||'')+'" placeholder="اكتب أي رقم — 1 أو 2 أو 3 أو 4 أو أكتر">','وش = ١× · وشين = ٢× · وتقدر تكتب ٤ أو ٥ أو أي رقم — بتظهر في الدهانات والعزل المائي بس');
   }
   var area=tafArea(),faces=facesOK?caFaces():1;
   if(area>0){
