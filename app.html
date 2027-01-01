@@ -2299,7 +2299,7 @@ function viewProjects(){
 /* ============ 2) داخل المشروع ============ */
 function viewProject(p,tab){
   var c=contractOf(p.id),paid=paidOf(p.id),cost=costOf(p.id),prof=c-cost;
-  var TABS=[['items','البنود'],['pricing','التسعير'],['tasks','المراحل'],['daily','تقرير المكتب'],['log','سجل التقارير'],['tafreed','جدول التفريد'],['mats','أسعار الخامات'],['payments','الدفعات'],['photos','الصور'],['expenses','المصروفات'],['plans','المخططات'],['points','النقاط']];
+  var TABS=[['items','البنود'],['pricing','التسعير'],['tasks','المراحل'],['daily','تقرير المكتب'],['log','سجل التقارير'],['mats','أسعار الخامات'],['payments','الدفعات'],['photos','الصور'],['expenses','المصروفات'],['plans','المخططات'],['points','النقاط']];
   var h=topbar(p.name,(p.client||'بدون عميل')+(p.type?' · '+p.type:''),{
     back:true,
     right:'<button class="icon-btn" data-act="edit-project" data-id="'+p.id+'" aria-label="تعديل المشروع">'+IC.edit+'</button>'
