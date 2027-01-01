@@ -4772,9 +4772,47 @@ function tplFoldCustom(t){
   });
   return t;
 }
+/* سقالات: التركيب والحل جوه بند السقالة نفسه — أي بند زيادة تحت القسم بيتشال مرة واحدة */
+var SCAF_OK=['سقالات معدنية','سقالات خشبية','حراسة الموقع'];
+function tplIsScafDup(n){
+  n=String(n||'').trim();
+  if(!n)return false;
+  if(SCAF_OK.indexOf(n)>=0)return false;
+  if(/سقال/.test(n))return true;
+  if(/تركيب\s*(و|أو)\s*فك/.test(n)&&/سقال|حطة/.test(n))return true;
+  return false;
+}
+function tplCleanScaf(){
+  try{
+    if(!S.tpl||typeof S.tpl!=='object'||Array.isArray(S.tpl))S.tpl={};
+    if(S.scafClean===1)return false;
+    var changed=false;
+    Object.keys(S.tpl).forEach(function(k){
+      var t=S.tpl[k];if(!Array.isArray(t))return;
+      t.forEach(function(sec){
+        if(!sec||!sec.mains)return;
+        var inScafSec=(sec.s==='أعمال مؤقتة وتجهيز الموقع');
+        var inMine=(sec.s==='بنودي الخاصة');
+        if(!inScafSec&&!inMine)return;
+        sec.mains.forEach(function(m){
+          if(!m||!m.subs)return;
+          var before=m.subs.length;
+          m.subs=m.subs.filter(function(x){return !tplIsScafDup(x&&x.n)});
+          if(m.subs.length!==before)changed=true;
+        });
+        sec.mains=sec.mains.filter(function(m){return (m.subs&&m.subs.length)||m.n==='بنود مضافة'});
+      });
+      S.tpl[k]=t.filter(function(sec){return !(sec&&sec.s==='بنودي الخاصة'&&!(sec.mains&&sec.mains.length))});
+    });
+    S.scafClean=1;
+    if(changed)save();
+    return changed;
+  }catch(e){return false}
+}
 function tplOf(k){
   if(!S.tpl||typeof S.tpl!=='object'||Array.isArray(S.tpl))S.tpl={};
   if((S.tplV||1)<TPL_VER)tplMigrate();
+  tplCleanScaf();
   if(!S.tpl[k]||!Array.isArray(S.tpl[k])||!S.tpl[k].length)S.tpl[k]=tplFilter(k);
   S.tpl[k].forEach(function(sec){(sec.mains||[]).forEach(function(m){(m.subs||[]).forEach(function(x){
     if((/سقال/.test(String(x.n||''))||isHataUnit(x.u))&&x.u!=='حطة/يوم')x.u='حطة/يوم';
