@@ -2246,7 +2246,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١٢:٠٥ ص';
+var BUILD_STAMP='١٢:١٥ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4083,9 +4083,8 @@ function tabTafreed(p){
       return '<div style="padding:9px 2px;border-bottom:1px solid #eef2f6">'+
         '<div style="font-size:13.5px;font-weight:700">'+esc(it.n)+'</div>'+
         '<div style="margin-top:4px;font-size:13.5px;font-weight:700;color:#0f766e;line-height:1.6">الشكارة بتغطي: '+esc(it.covTxt||'—')+'</div>'+
-        '<div style="margin-top:5px;font-size:12.5px;color:#334155;line-height:1.85"><b>الاستهلاك:</b> '+esc(it.cons||'—')+'<br><b>وزن العبوة:</b> '+(it.kg?(caN(it.kg,0)+' كجم'):esc(it.u))+'<br><b>الاستعمال:</b> '+esc(it.use||'—')+'</div>'+
-        '<div class="tiny muted" style="margin-top:3px;line-height:1.85">'+esc(it.d)+'</div>'+
-        '<div class="tiny muted" style="margin-top:4px">المصدر: '+esc(it.s)+' — '+(it.url?('<a href="'+esc(it.url)+'" target="_blank" rel="noopener" style="color:#0f766e;text-decoration:underline">افتح النشرة</a>'):'')+'</div>'+
+        '<details style="margin-top:6px"><summary class="tiny" style="cursor:pointer;color:#0f766e;font-weight:700">التفاصيل والمصدر</summary>'+
+        '<div class="tiny muted" style="margin-top:4px;line-height:1.9"><b>الاستهلاك:</b> '+esc(it.cons||'—')+'<br><b>وزن العبوة:</b> '+(it.kg?(caN(it.kg,0)+' كجم'):esc(it.u))+'<br><b>الاستعمال:</b> '+esc(it.use||'—')+'<br>'+esc(it.d)+'<br>المصدر: '+esc(it.s)+' — '+(it.url?('<a href="'+esc(it.url)+'" target="_blank" rel="noopener" style="color:#0f766e;text-decoration:underline">افتح النشرة</a>'):'')+'</div></details>'+
         '</div>';
     }).join('')+'</div>';
   });
@@ -5382,10 +5381,9 @@ function tafHTML(p,si){
     var kgTxt='';
     if(it.kg&&q>0)kgTxt=' · '+caN(q*it.kg,1)+' كجم';
     h+='<tr><td><b>'+esc(it.n)+'</b><div class="tiny muted" style="margin-top:3px">'+(it.kg?('العبوة '+caN(it.kg,0)+' كجم'):esc(it.u))+'</div></td>'+
-      '<td><input data-ca-tcov="'+si+'.'+ii+'" type="text" inputmode="decimal" value="'+(cov>0?cov:'')+'" style="width:64px;text-align:center;font-size:12.5px;padding:4px 5px"><div style="margin-top:4px;font-size:13px;font-weight:700;color:#0f766e;line-height:1.6">'+esc(it.covTxt||'')+'</div>'+
-        '<div style="margin-top:5px;font-size:12px;color:#334155;line-height:1.8">الاستهلاك: '+esc(it.cons||'—')+'<br>العبوة: '+(it.kg?(caN(it.kg,0)+' كجم'):esc(it.u))+'<br>الاستعمال: '+esc(it.use||'—')+'</div></td>'+
+      '<td><input data-ca-tcov="'+si+'.'+ii+'" type="text" inputmode="decimal" value="'+(cov>0?cov:'')+'" style="width:64px;text-align:center;font-size:12.5px;padding:4px 5px"><div style="margin-top:4px;font-size:13px;font-weight:700;color:#0f766e;line-height:1.6">'+esc(it.covTxt||'')+'</div></td>'+
       '<td>'+(q>0?('<b style="color:#17695e">'+caN(q,2)+' '+esc(it.u)+'</b>'+(q<1?('<div class="tiny muted">'+caN(q*100,0)+'٪ من ال'+esc(it.u)+kgTxt+'</div>'):('<div class="tiny muted">'+esc(it.u)+kgTxt+'</div>'))):'<span class="tiny muted">اكتب الأبعاد أو المساحة</span>')+'</td></tr>'+
-      '<tr><td colspan="3" style="padding:0 7px 7px"><details><summary class="tiny" style="cursor:pointer;color:#0f766e">التفاصيل والمصدر</summary><div class="tiny muted" style="line-height:1.9;margin-top:4px">'+esc(it.d)+'<br>المصدر: '+esc(it.s)+' — '+(it.url?('<a href="'+esc(it.url)+'" target="_blank" rel="noopener" style="color:#0f766e">افتح النشرة</a>'):'')+'</div></details></td></tr>';
+      '<tr><td colspan="3" style="padding:0 7px 7px"><details><summary class="tiny" style="cursor:pointer;color:#0f766e">التفاصيل والمصدر</summary><div class="tiny muted" style="line-height:1.9;margin-top:4px"><b>الاستهلاك:</b> '+esc(it.cons||'—')+' · <b>وزن العبوة:</b> '+(it.kg?(caN(it.kg,0)+' كجم'):esc(it.u))+' · <b>الاستعمال:</b> '+esc(it.use||'—')+'<br>'+esc(it.d)+'<br>المصدر: '+esc(it.s)+' — '+(it.url?('<a href="'+esc(it.url)+'" target="_blank" rel="noopener" style="color:#0f766e">افتح النشرة</a>'):'')+'</div></details></td></tr>';
   });
   h+='</tbody></table>';
   return h;
