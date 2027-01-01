@@ -4079,7 +4079,7 @@ function freezeClientSnap(p){
   }catch(e){}
 }
 function tafWarnHTML(it){return (it&&it.warn)?('<div style="margin-top:7px;background:#fff7ed;border:1px solid #fdba74;border-right:5px solid #ea580c;color:#9a3412;border-radius:9px;padding:8px 10px;font-size:13px;font-weight:800;line-height:1.9">⚠ '+esc(it.warn)+'</div>'):''}
-function tafImgHTML(it){return (it&&it.img)?('<div style="margin-top:7px"><a href="'+esc(it.img)+'" target="_blank" rel="noopener"><img src="'+esc(it.img)+'" alt="" loading="lazy" style="max-width:112px;max-height:112px;border-radius:9px;border:1px solid #e5e7eb;display:block"></a><span class="tiny muted">صورة المنتج</span></div>'):''}
+function tafImgHTML(it){return (it&&it.img)?('<div style="margin-top:7px"><a href="'+esc(it.img)+'" target="_blank" rel="noopener"><img src="'+esc(it.img)+'" alt="" loading="lazy" style="max-width:112px;max-height:112px;border-radius:9px;border:1px solid #e5e7eb;display:block"></a><span class="tiny muted">'+esc(it.imgcap||'صورة المنتج')+'</span></div>'):''}
 function tabTafreed(p){
   var h='<div class="card" style="padding:12px 14px"><div class="tiny muted" style="line-height:1.9">جدول التفريد — تغطية الخامات من مصادرها، من غير أي أسعار. للحساب افتح «حاسبة الكميات».</div>'+
     '<div style="height:8px"></div><button class="btn sm ghost" data-act="calc-open" data-id="'+(p?p.id:'')+'">🧮 افتح الحاسبة</button></div>';
