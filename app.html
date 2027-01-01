@@ -2284,7 +2284,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١٢:٥١ ص';
+var BUILD_STAMP='١٢:٥٣ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4629,6 +4629,29 @@ var TPL_RETIRED=['توريد ردم','دك','ردم المياه','مخلفات 
 function tplMigrate(){
   if(!S.tpl||typeof S.tpl!=='object'||Array.isArray(S.tpl))S.tpl={};
   if((S.tplV||1)>=TPL_VER)return false;
+  /* نسجّل أسماء بنود المكتبة اللي هو ضافها قبل أي إعادة بناء — عشان متضيعش */
+  try{
+    var _rec=[];
+    Object.keys(S.tpl||{}).forEach(function(k){
+      (Array.isArray(S.tpl[k])?S.tpl[k]:[]).forEach(function(sec){
+        if(!sec||!sec.mains)return;
+        sec.mains.forEach(function(m){
+          if(!m||!m.subs)return;
+          m.subs.forEach(function(x){
+            if(!x||!x.n)return;
+            if(String(m.n||'')==='بنود مضافة'||x.own)_rec.push({n:String(x.n),u:String(x.u||''),sec:String(sec.s||''),main:String(m.n||''),tpl:String(k),at:Date.now()});
+          });
+        });
+      });
+    });
+    if(_rec.length){
+      var _t=Array.isArray(S.libTrash)?S.libTrash:[];
+      var _seen={};
+      _t.forEach(function(x){_seen[x.n+'|'+x.sec]=1});
+      _rec.forEach(function(x){if(!_seen[x.n+'|'+x.sec]){_t.push(x);_seen[x.n+'|'+x.sec]=1}});
+      S.libTrash=_t;
+    }
+  }catch(e){}
   Object.keys(TPL_RULES).forEach(function(k){
     var fresh=tplFilter(k),old=S.tpl[k];
     var carry=[],keepCustom=[];
