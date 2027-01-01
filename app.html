@@ -5143,7 +5143,7 @@ function pickDone(){
 }
 
 /* ============ v2.9: حاسبة كميات بمراجع — مباني وخرسانة ============ */
-var QC={sec:'masonry',type:'block20',th:20,mix:4,waste:5,mode:'r',grade:350,rebP:'slab',reb:95,mDirect:false,kDirect:false,rebOn:true,two:false,mBlock:60};
+var QC={sec:'masonry',type:'block20',th:20,mix:4,waste:5,mode:'r',grade:350,rebP:'slab',reb:95,mDirect:false,kDirect:false,rebOn:true,two:false,mBlock:60,mPlace:'bath'};
 var QC_SRC=[
  {k:'kpl',n:'حساب كمية الطوب والمونة للمتر المربع — كي بلس',u:'https://kplussupply.com/guides/how-to-calculate-bricks/',d:'عدد الطوب لكل م² والمونة لكل م² لسُمك ١٢ و٢٥ سم، وأسمنت مونة المباني ٢٥٠–٣٠٠ كجم لكل م³ مونة، وهالك ٣–٥%'},
  {k:'cg',n:'معدلات استهلاك المواد الخام في الأعمال الإنشائية — Civil Guide',u:'https://www.civil-guide.com/2021/09/Performance%20rates%20and%20consumption%20of%20raw%20materials%20in%20construction%20work.html',d:'خرسانة عادية: ٥ شكاير أسمنت + ٠.٨ م³ زلط + ٠.٤ م³ رمل + ١٢٥ لتر مياه لكل م³ · خرسانة مسلحة: ٧ شكاير + ١٧٥ لتر · وفي حالة ٤٠٠ كجم (٨ شكاير)'},
@@ -5210,7 +5210,7 @@ function qcConcrete(){
 }
 function qcVals(){return QC.sec==='concrete'?qcConcrete():qcMasonry()}
 function qcSnap(){
-  var ids=['k-vol','k-l','k-w','k-t','k-waste','k-grade','k-reb','k-reb-p','m-l','m-h','m-area','m-open','m-waste','m-mix','m-th','m-type','m-mblock'],o={};
+  var ids=['k-vol','k-l','k-w','k-t','k-waste','k-grade','k-reb','k-reb-p','m-l','m-h','m-area','m-open','m-waste','m-mix','m-th','m-type','m-mblock','m-place'],o={};
   ids.forEach(function(i){var e=document.getElementById(i);if(e)o[i]=e.value});
   return o;
 }
@@ -5602,7 +5602,13 @@ function calcBodyHTML(p){
     h+=fld('خصم أبواب وشبابيك (م²)','<input id="m-open" data-dk="qc" type="text" inputmode="decimal" placeholder="سيبها فاضية لو مفيش">','مجموع مساحة الفتحات');
     h+=switchRow('m-two','حيطة بنوعين طوب','طوب آلي تحت + طوب أحمر فوق — بيطلع سطرين منفصلين',QC.two);
     if(QC.two){
-      h+=fld('ارتفاع الطوب الآلي أسفل الحيطة (سم)','<input id="m-mblock" data-dk="qc" type="text" inputmode="decimal" value="'+(QC.mBlock||60)+'">','الافتراضي ٦٠ سم · ممارسة موقع — مش من مرجع. حمام ومطبخ ٦٠ سم–١ م · غرف ٣٠–٤٠ سم');
+      h+='<div class="grid2">'+
+         '<div class="field"><label>نوع المكان</label><select id="m-place" data-dk="qc">'+
+           [['bath','حمام أو مطبخ — ٦٠ سم'],['room','غرفة — ٣٠ سم'],['custom','مخصص']].map(function(o){return '<option value="'+o[0]+'"'+(QC.mPlace===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+
+         '</select></div>'+
+         fld('ارتفاع الطوب الآلي أسفل الحيطة (سم)','<input id="m-mblock" data-dk="qc" type="text" inputmode="decimal" value="'+(QC.mBlock||60)+'">')+
+         '</div>';
+      h+='<div class="tiny muted" style="margin:-4px 2px 8px;line-height:1.8">ممارسة موقع — مش من مرجع. حمام ومطبخ ٦٠ سم–١ م · غرف ٣٠–٤٠ سم. تقدر تعدّل الرقم براحتك.</div>';
     }
     h+='<div class="field"><label>نسبة الهالك</label><div style="height:42px;border:1px solid #cbd5e1;border-radius:11px;background:#f1f5f9;display:flex;align-items:center;justify-content:space-between;padding:0 11px;font-size:14px;font-weight:800;color:#334155">٥٪ <span class="tiny muted" style="font-weight:700">ثابت — مش بتتعدل</span></div></div>';
   }else{
@@ -7224,6 +7230,12 @@ document.addEventListener('input',function(e){
     if(qid==='k-grade')QC.grade=num(e.target.value);
     if(qid==='k-reb-p'){var rp=QC_REB[e.target.value];if(rp){QC.rebP=e.target.value;var rf=document.getElementById('k-reb');if(rf)rf.value=rp.v}}
     if(qid==='m-mblock')QC.mBlock=num(e.target.value);
+    if(qid==='m-place'){
+      QC.mPlace=e.target.value;
+      if(QC.mPlace==='bath')QC.mBlock=60;
+      if(QC.mPlace==='room')QC.mBlock=30;
+      var _mb=document.getElementById('m-mblock');if(_mb&&QC.mPlace!=='custom')_mb.value=QC.mBlock;
+    }
     calcRun();
     return;
   }
