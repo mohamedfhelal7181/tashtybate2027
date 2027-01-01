@@ -2246,7 +2246,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٩:٣٦ م';
+var BUILD_STAMP='٩:٤٢ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3748,8 +3748,20 @@ function ddPick(grp,did,name){
   var p=byId(S.projects,DR.pid);if(!p)return;
   var rec=dailyEnsure(p.id,DR.date);
   var x=dailyFind(dailyArr(rec,grp),did);
-  if(x){x.name=String(name||'');x.manual=false;autoPrice(p.id,x,grp,did)}
+  if(!x){DR.dd=null;render(false);return}
+  var hadManual=!!x.manual&&num(x.amount)>0;
+  var oldAmt=num(x.amount);
+  x.name=String(name||'');
+  if(!hadManual){x.manual=false;autoPrice(p.id,x,grp,did);save();DR.dd=null;render(false);return}
   save();DR.dd=null;render(false);
+  openSheet('السعر في السطر ده اتكتب بإيدك',
+    '<div class="tiny muted" style="line-height:1.9">غيّرت الصنف لـ «'+esc(name)+'».<br>السعر الحالي في السطر: '+fmt(oldAmt)+' ج.م.<br>تحب أغيّره لسعر «'+esc(name)+'» من الخامات، ولا يفضل السعر اللي كتبته؟</div>',
+    function(){
+      var rr=dailyEnsure(p.id,DR.date);
+      var xx=dailyFind(dailyArr(rr,grp),did);
+      if(xx){xx.manual=false;autoPrice(p.id,xx,grp,did);save();render(false)}
+      return true;
+    },'غيّر السعر','سيب السعر');
 }
 function dailyAdd(kind){
   var p=byId(S.projects,DR.pid);if(!p)return;
