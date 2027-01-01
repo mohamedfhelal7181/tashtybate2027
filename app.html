@@ -5165,7 +5165,7 @@ function arNum(n){return String(n).replace(/[0-9]/g,function(d){return '٠١٢٣
 function qcType(){return QC_BRICKS.filter(function(x){return x.k===QC.type})[0]||QC_BRICKS[0]}
 function qcMix(){var v=num(val('m-mix'));return (v>=3&&v<=6)?v:4}
 function qcMasonry(){
-  var L=num(val('m-l')),H=num(val('m-h')),open=num(val('m-open')),waste=num(val('m-waste'));
+  var L=num(val('m-l')),H=num(val('m-h')),open=num(val('m-open')),waste=5;
   var directArea=QC.mDirect?num(val('m-area')):0;
   var bt=qcType(),th=num(val('m-th'))||bt.tBase,mix=qcMix();
   if(waste<0)waste=0; if(open<0)open=0;
@@ -5365,6 +5365,8 @@ function caHTML(p,t){
   return h;
 }
 
+var TAF_WASTE={0:10,1:15,2:5,3:5,4:10,5:10,6:10,7:10,8:10};
+function tafWaste(si){var w=TAF_WASTE[si];return (w===undefined||w===null)?5:w}
 function tafFacesOK(si){
   var nm=String((TAF[si]||{}).sec||'');
   return /دهانات|عزل مائي|^عزل$/.test(nm);
@@ -5442,8 +5444,7 @@ function tafSoftRefresh(){
 function gypHTML(si,area){
   var sys=String(CA.f.gypSys||'d112');if(!GYP[sys])sys='d112';
   var G=GYP[sys];
-  var wRaw=String(CA.f.gypWaste==null?'':CA.f.gypWaste);
-  var waste=(wRaw==='')?7.5:num(wRaw);if(!(waste>=0))waste=0;
+  var waste=tafWaste(6);
   var sp=String(CA.f.gypSpace||'60');
   var corner=num(CA.f.gypCorner);
   var k=1+waste/100;
@@ -5462,14 +5463,14 @@ function gypHTML(si,area){
   });
   h+='<div class="field"><label>النظام</label><select data-ca="gypSys">'+_selHTML+'</select></div>';
   h+='<div class="grid2">'+
-     '<div class="field"><label>هالك %</label><input data-ca="gypWaste" type="text" inputmode="decimal" value="'+esc(wRaw===''?'7.5':wRaw)+'"></div>'+
+     '<div class="field"><label>هالك</label><div style="height:42px;border:1px solid #cbd5e1;border-radius:11px;background:#f1f5f9;display:flex;align-items:center;justify-content:space-between;padding:0 11px;font-size:14px;font-weight:800;color:#334155">'+caN(waste,0)+'٪ <span class="tiny muted" style="font-weight:700">ثابت</span></div></div>'+
      '<div class="field"><label>مسافة السي</label><select data-ca="gypSpace"><option value="60"'+(sp==='60'?' selected':'')+'>٦٠ سم</option><option value="40"'+(sp==='40'?' selected':'')+'>٤٠ سم</option></select></div></div>';
   var Lp=num(CA.f.len),Wp=num(CA.f.wid);
   var perim=num(CA.f.gypPerim);
   if(!(perim>0)&&Lp>0&&Wp>0)perim=2*(Lp+Wp);
   h+='<div class="field"><label>محيط الغرفة (م.ط)</label><input data-ca="gypPerim" type="text" inputmode="decimal" value="'+esc(CA.f.gypPerim||(perim>0?String(Math.round(perim*100)/100):''))+'" placeholder="٢ × (الطول + العرض)"><div class="tiny muted" style="margin-top:4px;line-height:1.75">بيتحسب تلقائي من الطول والعرض اللي فوق. لو بتدخل المساحة بس، اكتب المحيط هنا — UD والباند المحيطي بيتحسبوا من المحيط مش من المساحة.</div></div>';
   h+='<div class="field"><label>طول الزوايا الخارجية (م.ط)</label><input data-ca="gypCorner" type="text" inputmode="decimal" value="'+esc(CA.f.gypCorner||'')+'" placeholder="سيبها فاضية لو مفيش — بتتحسب يدوي بس"></div>';
-  h+='<div class="tiny muted" style="line-height:1.85;margin:2px 2px 8px">الأرقام لكل م² من جداول كنوف، من غير هالك — والهالك هنا نسبة بتتعدل. UD (الباند المحيطي) بيتحسب من محيط الغرفة ٢ × (الطول + العرض) مش من المساحة × ٠.٤، وبيضرب في الهالك. الزوايا بالمتر الطولي: طول الزوايا × ١.١، ولو مفيش إدخال تبقى صفر. كنوف بيحسب من غير هالك — الافتراضي المقترح ٥٪ لحوائط مستقيمة و١٠٪ لغرف كتير القص، والنسبة هنا بتتعدل.'+(sp==='40'?' ومعاملات السي ٤٠ متطبقة: CD +٢٨٪ · معلقات +١٠٪ · CW +٥٠٪ · مسامير الحيطة +١٨٪.':'')+'</div>';
+  h+='<div class="tiny muted" style="line-height:1.85;margin:2px 2px 8px">الأرقام لكل م² من جداول كنوف، من غير هالك — والهالك هنا نسبة بتتعدل. UD (الباند المحيطي) بيتحسب من محيط الغرفة ٢ × (الطول + العرض) مش من المساحة × ٠.٤، وبيضرب في الهالك. الزوايا بالمتر الطولي: طول الزوايا × ١.١، ولو مفيش إدخال تبقى صفر. الهالك ثابت ١٠٪ في القسم كله (بالزيادة).'+(sp==='40'?' ومعاملات السي ٤٠ متطبقة: CD +٢٨٪ · معلقات +١٠٪ · CW +٥٠٪ · مسامير الحيطة +١٨٪.':'')+'</div>';
   h+='<table class="p-tbl" style="font-size:12px"><thead><tr><th>البند</th><th>لكل م²</th><th>الكمية</th></tr></thead><tbody>';
   G.r.forEach(function(row){
     var key=row[0],nm=row[1],def=row[2],u=row[3];
@@ -5496,14 +5497,14 @@ function tafOutHTML(si,p){
   var area=tafArea(),faces=facesOK?caFaces():1;
   if(area>0){
     var how=(String(CA.f.mode||'dims')==='area')?'المساحة':(num(CA.f.len)>0&&num(CA.f.wid)>0?(caN(num(CA.f.len),2)+' × '+caN(num(CA.f.wid),2)+' = '):'');
-    h+='<div class="tiny" style="margin:4px 2px 8px;font-weight:700;color:#17695e">المساحة = '+(how?esc(how):'')+caN(area,2)+' م²'+(facesOK&&faces>1?(' · بعد الوشوش = '+caN(area*faces,2)+' م²'):'')+'</div>';
+    h+='<div class="tiny" style="margin:4px 2px 8px;font-weight:700;color:#17695e">المساحة = '+(how?esc(how):'')+caN(area,2)+' م²'+(facesOK&&faces>1?(' · بعد الوشوش = '+caN(area*faces,2)+' م²'):'')+' · هالك ثابت '+caN(tafWaste(si),0)+'٪ (بالزيادة)</div>';
   }
   h+='<div class="sec-head" style="margin-top:8px"><h2>الخامات والكميات</h2></div>';
   h+='<table class="p-tbl" style="font-size:12px"><thead><tr><th>الخامة</th><th>التغطية لكل وحدة</th><th>الكمية</th><th>التكلفة</th></tr></thead><tbody>';
   d.items.forEach(function(it,ii){
     var cov=tafCov(si,ii);
     var picked=tafPick(si,ii);
-    var q=(picked&&cov>0&&area>0)?(area*faces/cov):0;
+    var q=(picked&&cov>0&&area>0)?(area*faces/cov*(1+tafWaste(si)/100)):0;
     var kgTxt='';
     if(it.kg&&q>0)kgTxt=' · '+caN(q*it.kg,1)+' كجم';
     h+='<tr><td><label style="display:flex;align-items:flex-start;gap:6px;cursor:pointer"><input type="checkbox" data-ca-pick="'+si+'.'+ii+'" '+(picked?'checked':'')+' style="margin-top:3px"><span><b>'+esc(it.n)+'</b><span class="tiny muted" style="display:block;margin-top:3px">'+(it.kg?('العبوة '+caN(it.kg,0)+' كجم'):esc(it.u))+'</span></span></label></td>'+
@@ -5570,7 +5571,7 @@ function calcBodyHTML(p){
          [3,4,5,6].map(function(m){return '<option value="'+m+'"'+(m===QC.mix?' selected':'')+'>١ : '+arNum(m)+'</option>'}).join('')+
        '</select></div></div>';
     h+=fld('خصم أبواب وشبابيك (م²)','<input id="m-open" data-dk="qc" type="text" inputmode="decimal" placeholder="سيبها فاضية لو مفيش">','مجموع مساحة الفتحات');
-    h+=fld('نسبة الهالك %','<input id="m-waste" data-dk="qc" type="text" inputmode="decimal" value="5">','٣–٥% هو المتعارف عليه');
+    h+='<div class="field"><label>نسبة الهالك</label><div style="height:42px;border:1px solid #cbd5e1;border-radius:11px;background:#f1f5f9;display:flex;align-items:center;justify-content:space-between;padding:0 11px;font-size:14px;font-weight:800;color:#334155">٥٪ <span class="tiny muted" style="font-weight:700">ثابت — مش بتتعدل</span></div></div>';
   }else{
     h+='<div class="field"><label>رتبة الخرسانة (كجم/سم²)</label><select id="k-grade" data-dk="qc">'+
          [250,300,350,400].map(function(g){return '<option value="'+g+'"'+(g===QC.grade?' selected':'')+'>'+arNum(g)+'</option>'}).join('')+
