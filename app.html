@@ -5151,13 +5151,16 @@ var QC_SRC=[
  {k:'civ',n:'كمية الحديد في المتر المكعب من الخرسانة — Civiltics',u:'https://civiltics.com/quantity-surveying/building-quantities/rebar-per-cubic-meter/',d:'معدل الحديد كجم/م³ = وزن الحديد ÷ حجم الخرسانة — تقدير أولي قبل تفريد الأسياخ'},
  {k:'con',n:'كجم حديد لكل م³ لكل عنصر إنشائي — Construclytic',u:'https://construclytic.com/ar/gcc/rebar-kg-per-m3-by-element',d:'نطاقات منشورة: بلاطة ٣٢–٩١ كجم/م³ · كمرة ٧٨–٢٨٧ · عمود ٦٠–٥٨٧ (نطاقات واسعة جدًا حسب التصميم)'}
 ];
+/* معدلات الطوب والبلوك لكل م² — محسوبة من المقاس بلحام ١ سم، من غير هالك:
+   ١ ÷ ((الطول+٠.٠١) × (الارتفاع+٠.٠١)) — والهالك بيتحسب في خانته لوحده ٥٪.
+   المصدر: ECP 204-2005 (أقصى لحام ١٢ مم والممارسة ١ سم) + CMHA TEK 04-02A للبلوك. */
 var QC_BRICKS=[
- {k:'block20',n:'بلوك أسمنتي مفرغ 20×20×40',per:{20:12.5},mortByTh:{20:0.018},tBase:20},
- {k:'block12',n:'بلوك أسمنتي مفرغ 20×12×40',per:{12:12.5},mortByTh:{12:0.010},tBase:12},
- {k:'block10',n:'بلوك أسمنتي مفرغ 20×10×40',per:{10:12.5},mortByTh:{10:0.008},tBase:10},
- {k:'cemS',n:'طوب أسمنتي مصمت 25×12×6',per:{12:60,25:120},mortByTh:{12:0.025,25:0.06},tBase:12},
- {k:'red',n:'طوب أحمر 25×12×6',per:{12:60,25:120},mortByTh:{12:0.025,25:0.06},tBase:12},
- {k:'ley',n:'طوب لي رملي 25×12×6',per:{12:60,25:120},mortByTh:{12:0.025,25:0.06},tBase:12}
+ {k:'block20',n:'بلوك أسمنتي مفرغ 20×20×40',per:{20:12},mortByTh:{20:0.018},tBase:20},
+ {k:'block12',n:'بلوك أسمنتي مفرغ 20×12×40',per:{12:12},mortByTh:{12:0.010},tBase:12},
+ {k:'block10',n:'بلوك أسمنتي مفرغ 20×10×40',per:{10:12},mortByTh:{10:0.008},tBase:10},
+ {k:'cemS',n:'طوب أسمنتي مصمت 25×12×6',per:{12:55,25:110},mortByTh:{12:0.025,25:0.06},tBase:12},
+ {k:'red',n:'طوب أحمر 25×12×6',per:{12:55,25:110},mortByTh:{12:0.025,25:0.06},tBase:12},
+ {k:'ley',n:'طوب لي رملي 25×12×6',per:{12:55,25:110},mortByTh:{12:0.025,25:0.06},tBase:12}
 ];
 var QC_GRADES={150:{kg:250,w:170},250:{kg:350,w:170},300:{kg:375,w:170},350:{kg:400,w:175},400:{kg:400,w:180}};
 var QC_REB={slabBase:{n:'خرسانة عادية',v:0},ramp:{n:'أرضية رامب (خرسانة مسلحة)',v:85},raft:{n:'لبشة',v:70},foundation:{n:'قواعد',v:70},column:{n:'أعمدة',v:120},beam:{n:'كمرات',v:140},slab:{n:'بلاطات',v:95},stair:{n:'سلالم',v:110},wall:{n:'حوائط خرسانية',v:90},shoring:{n:'شدادات',v:60}};
@@ -5188,8 +5191,8 @@ function qcMasonry(){
     if(hB>H)hB=H;
     var share=hB/H;
     var aB=area*share,aR=area-aB;
-    var pb=qcMixParts(aB,12.5,0.018,mix,k);     // طوب آلي: 12.5 طوبة/م² · مونة 0.018 م³/م²
-    var pr=qcMixParts(aR,55,0.025,mix,k);       // طوب أحمر: 55 طوبة/م² · مونة 0.025 م³/م²
+    var pb=qcMixParts(aB,12,0.018,mix,k);       // طوب آلي: ١٢ بلوكة/م² (بلوك ٢٠×٢٠×٤٠ · لحام ١ سم) · مونة 0.018 م³/م²
+    var pr=qcMixParts(aR,55,0.025,mix,k);       // طوب أحمر ٢٥×١٢×٦: ٥٥ طوبة/م² (لحام ١ سم) · مونة 0.025 م³/م²
     out.two=true; out.hB=hB; out.areaB=aB; out.areaR=aR;
     out.parts=[{n:'طوب آلي',h:hB,area:aB,p:pb},{n:'طوب أحمر',h:Math.max(0,H-hB),area:aR,p:pr}];
     out.bricks=pb.bricks+pr.bricks; out.mort=pb.mort+pr.mort;
@@ -5230,7 +5233,7 @@ function calcRun(){
         rows+='<div class="kv"><span>&nbsp;&nbsp;رمل '+pt.n+'</span><b>'+pt.p.sand.toFixed(2)+' م³</b></div>';
       });
       rows+='<div class="kv" style="margin-top:8px;border-top:1px solid #e2e8f0;padding-top:8px"><span><b>الإجمالي</b></span><b>'+fmt(r.bricks)+' طوبة · '+arNum(r.bagsUp)+' شيكارة · '+r.sand.toFixed(2)+' م³ رمل</b></div>';
-      rows+='<div class="tiny muted" style="margin-top:6px;line-height:1.85">الطوب الآلي: ١٢.٥ طوبة/م² ومدماك ٢٠ سم · الطوب الأحمر: ٥٥ طوبة/م² ومدماك ٦ سم · تقسيم المساحة بنسبة ارتفاع كل جزء (ارتفاع الآلي ÷ ارتفاع الحيطة). المصدر: ممارسة موقع.</div>';
+      rows+='<div class="tiny muted" style="margin-top:6px;line-height:1.85">الطوب الآلي: ١٢ بلوكة/م² (بلوك ٢٠×٢٠×٤٠ · لحام ١ سم) · الطوب الأحمر: ٥٥ طوبة/م² (٢٥×١٢×٦ · لحام ١ سم) · تقسيم المساحة بنسبة ارتفاع كل جزء (ارتفاع الآلي ÷ ارتفاع الحيطة). المصدر: ممارسة موقع.</div>';
     }else{
     rows+='<div class="kv"><span>عدد الطوب</span><b>'+fmt(r.bricks)+' طوبة</b></div>';
     rows+='<div class="kv"><span>مونة المباني</span><b>'+r.mort.toFixed(2)+' م³</b></div>';
@@ -5238,7 +5241,7 @@ function calcRun(){
     rows+='<div class="kv"><span>الرمل</span><b>'+r.sand.toFixed(2)+' م³</b></div>';
     rows+='<div class="kv"><span>المياه</span><b>'+fmt(r.water)+' لتر</b></div>';
     rows+='<div class="tiny muted" style="margin-top:9px;line-height:1.9">طريقة الحساب: المساحة الصافية × '+r.per+' طوبة/م² = عدد الطوب · مونة '+r.mort0.toFixed(3)+' م³ لكل م² × المساحة · الأسمنت من خلطة ١:'+arNum(r.mix)+' (جاف = رطب × ١.٣٣، ١٤٤٠ كجم/م³) — يعني هات '+arNum(r.bagsUp)+' شيكارة كاملة. الهالك '+arNum(r.waste)+'%.</div>';
-    rows+='<div class="tiny muted" style="margin-top:6px;line-height:1.85">المصدر: عدد الطوب والمونة/م² من جدول كي بلس، وأسمنت المونة ٢٥٠–٣٠٠ كجم/م³ من Civil Guide، والهالك ٥٪ للبلوك والطوب من CMHA.</div>';
+    rows+='<div class="tiny muted" style="margin-top:6px;line-height:1.85">المصدر: عدد الطوب والبلوك محسوب من المقاس بلحام ١ سم — ECP 204-2005 وCMHA TEK 04-02A · المونة/م² من جدول كي بلس · أسمنت المونة ٢٥٠–٣٠٠ كجم/م³ من Civil Guide · والهالك ٥٪ محسوب في خانته لوحده (مش جوه الرقم).</div>';
     }
   }else{
     rows+='<div class="kv"><span>حجم الخرسانة</span><b>'+r.vol.toFixed(2)+' م³</b></div>';
