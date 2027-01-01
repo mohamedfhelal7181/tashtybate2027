@@ -5213,7 +5213,7 @@ var TAF=[{"sec": "سيراميك وبلاط", "items": [{"n": "لاصق دوتش
 function tafKey(si,ii,k){return String(CA.pid||'')+'|taf.'+si+'.'+ii+'.'+k}
 function tafPick(si,ii){
   var v=caRates()[tafKey(si,ii,'pick')];
-  return (v===undefined)?false:!!num(v);
+  return (v===undefined)?true:!!num(v);
 }
 function tafCov(si,ii){
   var v=caRates()[tafKey(si,ii,'cov')];
