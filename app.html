@@ -7404,6 +7404,20 @@ if('serviceWorker' in navigator){
   });
 }
 
+/* ===== حساب لحظي وهو بيكتب: نفس منطق change بدون ما يحتاج يخرج من الخانة ===== */
+document.addEventListener('input',function(e){
+  var t=e.target;
+  if(!t||!t.getAttribute)return;
+  var dk=String(t.getAttribute('data-dk')||'');
+  var id=String(t.id||'');
+  var daily=['matqty','matqb','matqs','matamt','thawqty','thawamt','labwage','itemdone','matname','thawname','labname','work','itemnote'];
+  var live=(dk==='qc')||(daily.indexOf(dk)>-1)||/^f-(qty|price|wprice|days)$/.test(id);
+  if(!live)return;
+  clearTimeout(window.__liveT);
+  window.__liveT=setTimeout(function(){
+    try{t.dispatchEvent(new Event('change',{bubbles:true}))}catch(err){}
+  },140);
+},true);
 document.addEventListener('input',function(e){
   var t=e.target;if(!t||!t.getAttribute)return;
   if(t.getAttribute('data-ca')){
