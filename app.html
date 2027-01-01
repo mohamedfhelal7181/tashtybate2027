@@ -5183,7 +5183,7 @@ function qcMasonry(){
     bricks:bricks,mort:mort,cemKg:cemKg,bags:bags,bagsUp:Math.ceil(bags),sand:sand,water:cemKg*0.5};
 }
 function qcConcrete(){
-  var L=num(val('k-l')),W=num(val('k-w')),T=num(val('k-t')),waste=num(val('k-waste'));
+  var L=num(val('k-l')),W=num(val('k-w')),T=num(val('k-t')),waste=5;
   var directVol=QC.kDirect?num(val('k-vol')):0;
   var reb=num(val('k-reb')),grade=QC.grade||350;
   if(waste<0)waste=0;
@@ -5594,7 +5594,7 @@ function calcBodyHTML(p){
        '</select><div class="tiny muted" style="margin-top:4px;line-height:1.7">بيحدد كمية الحديد — العمود حديده أكتر من البلاطة. أول ما تغيّر العنصر الرقم بيتحدث تحت.</div></div>'+
        fld('حديد كجم/م³','<input id="k-reb" data-dk="qc" type="text" inputmode="decimal" value="'+(QC_REB[QC.rebP]||QC_REB.slab).v+'">')+
        '</div>';
-    h+=fld('نسبة الهالك %','<input id="k-waste" data-dk="qc" type="text" inputmode="decimal" value="5">','المتعارف عليه ٥%');
+    h+='<div class="field"><label>نسبة الهالك</label><div style="height:42px;border:1px solid #cbd5e1;border-radius:11px;background:#f1f5f9;display:flex;align-items:center;justify-content:space-between;padding:0 11px;font-size:14px;font-weight:800;color:#334155">٥٪ <span class="tiny muted" style="font-weight:700">ثابتة — مش بتتعدل</span></div><div class="hint">الهالك في الخرسانة والحديد ثابت ٥٪.</div></div>';
   }
   h+='</div>';
   h+='<div class="card" id="calc-out"></div>';
