@@ -5190,7 +5190,7 @@ function qcConcrete(){
   var vol=QC.kDirect?directVol:(L*W*T/100),k=1+waste/100,g=QC_GRADES[grade]||QC_GRADES[350];
   var cemKg=vol*g.kg*k,bags=cemKg/50;
   return {sec:'concrete',vol:vol,grade:grade,mode:QC.mode,waste:waste,cemKg:cemKg,bags:bags,bagsUp:Math.ceil(bags),
-    sand:vol*0.4*k,gravel:vol*0.8*k,water:vol*g.w,reb:QC.rebOn?vol*reb*k:0,rebRate:reb,rebOn:QC.rebOn};
+    sand:vol*0.4*k,gravel:vol*0.8*k,water:vol*g.w,reb:vol*reb*k,rebRate:reb,rebOn:true};
 }
 function qcVals(){return QC.sec==='concrete'?qcConcrete():qcMasonry()}
 function qcSnap(){
@@ -5220,7 +5220,7 @@ function calcRun(){
     rows+='<div class="kv"><span>الرمل</span><b>'+r.sand.toFixed(2)+' م³</b></div>';
     rows+='<div class="kv"><span>السن / الزلط</span><b>'+r.gravel.toFixed(2)+' م³</b></div>';
     rows+='<div class="kv"><span>المياه</span><b>'+fmt(r.water)+' لتر</b></div>';
-    if(r.rebOn&&r.reb>0)rows+='<div class="kv"><span>حديد التسليح</span><b>'+fmt(r.reb)+' كجم ('+(r.reb/1000).toFixed(2)+' طن)</b></div>';
+    if(r.reb>0)rows+='<div class="kv"><span>حديد التسليح</span><b>'+fmt(r.reb)+' كجم ('+(r.reb/1000).toFixed(2)+' طن)</b></div>';
     rows+='<div class="tiny muted" style="margin-top:9px;line-height:1.9">طريقة الحساب: الحجم × أسمنت الرتبة '+arNum(r.grade)+' = الأسمنت · رمل ٠.٤ م³/م³ · سن ٠.٨ م³/م³ · مياه حسب الرتبة'+(r.mode==='r'?' · حديد = الحجم × '+arNum(r.rebRate)+' كجم/م³':'')+' — يعني هات '+arNum(r.bagsUp)+' شيكارة كاملة. الهالك '+arNum(r.waste)+'%.</div>';
     rows+='<div class="tiny muted" style="margin-top:6px;line-height:1.85">المصدر: Civil Guide (٥ و٧ شكاير · ٠.٨ زلط · ٠.٤ رمل · ١٢٥/١٧٥ لتر) + Tarulo لأسمنت الرتب + Construclytic لمدى الحديد.</div>';
   }
@@ -5553,15 +5553,12 @@ function calcBodyHTML(p){
          '</div>'+
          fld('السُمك (سم)','<input id="k-t" data-dk="qc" type="text" inputmode="decimal" placeholder="مثال: 20">');
     }
-    h+=switchRow('k-rebon','احسب حديد التسليح','مفتوح افتراضيًا — بيتحسب على طول، والحديد ليه بند لوحده في «حديد وحدادة»',QC.rebOn);
-    if(QC.rebOn){
-      h+='<div class="grid2">'+
-         '<div class="field"><label>العنصر</label><select id="k-reb-p" data-dk="qc">'+
-           Object.keys(QC_REB).map(function(k){return '<option value="'+k+'"'+(k===QC.rebP?' selected':'')+'>'+esc(QC_REB[k].n)+'</option>'}).join('')+
-         '</select><div class="tiny muted" style="margin-top:4px;line-height:1.7">بيحدد كمية الحديد — العمود حديده أكتر من البلاطة. أول ما تغيّر العنصر الرقم بيتحدث تحت.</div></div>'+
-         fld('حديد كجم/م³','<input id="k-reb" data-dk="qc" type="text" inputmode="decimal" value="'+QC_REB[QC.rebP].v+'">')+
-         '</div>';
-    }
+    h+='<div class="grid2">'+
+       '<div class="field"><label>العنصر</label><select id="k-reb-p" data-dk="qc">'+
+         Object.keys(QC_REB).map(function(k){return '<option value="'+k+'"'+(k===QC.rebP?' selected':'')+'>'+esc(QC_REB[k].n)+'</option>'}).join('')+
+       '</select><div class="tiny muted" style="margin-top:4px;line-height:1.7">بيحدد كمية الحديد — العمود حديده أكتر من البلاطة. أول ما تغيّر العنصر الرقم بيتحدث تحت.</div></div>'+
+       fld('حديد كجم/م³','<input id="k-reb" data-dk="qc" type="text" inputmode="decimal" value="'+QC_REB[QC.rebP].v+'">')+
+       '</div>';
     h+=fld('نسبة الهالك %','<input id="k-waste" data-dk="qc" type="text" inputmode="decimal" value="5">','المتعارف عليه ٥%');
   }
   h+='</div>';
@@ -5602,7 +5599,7 @@ function calcAdd(pid){
     add('أسمنت','شيكارة',r.bagsUp,'خرسانة');
     add('رمل','م³',Math.round(r.sand*100)/100,'خرسانة');
     add('سن / زلط','م³',Math.round(r.gravel*100)/100,'خرسانة');
-    if(r.rebOn&&r.reb>0)add('حديد تسليح','كجم',Math.round(r.reb),'خرسانة');
+    if(r.reb>0)add('حديد تسليح','كجم',Math.round(r.reb),'خرسانة');
   }
   save();
   go('#/p/'+p.id+'/items');
@@ -7086,7 +7083,6 @@ document.addEventListener('change',function(e){
     var _o2=el('ca-out');if(_o2)_o2.innerHTML=caResultsHTML(CA.type,CA.pid);
     return;
   }
-  if(e.target&&e.target.id==='k-rebon'){var snap=qcSnap();QC.rebOn=!!e.target.checked;render(false);qcRestore(snap);calcRun();return}
   if(e.target&&e.target.id==='f-idle'){
     setLockMinutes(num(e.target.value)||30);
     toast('هيقفل بعد '+Math.round(IDLE_MS/60000)+' دقيقة من غير حركة');
@@ -7143,7 +7139,6 @@ document.addEventListener('input',function(e){
     if(qid==='m-th')QC.th=num(e.target.value);
     if(qid==='m-mix')QC.mix=num(e.target.value);
     if(qid==='k-grade')QC.grade=num(e.target.value);
-    if(qid==='k-rebon'){QC.rebOn=!!e.target.checked;render(false);calcRun();return}
     if(qid==='k-reb-p'){var rp=QC_REB[e.target.value];if(rp){QC.rebP=e.target.value;var rf=document.getElementById('k-reb');if(rf)rf.value=rp.v}}
     calcRun();
     return;
