@@ -2246,7 +2246,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٨:٥٨ م';
+var BUILD_STAMP='٩:٠٢ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3828,7 +3828,9 @@ function daySections(p,rec,client){
   try{
     itemsOf(p.id).forEach(function(it){
       var today=(rec.itemDone&&num(rec.itemDone[it.id])>0)?num(rec.itemDone[it.id]):0;
-      if(!(today>0))return;
+      var hasTag=((rec.itemTags&&rec.itemTags[it.id])||[]).some(function(x){return String(x||'').trim()});
+      var hasNote=String((rec.itemNotes&&rec.itemNotes[it.id])||'').trim();
+      if(!(today>0)&&!hasTag&&!hasNote)return;
       var tgs=((rec.itemTags&&rec.itemTags[it.id])||[]).filter(function(x){return String(x||'').trim()});
       var nte=String((rec.itemNotes&&rec.itemNotes[it.id])||'').trim();
       if(client){
@@ -3843,6 +3845,11 @@ function daySections(p,rec,client){
       }
     });
   }catch(e){}
+  var wl=(rec.work||[]).map(function(x){
+    var tx=String(x.text||'').trim();if(!tx)return null;
+    return [tx,String(x.phase||'').trim(),''];
+  }).filter(function(x){return x});
+  if(client&&wl.length)works=works.concat(wl);
   out.push(client
     ?{h:'الأعمال اللي اتعملت',cols:['البند','الشغل','ملاحظة'],rows:works,empty:'مفيش بنود منفذة النهاردة'}
     :{h:'البنود والكميات المنفذة',cols:['البند','النهاردة','التراكمي','القيمة','الشغل','ملاحظة'],rows:works,empty:'مفيش بنود منفذة النهاردة'});
