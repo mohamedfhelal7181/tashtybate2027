@@ -920,12 +920,19 @@ function genRecovery(){
 function normCode(x){return String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
 
 function normalize(d){
+  d=d||{};
   var s=emptyState();
+  /* ننقل كل حاجة موجودة الأول — عشان مفيش بيانات تتبهدل (أسعار المعدلات · الإعدادات · سلة المحذوفات …) */
+  Object.keys(d).forEach(function(k){ if(d[k]!==undefined) s[k]=d[k] });
   ['projects','items','tasks','payments','expenses','plans','points','dues','photos','daily','prices'].forEach(function(k){
     s[k]=Array.isArray(d[k])?d[k]:[];
   });
-  s.tpl=(d&&d.tpl&&typeof d.tpl==='object'&&!Array.isArray(d.tpl))?d.tpl:{};
-  s.tplV=(d&&typeof d.tplV==='number')?d.tplV:0;
+  s.tpl=(d.tpl&&typeof d.tpl==='object'&&!Array.isArray(d.tpl))?d.tpl:{};
+  s.tplV=(typeof d.tplV==='number')?d.tplV:0;
+  if(!s.crates||typeof s.crates!=='object'||Array.isArray(s.crates))s.crates={};
+  if(!s.settings||typeof s.settings!=='object')s.settings={};
+  if(!Array.isArray(s.log))s.log=[];
+  if(!Array.isArray(s.libTrash))s.libTrash=[];
   return s;
 }
 function takeInitialState(){
@@ -2277,7 +2284,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١٢:٤٩ ص';
+var BUILD_STAMP='١٢:٥٥ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4906,6 +4913,38 @@ function tplRestoreAdded(){
   try{save()}catch(e){}
   return n;
 }
+/* لو السلة فضيت بسبب خطأ، نحاول نلمّ الأسماء من النسخة الاحتياطية السابقة */
+function tryRecoverTrash(){
+  try{
+    if(S.trashRecovered===1)return Promise.resolve(0);
+    S.trashRecovered=1;
+    if(libTrash().length)return Promise.resolve(0);
+    if(!A.dek)return Promise.resolve(0);
+    var raw=null;try{raw=localStorage.getItem(BKEY)}catch(e){}
+    if(!raw)return Promise.resolve(0);
+    var env=null;try{env=JSON.parse(raw)}catch(e){return Promise.resolve(0)}
+    if(!env||!env.data)return Promise.resolve(0);
+    return decBytes(A.dek,env.data).then(function(pt){
+      var st=null;try{st=JSON.parse(dec8.decode(pt))}catch(e){return 0}
+      var tp=(st&&st.tpl)||{},found=[];
+      Object.keys(tp).forEach(function(k){
+        (Array.isArray(tp[k])?tp[k]:[]).forEach(function(sec){
+          if(!sec||!sec.mains)return;
+          sec.mains.forEach(function(m){
+            if(String((m&&m.n)||'')!=='بنود مضافة')return;
+            (m.subs||[]).forEach(function(x){
+              if(x&&x.n)found.push({n:String(x.n),u:String(x.u||''),sec:String(sec.s||''),main:'بنود مضافة',tpl:String(k),at:Date.now()});
+            });
+          });
+        });
+      });
+      if(!found.length){try{save()}catch(e){}return 0}
+      S.libTrash=found;
+      try{save()}catch(e){}
+      return found.length;
+    }).catch(function(){return 0});
+  }catch(e){return Promise.resolve(0)}
+}
 function tplPurgeNoteHTML(){
   var a=libTrash();
   if(!a.length)return '';
@@ -5036,7 +5075,10 @@ function tplInlinePanel(si,mi,xi,x){
 }
 function viewTpl(){
   var k=TPLV.k,t=tplOf(k),st=tplStats(k);
-  var backBtn='<button class="btn sm ghost" data-act="editlog" style="padding:8px 11px;margin-inline-end:6px">سجل التعديلات</button>'+(PK.fromPick?'<button class="btn sm" data-act="tpl-topick" style="padding:8px 12px">رجوع للاختيار</button>':'');
+  if(!libTrash().length&&S.trashRecovered!==1){tryRecoverTrash().then(function(n){if(n){try{toast('رجعت '+n+' بند لسلة المحذوفات')}catch(e){};render(false)}})}
+  var _trashN=libTrash().length;
+  var backBtn=(_trashN?'<button class="btn sm ghost" data-act="lib-trash" style="padding:8px 11px;margin-inline-end:6px;color:#9a3412;border-color:#fdba74;background:#fff7ed">البنود المشالة ('+_trashN+')</button>':'')+
+              '<button class="btn sm ghost" data-act="editlog" style="padding:8px 11px;margin-inline-end:6px">سجل التعديلات</button>'+(PK.fromPick?'<button class="btn sm" data-act="tpl-topick" style="padding:8px 12px">رجوع للاختيار</button>':'');
   var h=topbar('مكتبة البنود',(PK.fromPick?'عدّل أي بند — الحفظ أوتوماتيك':'قسم ← بند رئيسي ← بند فرعي'),{back:true,right:backBtn});
   h+='<main class="main">';
   h+=tplPurgeNoteHTML();
