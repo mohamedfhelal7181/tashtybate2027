@@ -2246,7 +2246,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٩:٢٧ م';
+var BUILD_STAMP='٩:٣٢ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3364,6 +3364,14 @@ function dayShift(n){
   var d=new Date();d.setDate(d.getDate()-n);
   return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 }
+function lineUnitPrice(pr){
+  if(!pr)return 0;
+  var p=num(pr.price);
+  if(p<=0)return 0;
+  if(matHasSub(pr))return p/num(pr.per);
+  if(String(pr.unit||'')==='ألف')return p/1000;
+  return p;
+}
 function lineValue(pr,m){
   if(!pr||!(num(pr.price)>0))return null;
   var v=0;
@@ -3373,7 +3381,7 @@ function lineValue(pr,m){
     v=big*num(pr.price)+small*(num(pr.price)/per);
   }else{
     var q=num(m.qty);if(q<=0)return null;
-    v=q*num(pr.price);
+    v=q*lineUnitPrice(pr);
   }
   return Math.round(v*100)/100;
 }
@@ -3397,6 +3405,7 @@ function capText(pid,m,grp){
   var s=(pr.unit||'وحدة')+' بـ '+fmt(pr.price)+' ج.م';
   if(matHasSub(pr))s+=' · '+pr.sub+' بـ '+m2(priceSmall(pr))+' ج.م';
   if(matHasSub(pr)&&num(pr.per)===1000)s='الألف بـ '+fmt(pr.price)+' ج.م · الطوبة بـ '+m2(priceSmall(pr))+' ج.م — اكتب العدد بالطوبة';
+  if(!matHasSub(pr)&&String(pr.unit||'')==='ألف')s='الألف بـ '+fmt(pr.price)+' ج.م · الطوبة بـ '+m2(lineUnitPrice(pr))+' ج.م — اكتب العدد بالطوبة، والإجمالي = العدد × سعر الطوبة';
   if(m.manual)s+=' — السعر متعدل في السطر ده';
   return s;
 }
