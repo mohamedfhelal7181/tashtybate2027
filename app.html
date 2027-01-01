@@ -5194,7 +5194,7 @@ function qcMasonry(){
     var pb=qcMixParts(aB,12,0.018,mix,k);       // طوب آلي: ١٢ بلوكة/م² (بلوك ٢٠×٢٠×٤٠ · لحام ١ سم) · مونة 0.018 م³/م²
     var pr=qcMixParts(aR,55,0.025,mix,k);       // طوب أحمر ٢٥×١٢×٦: ٥٥ طوبة/م² (لحام ١ سم) · مونة 0.025 م³/م²
     out.two=true; out.hB=hB; out.areaB=aB; out.areaR=aR;
-    out.parts=[{n:'طوب آلي',h:hB,area:aB,p:pb},{n:'طوب أحمر',h:Math.max(0,H-hB),area:aR,p:pr}];
+    out.parts=[{n:'بلوك أسمنتي مفرغ 20×20×40',u:'بلوكة',h:hB,area:aB,p:pb},{n:'طوب أحمر 25×12×6',u:'طوبة',h:Math.max(0,H-hB),area:aR,p:pr}];
     out.bricks=pb.bricks+pr.bricks; out.mort=pb.mort+pr.mort;
     out.bags=pb.bags+pr.bags; out.bagsUp=pb.bagsUp+pr.bagsUp;
     out.sand=pb.sand+pr.sand; out.cemKg=pb.cemKg+pr.cemKg; out.water=pb.water+pr.water;
@@ -5228,12 +5228,12 @@ function calcRun(){
     if(r.open>0)rows+='<div class="kv"><span>خصم أبواب وشبابيك</span><b>'+fmt(r.open)+' م²</b></div>';
     if(r.two){
       r.parts.forEach(function(pt){
-        rows+='<div class="kv" style="margin-top:8px"><span><b>'+pt.n+'</b> · ارتفاع '+fmt(pt.h)+' م · '+fmt(pt.area)+' م²</span><b>'+fmt(pt.p.bricks)+' طوبة</b></div>';
+        rows+='<div class="kv" style="margin-top:8px"><span><b>'+pt.n+'</b> · ارتفاع '+fmt(pt.h)+' م · '+fmt(pt.area)+' م²</span><b>'+fmt(pt.p.bricks)+' '+pt.u+'</b></div>';
         rows+='<div class="kv"><span>&nbsp;&nbsp;أسمنت '+pt.n+'</span><b>'+arNum(pt.p.bagsUp)+' شيكارة</b></div>';
         rows+='<div class="kv"><span>&nbsp;&nbsp;رمل '+pt.n+'</span><b>'+pt.p.sand.toFixed(2)+' م³</b></div>';
       });
-      rows+='<div class="kv" style="margin-top:8px;border-top:1px solid #e2e8f0;padding-top:8px"><span><b>الإجمالي</b></span><b>'+fmt(r.bricks)+' طوبة · '+arNum(r.bagsUp)+' شيكارة · '+r.sand.toFixed(2)+' م³ رمل</b></div>';
-      rows+='<div class="tiny muted" style="margin-top:6px;line-height:1.85">الطوب الآلي: ١٢ بلوكة/م² (بلوك ٢٠×٢٠×٤٠ · لحام ١ سم) · الطوب الأحمر: ٥٥ طوبة/م² (٢٥×١٢×٦ · لحام ١ سم) · تقسيم المساحة بنسبة ارتفاع كل جزء (ارتفاع الآلي ÷ ارتفاع الحيطة). المصدر: ممارسة موقع.</div>';
+      rows+='<div class="kv" style="margin-top:8px;border-top:1px solid #e2e8f0;padding-top:8px"><span><b>الإجمالي</b></span><b>'+fmt(r.bricks)+' وحدة · '+arNum(r.bagsUp)+' شيكارة · '+r.sand.toFixed(2)+' م³ رمل</b></div>';
+      rows+='<div class="tiny muted" style="margin-top:6px;line-height:1.85">البلوك ٢٠×٢٠×٤٠: ١٢ بلوكة/م² · الطوب الأحمر ٢٥×١٢×٦: ٥٥ طوبة/م² — الاتنين بلحام ١ سم · تقسيم المساحة بنسبة ارتفاع كل جزء (ارتفاع الآلي ÷ ارتفاع الحيطة). المصدر: ممارسة موقع.</div>';
     }else{
     rows+='<div class="kv"><span>عدد الطوب</span><b>'+fmt(r.bricks)+' طوبة</b></div>';
     rows+='<div class="kv"><span>مونة المباني</span><b>'+r.mort.toFixed(2)+' م³</b></div>';
@@ -5603,13 +5603,13 @@ function calcBodyHTML(p){
          [3,4,5,6].map(function(m){return '<option value="'+m+'"'+(m===QC.mix?' selected':'')+'>١ : '+arNum(m)+'</option>'}).join('')+
        '</select></div></div>';
     h+=fld('خصم أبواب وشبابيك (م²)','<input id="m-open" data-dk="qc" type="text" inputmode="decimal" placeholder="سيبها فاضية لو مفيش">','مجموع مساحة الفتحات');
-    h+=switchRow('m-two','حيطة بنوعين طوب','طوب آلي تحت + طوب أحمر فوق — بيطلع سطرين منفصلين',QC.two);
+    h+=switchRow('m-two','حيطة بنوعين طوب','بلوك ٢٠×٢٠×٤٠ تحت + طوب أحمر ٢٥×١٢×٦ فوق — بيطلع سطرين منفصلين',QC.two);
     if(QC.two){
       h+='<div class="grid2">'+
          '<div class="field"><label>نوع المكان</label><select id="m-place" data-dk="qc">'+
            [['bath','حمام أو مطبخ — ٦٠ سم'],['room','غرفة — ٣٠ سم'],['custom','مخصص']].map(function(o){return '<option value="'+o[0]+'"'+(QC.mPlace===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+
          '</select></div>'+
-         fld('ارتفاع الطوب الآلي أسفل الحيطة (سم)','<input id="m-mblock" data-dk="qc" type="text" inputmode="decimal" value="'+(QC.mBlock||60)+'">')+
+         fld('ارتفاع البلوك أسفل الحيطة (سم)','<input id="m-mblock" data-dk="qc" type="text" inputmode="decimal" value="'+(QC.mBlock||60)+'">')+
          '</div>';
       h+='<div class="tiny muted" style="margin:-4px 2px 8px;line-height:1.8">ممارسة موقع — مش من مرجع. حمام ومطبخ ٦٠ سم–١ م · غرف ٣٠–٤٠ سم. تقدر تعدّل الرقم براحتك.</div>';
     }
@@ -5672,13 +5672,13 @@ function calcAdd(pid){
     if(r.two){
       r.parts.forEach(function(pt){
         add('مباني — '+pt.n+' (ارتفاع '+Math.round(pt.h*100)+' سم)','م²',Math.round(pt.area*100)/100,'مباني');
-        add('طوب '+pt.n,'عدد',pt.p.bricks,'مباني');
+        add(pt.n,'عدد',pt.p.bricks,'مباني');
         add('أسمنت '+pt.n,'شيكارة',pt.p.bagsUp,'مباني');
         add('رمل '+pt.n,'م³',Math.round(pt.p.sand*100)/100,'مباني');
       });
     }else{
       add('مباني — '+r.bt.n,'م²',Math.round(r.area*100)/100,'مباني');
-      add('طوب','عدد',r.bricks,'مباني');
+      add(r.bt.n,'عدد',r.bricks,'مباني');
       add('أسمنت','شيكارة',r.bagsUp,'مباني');
       add('رمل','م³',Math.round(r.sand*100)/100,'مباني');
     }
