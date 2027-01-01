@@ -2284,7 +2284,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='١٢:٤٩ ص';
+var BUILD_STAMP='١٢:٥١ ص';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -4811,10 +4811,12 @@ function tplCleanLib(){
           var before=m.subs.length;
           m.subs=m.subs.filter(function(x){
             var n=String((x&&x.n)||'').trim();
-            if(isScafSec&&tplIsScafDup(n))return false;
-            if(isDemoSec&&DEMO_DROP.indexOf(n)>=0)return false;
-            if(isMine&&(tplIsScafDup(n)||DEMO_DROP.indexOf(n)>=0))return false;
-            return true;
+            var drop=false;
+            if(isScafSec&&tplIsScafDup(n))drop=true;
+            if(isDemoSec&&DEMO_DROP.indexOf(n)>=0)drop=true;
+            if(isMine&&(tplIsScafDup(n)||DEMO_DROP.indexOf(n)>=0))drop=true;
+            if(drop&&n){try{S.libTrash=(Array.isArray(S.libTrash)?S.libTrash:[]).concat([{n:n,u:String((x&&x.u)||''),sec:String(sec.s||''),main:String((m&&m.n)||''),tpl:String(k),at:Date.now()}])}catch(e){}}
+            return !drop;
           });
           if(m.subs.length!==before)changed=true;
         });
@@ -4931,9 +4933,11 @@ function tryRecoverTrash(){
         (Array.isArray(tp[k])?tp[k]:[]).forEach(function(sec){
           if(!sec||!sec.mains)return;
           sec.mains.forEach(function(m){
-            if(String((m&&m.n)||'')!=='بنود مضافة')return;
             (m.subs||[]).forEach(function(x){
-              if(x&&x.n)found.push({n:String(x.n),u:String(x.u||''),sec:String(sec.s||''),main:'بنود مضافة',tpl:String(k),at:Date.now()});
+              if(!x||!x.n)return;
+              var isAdded=(String((m&&m.n)||'')==='بنود مضافة')||!!x.own;
+              if(!isAdded)return;
+              found.push({n:String(x.n),u:String(x.u||''),sec:String(sec.s||''),main:String((m&&m.n)||'بنود مضافة'),tpl:String(k),at:Date.now()});
             });
           });
         });
@@ -4963,8 +4967,8 @@ function tplPurgeNoteHTML(){
 function tplOf(k){
   if(!S.tpl||typeof S.tpl!=='object'||Array.isArray(S.tpl))S.tpl={};
   if((S.tplV||1)<TPL_VER)tplMigrate();
-  tplCleanLib();
   tplPurgeAdded();
+  tplCleanLib();
   libTrashAge();
   if(!S.tpl[k]||!Array.isArray(S.tpl[k])||!S.tpl[k].length)S.tpl[k]=tplFilter(k);
   S.tpl[k].forEach(function(sec){(sec.mains||[]).forEach(function(m){(m.subs||[]).forEach(function(x){
