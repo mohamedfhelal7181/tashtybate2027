@@ -1239,12 +1239,19 @@ function itemDays(it){
   var a=daysAuto(it.projectId,it.id);
   return a>0?a:1;
 }
+/* السقالة بتتركب مرة وبتتحل مرة — واحدة بس بتتحسب، مش الاتنين */
+function scafWage(it){
+  var a=num(it&&it.wInstall),b=num(it&&it.wRemove);
+  if(a>0&&b>0)return a;
+  return a+b;
+}
+function scafClash(it){return num(it&&it.wInstall)>0&&num(it&&it.wRemove)>0}
 function itemTotal(it){
   var base;
   if(it.daysOn){
     var d=itemDays(it);
     var qd=itemCum(it.projectId,it.id);
-    base=qd*d*num(it.price)+num(it.wInstall)+num(it.wRemove);
+    base=qd*d*num(it.price)+scafWage(it);
   }else{
     base=it.unit==='مقطوعية'?num(it.price):num(it.qty)*num(it.price);
     if(it.wLump)base+=num(it.wprice);
@@ -1256,7 +1263,7 @@ function itemDoneTotal(it){
   var cum=itemCum(it.projectId,it.id);
   if(!(cum>0))return 0;
   var base;
-  if(it.daysOn)base=num(it.qty)*itemDays(it)*num(it.price)+num(it.wInstall)+num(it.wRemove);
+  if(it.daysOn)base=num(it.qty)*itemDays(it)*num(it.price)+scafWage(it);
   else{
     base=(it.unit==='مقطوعية')?num(it.price):cum*num(it.price);
     if(it.wLump)base+=num(it.wprice);
@@ -1265,7 +1272,7 @@ function itemDoneTotal(it){
 }
 /* تكلفة الصنايعي (بدون هالك): إجمالي للبند لو wLump، وإلا لكل وحدة */
 function itemCost(it){
-  if(it.daysOn)return num(it.wInstall)+num(it.wRemove);
+  if(it.daysOn)return scafWage(it);
   return it.wLump?num(it.wprice):(it.unit==='مقطوعية'?num(it.wprice):num(it.qty)*num(it.wprice));
 }
 function wastePctOf(p){return p&&p.wastePct!=null?num(p.wastePct):5}
@@ -2431,7 +2438,7 @@ function tabItems(p){
         '</div>'+
         '<div class="row-sub tiny">'+(it.unit==='مقطوعية'?('المنفذ '+(itemCum(p.id,it.id)>0?'خلص':'لسه')):('المطلوب '+num(it.qty)+' '+esc(it.unit||'')+' · المنفذ '+itemCum(p.id,it.id)))+((itemPct(it,p.id)!==null)?' · '+Math.round(itemPct(it,p.id))+'%':'')+'</div>'+
         (num(it.wprice)>0?'<div class="row-sub tiny">الشركة '+fmt(it.price)+' × '+num(it.qty)+' · المصنعية '+(it.wLump?'':'للوحدة ')+fmt(it.wprice)+' ج.م · إجمالي البند '+fmt(itemTotal(it))+' ج.م</div>':'' )+
-        ((num(it.wInstall)>0||num(it.wRemove)>0)?'<div class="row-sub tiny">مصنعية تركيب '+fmt(it.wInstall)+' · فك '+fmt(it.wRemove)+' ج.م · إجمالي البند '+fmt(itemTotal(it))+' ج.م</div>':'')+
+        ((num(it.wInstall)>0||num(it.wRemove)>0)?'<div class="row-sub tiny">'+(scafClash(it)?'<b style="color:#b45309">السعرين مكتوبين — اختار واحد: تركيب ولا حل</b>':'مصنعية '+(num(it.wInstall)>0?'تركيب '+fmt(it.wInstall):'حل '+fmt(it.wRemove)))+' ج.م · إجمالي البند '+fmt(itemTotal(it))+' ج.م</div>':'')+
         ((it.stages&&it.stages.length)?'<div class="row-sub tiny">المراحل: '+stagesLine(p.id,it,' · ')+'</div>':'')+
         (it.grp?'<div class="row-tags"><span class="chip gray">'+esc(it.grp)+'</span></div>':'')+
         (it.opt?'<div class="row-tags"><span class="chip">'+esc(it.opt)+'</span></div>':'')+
@@ -4796,7 +4803,7 @@ function tplScafCalc(pre){
   var w=el(pre+'-warn');if(w)w.style.display=both?'block':'none';
   var tot=q*d*p+(both?0:ins+rem);
   var t=el(pre+'-tot');
-  if(t)t.innerHTML=money(tot)+(both?'<span class="tiny" style="font-weight:400;color:#b45309"> · اختار تركيب أو فك</span>':'');
+  if(t)t.innerHTML=(both?'—':money(tot));
   return {q1:q1,q2:q2,q:q,p:p,d:d,ins:ins,rem:rem,both:both,tot:tot};
 }
 function tplGenCalc(pre){
@@ -4822,7 +4829,7 @@ function tplInlinePanel(si,mi,xi,x){
   if(isScaf){
     var q1=num(x.qtyReq)||0,q2=num(x.qtyDone)||0,pp=num(x.p),dd=(num(x.days)>0?num(x.days):1);
     var ins=num(x.wInstall),rem=num(x.wRemove),both=(ins>0&&rem>0);
-    var qq=q2>0?q2:q1,tot=qq*dd*pp+(both?0:ins+rem);
+    var qq=q2>0?q2:q1,tot=qq*dd*pp+(both?0:ins+rem); if(both)tot=0;
     h+=fld('الوحدة','<input id="'+pre+'-u" type="text" value="حطة/يوم" readonly disabled style="background:#eef2f4;color:#4b5563;font-weight:700">','مثبتة — مش بتتعدل');
     h+='<div class="grid2">'+
        fld('عدد الحطات المطلوبة','<input id="'+pre+'-q1" type="text" inputmode="numeric" value="'+(q1>0?q1:'')+'" placeholder="0">')+
@@ -4834,10 +4841,10 @@ function tplInlinePanel(si,mi,xi,x){
        '</div>';
     h+='<div class="grid2">'+
        fld('مصنعية التركيب (ج.م)','<input id="'+pre+'-ins" type="text" inputmode="decimal" value="'+(ins>0?ins:'')+'" placeholder="0">')+
-       fld('مصنعية الفك (ج.م)','<input id="'+pre+'-rem" type="text" inputmode="decimal" value="'+(rem>0?rem:'')+'" placeholder="0">')+
+       fld('مصنعية الحل (ج.م)','<input id="'+pre+'-rem" type="text" inputmode="decimal" value="'+(rem>0?rem:'')+'" placeholder="0">')+
        '</div>';
-    h+='<div id="'+pre+'-warn" class="tiny" style="display:'+(both?'block':'none')+';margin:-4px 2px 10px;color:#b45309;font-weight:700">انت كاتب التركيب والفك مع بعض — هو تركيب ولا فك؟ اختار واحد.</div>';
-    h+='<div class="card" style="box-shadow:none;background:#f4f8fa;padding:10px 12px;margin:0 0 11px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="tiny muted">إجمالي البند = المنفذ × سعر الحطة × الأيام + تركيب أو فك</span><b id="'+pre+'-tot" class="brand">'+money(tot)+'</b></div>';
+    h+='<div id="'+pre+'-warn" class="tiny" style="display:'+(both?'block':'none')+';margin:-4px 2px 10px;color:#b45309;font-weight:700">السعرين مكتوبين — اختار واحد: تركيب ولا حل. الإجمالي مش بيتحسب غير لما تختار واحد.</div>';
+    h+='<div class="card" style="box-shadow:none;background:#f4f8fa;padding:10px 12px;margin:0 0 11px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="tiny muted">إجمالي البند = المنفذ × سعر الحطة × الأيام + تركيب أو حل</span><b id="'+pre+'-tot" class="brand">'+(both?'—':money(tot))+'</b></div>';
   }else if(isMonth){
     var mu=(String(x.u||'')==='أسبوع'?'أسبوع':'شهر');
     var mo=num(x.months)||0,mp=(x.pu&&x.pu[mu]!=null?num(x.pu[mu]):num(x.p))||0;
@@ -5839,10 +5846,10 @@ function itemForm(pid,it){
         fld('مصنعية تركيب السقالة','<input id="f-winstall" type="text" inputmode="decimal" value="'+(num(it.wInstall)||'')+'" placeholder="0.00 ج.م">','مقطوعية للبند — بتتضاف على إجمالي البند')+
       '</div>'+
       '<div id="f-wage-three" style="display:'+(isHataUnit(it.unit)?'block':'none')+'">'+
-        fld('مصنعية فك السقالة','<input id="f-wremove" type="text" inputmode="decimal" value="'+(num(it.wRemove)||'')+'" placeholder="0.00 ج.م">','مقطوعية للبند — بتتضاف على إجمالي البند')+
+        fld('مصنعية حل السقالة','<input id="f-wremove" type="text" inputmode="decimal" value="'+(num(it.wRemove)||'')+'" placeholder="0.00 ج.م">','مقطوعية للبند — بتتضاف على إجمالي البند')+
       '</div>'+
     '</div>'+
-    '<div id="f-scwarn" style="display:none;margin:-4px 2px 10px;color:#b45309;font-weight:700" class="tiny">انت كاتب التركيب والفك مع بعض — هو تركيب ولا فك؟ اختار واحد.</div>'+
+    '<div id="f-scwarn" style="display:none;margin:-4px 2px 10px;color:#b45309;font-weight:700" class="tiny">السعرين مكتوبين — اختار واحد: تركيب ولا حل. الإجمالي مش بيتحسب غير لما تختار واحد.</div>'+
 
     '<div id="f-days-wrap" style="display:'+(isHataUnit(it.unit)?'block':'none')+'">'+
       fld('عدد الأيام','<input id="f-days" type="text" inputmode="numeric" value="'+(it.daysOverride!=null?it.daysOverride:((isNew?0:daysAuto(pid,it.id))||1))+'" placeholder="عدد الأيام">','بيزيد لوحده مع كل تقرير يومي فيه البند ده — وتقدر تكتبه بإيدك')+
@@ -5859,7 +5866,7 @@ function itemForm(pid,it){
     var rec={name:name,unit:unit,note:(it.note||''),qty:qty,price:price,wprice:num(val('f-wprice')),wLump:true,kind:(it.kind||'مصنعية + خامة'),showClient:chk('f-show'),daysOn:isHataUnit(unit)};
     if(rec.daysOn){
       var wi=num(val('f-winstall')),wr=num(val('f-wremove'));
-      if(wi>0&&wr>0){toast('انت كاتب التركيب والفك مع بعض — اختار واحد');return false}
+      if(wi>0&&wr>0){toast('السعرين مكتوبين — اختار واحد: تركيب ولا حل');return false}
       rec.wInstall=wi;rec.wRemove=wr;
     }
     if(it.stages&&it.stages.length)rec.stages=it.stages;
@@ -6034,9 +6041,10 @@ function updItemTotal(){
     var ins=num(val('f-winstall')),rem=num(val('f-wremove'));
     var done=0;
     try{var rh=parseHash();if(rh&&rh.id){var proj2=byId(S.projects,rh.id);if(proj2){var cur=byId(S.items,rh.id);if(cur)done=itemCum(proj2.id,cur.id);}}}catch(e){}
-    tot=done*days*p+(ins>0&&rem>0?Math.max(ins,rem):ins+rem);
+    var _clash=(ins>0&&rem>0);
+    tot=done*days*p+(_clash?0:ins+rem);
     var warn=el('f-scwarn');
-    if(warn)warn.style.display=(ins>0&&rem>0)?'block':'none';
+    if(warn)warn.style.display=_clash?'block':'none';
   }else{
     tot=q*p;
     tot+=w;
