@@ -5413,18 +5413,24 @@ function gypHTML(si,area){
   h+='<div class="grid2">'+
      '<div class="field"><label>هالك %</label><input data-ca="gypWaste" type="text" inputmode="decimal" value="'+esc(wRaw===''?'7.5':wRaw)+'"></div>'+
      '<div class="field"><label>مسافة السي</label><select data-ca="gypSpace"><option value="60"'+(sp==='60'?' selected':'')+'>٦٠ سم</option><option value="40"'+(sp==='40'?' selected':'')+'>٤٠ سم</option></select></div></div>';
-  h+='<div class="field"><label>طول الزوايا الخارجية (م.ط)</label><input data-ca="gypCorner" type="text" inputmode="decimal" value="'+esc(CA.f.gypCorner||'')+'" placeholder="سيبها فاضية لو مفيش"></div>';
-  h+='<div class="tiny muted" style="line-height:1.85;margin:2px 2px 8px">الأرقام لكل م² من جداول كنوف، من غير هالك — والهالك هنا نسبة بتتعدل. الزوايا بالمتر الطولي: متر زاوية لكل متر ركن خارجي + ١٠٪، مش بالمتر المربع.'+(sp==='40'?' ومعاملات السي ٤٠ متطبقة: CD +٢٨٪ · معلقات +١٠٪ · CW +٥٠٪ · مسامير الحيطة +١٨٪.':'')+'</div>';
+  var Lp=num(CA.f.len),Wp=num(CA.f.wid);
+  var perim=num(CA.f.gypPerim);
+  if(!(perim>0)&&Lp>0&&Wp>0)perim=2*(Lp+Wp);
+  h+='<div class="field"><label>محيط الغرفة (م.ط)</label><input data-ca="gypPerim" type="text" inputmode="decimal" value="'+esc(CA.f.gypPerim||(perim>0?String(Math.round(perim*100)/100):''))+'" placeholder="٢ × (الطول + العرض)"><div class="tiny muted" style="margin-top:4px;line-height:1.75">بيتحسب تلقائي من الطول والعرض اللي فوق. لو بتدخل المساحة بس، اكتب المحيط هنا — UD والباند المحيطي بيتحسبوا من المحيط مش من المساحة.</div></div>';
+  h+='<div class="field"><label>طول الزوايا الخارجية (م.ط)</label><input data-ca="gypCorner" type="text" inputmode="decimal" value="'+esc(CA.f.gypCorner||'')+'" placeholder="سيبها فاضية لو مفيش — بتتحسب يدوي بس"></div>';
+  h+='<div class="tiny muted" style="line-height:1.85;margin:2px 2px 8px">الأرقام لكل م² من جداول كنوف، من غير هالك — والهالك هنا نسبة بتتعدل. UD (الباند المحيطي) بيتحسب من محيط الغرفة ٢ × (الطول + العرض) مش من المساحة × ٠.٤، وبيضرب في الهالك. الزوايا بالمتر الطولي: طول الزوايا × ١.١، ولو مفيش إدخال تبقى صفر.'+(sp==='40'?' ومعاملات السي ٤٠ متطبقة: CD +٢٨٪ · معلقات +١٠٪ · CW +٥٠٪ · مسامير الحيطة +١٨٪.':'')+'</div>';
   h+='<table class="p-tbl" style="font-size:12px"><thead><tr><th>البند</th><th>لكل م²</th><th>الكمية</th></tr></thead><tbody>';
   G.r.forEach(function(row){
     var key=row[0],nm=row[1],def=row[2],u=row[3];
     var rate=gypRate(sys,key,def);
     var m40=(GYP40[G.kind]||{})[key]||1;
     var mult=(sp==='40')?m40:1;
-    var q=area>0?(rate*mult*area*k):0;
+    var isPer=(key==='ud');
+    var q=isPer?(perim>0?(perim*k):0):(area>0?(rate*mult*area*k):0);
     h+='<tr><td><b>'+esc(nm)+'</b><div class="tiny muted">'+esc(u)+'</div></td>'+
-       '<td><input data-ca-gyp="'+sys+'.'+key+'" type="text" inputmode="decimal" value="'+esc(String(rate))+'" style="width:62px;text-align:center;font-size:12.5px;padding:4px 5px">'+(mult!==1?'<div class="tiny muted">×'+esc(String(mult))+' للسي ٤٠</div>':'')+'</td>'+
-       '<td>'+(q>0?('<b style="color:#17695e">'+caN(q,2)+' '+esc(u)+'</b>'):'<span class="tiny muted">اكتب المساحة</span>')+'</td></tr>';
+       (isPer?('<td><span class="tiny muted">من المحيط'+(perim>0?(' '+caN(perim,2)+' م'):' — اكتب المحيط')+'</span></td>')
+             :('<td><input data-ca-gyp="'+sys+'.'+key+'" type="text" inputmode="decimal" value="'+esc(String(rate))+'" style="width:62px;text-align:center;font-size:12.5px;padding:4px 5px">'+(mult!==1?'<div class="tiny muted">×'+esc(String(mult))+' للسي ٤٠</div>':'')+'</td>'))+
+       '<td>'+(q>0?('<b style="color:#17695e">'+caN(q,2)+' '+esc(u)+'</b>'):'<span class="tiny muted">'+(isPer?'اكتب المحيط':'اكتب المساحة')+'</span>')+'</td></tr>';
   });
   if(corner>0)h+='<tr><td><b>زاوية (م.ط)</b><div class="tiny muted">م</div></td><td><span class="tiny muted">×١.١</span></td><td><b style="color:#17695e">'+caN(corner*1.1,2)+' م</b></td></tr>';
   h+='</tbody></table>';
