@@ -5454,9 +5454,18 @@ function tafOutHTML(si,p){
 
 function calcBodyHTML(p){
   var h='';
+  var ICONS={'مباني':'🧱','خرسانة':'🏗️','سيراميك وبلاط':'🔲','رخام وجرانيت':'🪨','دهانات':'🎨','محارة':'🪣','عزل':'💧','عزل حراري':'🌡️','جبس بورد':'📐','ستوكس يو (سيتوكس يو)':'🧴','ستوكس إتش (سيتوكس إتش)':'🫙'};
   var secs=[['masonry','مباني'],['concrete','خرسانة']].concat(TAF.map(function(t,si){return ['taf'+si,t.sec]}));
-  h+='<div class="card" style="padding:11px 12px"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px">'+
-     secs.map(function(x){return '<button class="btn sm '+(QC.sec===x[0]?'':'ghost')+'" data-act="qc-sec" data-k="'+x[0]+'" style="width:100%;height:44px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12.5px;line-height:1.25;padding:0 8px;margin:0;white-space:normal">'+esc(x[1])+'</button>'}).join('')+
+  h+='<div class="card" style="padding:11px 12px"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px">'+
+     secs.map(function(x){
+       var on=(QC.sec===x[0]);
+       return '<button data-act="qc-sec" data-k="'+x[0]+'" style="width:100%;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px;font-family:inherit;cursor:pointer;padding:4px 6px;margin:0;'+
+         (on?('background:linear-gradient(180deg,#0f766e,#115e59);color:#fff;border:1px solid #0f766e;box-shadow:0 4px 12px rgba(15,118,110,.35);')
+            :('background:#fff;color:#0f172a;border:1px solid #d7e3e8;box-shadow:0 1px 3px rgba(15,23,42,.07);'))+'">'+
+         '<span style="font-size:16px;line-height:1">'+esc(ICONS[x[1]]||'•')+'</span>'+
+         '<span style="font-size:12px;font-weight:800;line-height:1.2;text-align:center">'+esc(x[1])+'</span>'+
+       '</button>';
+     }).join('')+
      '</div></div>';
   h+='<div class="card">';
   if(/^taf\d+$/.test(String(QC.sec||''))){
