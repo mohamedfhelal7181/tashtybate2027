@@ -2221,7 +2221,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٨:٤٦ م';
+var BUILD_STAMP='٨:٥٢ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3035,23 +3035,27 @@ function bindPricingPreview(){
 
 var reportPid=null;
 function viewReport(){
-  var h=topbar('التقارير','مكتب وعميل — نفس الشكل، والعميل من غير أي أرقام فلوس',{});
+  var h=topbar('التقارير','تقرير يومي واحد — وانت تختار تبعته لمين',{});
   h+='<main class="main">';
   if(!S.projects.length){h+='<div class="card">'+emptyBox('مفيش مشاريع','ضيف مشروع الأول')+'</div></main>'+nav('report');return h}
   if(!reportPid||!byId(S.projects,reportPid))reportPid=S.projects[0].id;
   var p=byId(S.projects,reportPid);
   var rec=dailyGet(p.id,DR.date)||{date:DR.date};
   rlogTouch(p.id,'office');rlogTouch(p.id,'client');
-  h+='<div class="sec-head"><h2>اختار المشروع</h2></div>';
+  h+='<div class="sec-head"><h2>اختار المشروع واليوم</h2></div>';
   h+='<div class="tabs" style="padding-bottom:6px">'+S.projects.map(function(x){
     return '<button class="'+(x.id===reportPid?'on':'')+'" data-act="pick-report" data-id="'+x.id+'">'+esc(x.name)+'</button>';
   }).join('')+'</div>';
+  h+='<div class="card" style="padding:11px 14px"><div class="tiny muted" style="margin-bottom:5px">يوم التقرير</div>'+
+      '<input id="rp-date" type="date" value="'+esc(DR.date||todayISO())+'"></div>';
 
-  /* ===== تقرير المكتب ===== */
-  h+='<div class="sec-head"><h2>تقرير المكتب</h2><span class="chip ok">شامل</span></div>';
+  /* ===== نسخة المكتب ===== */
+  h+='<div class="card" style="padding:11px 14px;background:#f6fbfa;border:1px solid #d7ece8">'+
+      '<div class="tiny" style="line-height:1.9"><b>التقرير اليومي بيتكتب مرة واحدة</b> في تاب «تقرير المكتب» جوه المشروع. وهنا تختار تبعته لمين: صاحب المكتب أو العميل — وكل نسخة بشكلها.</div></div>';
+  h+='<div class="sec-head"><h2>التقرير اليومي — نسخة المكتب</h2><span class="chip ok">بكل حاجة</span></div>';
   h+='<div class="card">'+
-      '<div style="font-size:13.5px;font-weight:700;margin-bottom:4px">تقرير يومي لصاحب المكتب</div>'+
-      '<div class="tiny muted" style="line-height:1.9">العمال + المؤن + الأعمال اللي اتعملت + الكميات + الأسعار + الصور — كله في PDF واحد.</div>'+
+      '<div style="font-size:13.5px;font-weight:700;margin-bottom:4px">نفس التقرير — بالعمال والمؤن والكميات والأسعار والصور</div>'+
+      '<div class="tiny muted" style="line-height:1.9">ده نفس اليوم اللي بتكتبه مرة واحدة — مش هتكتب حاجة تاني.</div>'+
       '<div style="height:10px"></div>'+
       '<button class="btn" data-act="daily-pdf" data-id="'+p.id+'">'+IC.doc+' تقرير المكتب PDF (شامل الصور والأسعار)</button>'+
       (DPDF.state?'<div style="height:10px"></div>'+pdfStepsHTML(DPDF.state,'صاحب المكتب'):'')+
@@ -3066,10 +3070,10 @@ function viewReport(){
       '</div>';
 
   /* ===== تقرير العميل ===== */
-  h+='<div class="sec-head"><h2>تقرير العميل</h2><span class="chip">من غير فلوس</span></div>';
+  h+='<div class="sec-head"><h2>التقرير اليومي — نسخة العميل</h2><span class="chip">من غير فلوس</span></div>';
   h+='<div class="card">'+
-      '<div style="font-size:13.5px;font-weight:700;margin-bottom:4px">تقرير يومي للعميل</div>'+
-      '<div class="tiny muted" style="line-height:1.9">نفس الشكل بالصور والأعمال اللي تمت — ومن غير أي سعر أو مبلغ أو كمية فلوس.</div>'+
+      '<div style="font-size:13.5px;font-weight:700;margin-bottom:4px">نفس التقرير — بالصور والأعمال اللي تمت، من غير أي فلوس</div>'+
+      '<div class="tiny muted" style="line-height:1.9">بيتولّد من نفس بيانات اليوم — مفيش كتابة تانية.</div>'+
       '<div style="height:10px"></div>'+
       '<button class="btn" data-act="client-pdf" data-id="'+p.id+'">'+IC.doc+' تقرير العميل PDF (بالصور، من غير أسعار)</button>'+
       (PDFSTATE.state?'<div style="height:10px"></div>'+pdfStepsHTML(PDFSTATE.state):'')+
@@ -6844,6 +6848,11 @@ function cleanNumStr(v,noint){
   return (neg?'-':'')+s;
 }
 document.addEventListener('change',function(e){
+  if(e.target&&e.target.id==='rp-date'){
+    var dv=String(e.target.value||'');
+    if(dv){DR.date=dv;render(false)}
+    return;
+  }
   if(e.target&&e.target.id==='pick-sec'){
     var v=String(e.target.value||'');
     PK.sec=(v==='')?null:+v;
