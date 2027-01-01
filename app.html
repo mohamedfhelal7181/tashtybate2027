@@ -4080,38 +4080,7 @@ function freezeClientSnap(p){
 }
 function tafWarnHTML(it){return (it&&it.warn)?('<div style="margin-top:7px;background:#fff7ed;border:1px solid #fdba74;border-right:5px solid #ea580c;color:#9a3412;border-radius:9px;padding:8px 10px;font-size:13px;font-weight:800;line-height:1.9">⚠ '+esc(it.warn)+'</div>'):''}
 function tafImgHTML(it){return (it&&it.img)?('<div style="margin-top:7px"><a href="'+esc(it.img)+'" target="_blank" rel="noopener"><img src="'+esc(it.img)+'" alt="" loading="lazy" style="max-width:112px;max-height:112px;border-radius:9px;border:1px solid #e5e7eb;display:block"></a><span class="tiny muted">'+esc(it.imgcap||'صورة المنتج')+'</span></div>'):''}
-var TAF_OPEN={};
-function tabTafreed(p){
-  var h='<div class="card" style="padding:10px 12px"><button class="btn sm ghost" data-act="calc-open" data-id="'+(p?p.id:'')+'">🧮 افتح الحاسبة</button></div>';
-  TAF.forEach(function(sec,si){
-    var picked=sec.items.filter(function(it,ii){return tafPick(si,ii)}).length;
-    var open=!!TAF_OPEN[si];
-    h+='<div class="card tight" style="padding:0;margin-bottom:8px;overflow:hidden">'+
-       '<button data-act="taf-open" data-k="'+si+'" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:none;border:0;padding:12px 13px;font-family:inherit;cursor:pointer;text-align:right">'+
-         '<span style="font-size:14.5px;font-weight:800;color:#0f172a">'+esc(sec.sec)+'</span>'+
-         '<span class="tiny" style="font-weight:800;color:'+(picked?'#0f766e':'#94a3b8')+'">'+(picked?('✓ '+caN(picked,0)+' مختار'):'مفيش مختار')+' · '+caN(sec.items.length,0)+' خامة '+(open?'▲':'▼')+'</span>'+
-       '</button>';
-    if(open){
-      if(sec.note)h+='<div style="margin:0 11px 9px;background:#fff7ed;border:2px solid #fb923c;border-right:6px solid #ea580c;color:#9a3412;border-radius:11px;padding:11px 13px;font-size:14px;font-weight:800;line-height:1.95">⚠ تنبيه: '+esc(sec.note)+'</div>';
-      h+='<div style="padding:0 12px 10px">'+sec.items.map(function(it,ii){
-        var pk=tafPick(si,ii);
-        var body='<div style="padding:9px 2px;border-bottom:1px solid #eef2f6">'+
-          '<label style="display:flex;gap:7px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-ca-pick="'+si+'.'+ii+'" '+(pk?'checked':'')+' style="margin-top:4px;width:18px;height:18px"><span style="font-size:13.5px;font-weight:700;'+(pk?'':'color:#94a3b8')+'">'+esc(it.n)+'</span></label>';
-        if(pk){
-          body+='<div style="margin-top:4px;font-size:13.5px;font-weight:700;color:#0f766e;line-height:1.6">الشكارة بتغطي: '+esc(it.covTxt||'—')+'</div>'+
-            '<details style="margin-top:6px"><summary class="tiny" style="cursor:pointer;color:#0f766e;font-weight:700">التفاصيل والمصدر</summary>'+
-            '<div class="tiny muted" style="margin-top:4px;line-height:1.9"><b>الاستهلاك:</b> '+esc(it.cons||'—')+'<br><b>وزن العبوة:</b> '+(it.kg?(caN(it.kg,0)+' كجم'):esc(it.u))+'<br><b>الاستعمال:</b> '+esc(it.use||'—')+'<br>'+esc(it.d)+tafWarnHTML(it)+tafImgHTML(it)+'<br>المصدر: '+esc(it.s)+' — '+(it.url?('<a href="'+esc(it.url)+'" target="_blank" rel="noopener" style="color:#0f766e;text-decoration:underline">افتح النشرة</a>'):'')+'</div></details>';
-        }else{
-          body+='<div class="tiny muted" style="margin-top:3px">مش مختار — علّم عليه يظهر ويشتغل في الحساب</div>';
-        }
-        body+='</div>';
-        return body;
-      }).join('')+'</div>';
-    }
-    h+='</div>';
-  });
-  return h;
-}
+function tabTafreed(p){return calcBodyHTML(p)}
 
 
 function tabLog(p){
@@ -5483,28 +5452,24 @@ function tafOutHTML(si,p){
   return h;
 }
 
-function viewCalc(p){
-  var h=topbar('حاسبة الكميات',p?p.name:'',{back:true});
-  h+='<main class="main">';
-  h+='<div class="card" style="padding:11px 12px"><div style="display:flex;gap:8px">'+
-     '<button class="btn sm '+(QC.sec==='masonry'?'':'ghost')+'" data-act="qc-sec" data-k="masonry" style="flex:1">مباني</button>'+
-     '<button class="btn sm '+(QC.sec==='concrete'?'':'ghost')+'" data-act="qc-sec" data-k="concrete" style="flex:1">خرسانة</button></div>'+
-     '<div class="tiny muted" style="margin:9px 2px 5px">جدول التفريد</div>'+
-     '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
-     TAF.map(function(t,si){return '<button class="btn sm '+(QC.sec===('taf'+si)?'':'ghost')+'" data-act="qc-sec" data-k="taf'+si+'" style="flex:1;min-width:110px;font-size:12px">'+esc(t.sec)+'</button>'}).join('')+
+function calcBodyHTML(p){
+  var h='';
+  var secs=[['masonry','مباني'],['concrete','خرسانة']].concat(TAF.map(function(t,si){return ['taf'+si,t.sec]}));
+  h+='<div class="card" style="padding:11px 12px"><div style="display:flex;gap:6px;flex-wrap:wrap">'+
+     secs.map(function(x){return '<button class="btn sm '+(QC.sec===x[0]?'':'ghost')+'" data-act="qc-sec" data-k="'+x[0]+'" style="flex:1;min-width:104px;font-size:12.5px">'+esc(x[1])+'</button>'}).join('')+
      '</div></div>';
   h+='<div class="card">';
   if(/^taf\d+$/.test(String(QC.sec||''))){
     h+=tafHTML(p,+String(QC.sec).replace('taf',''));
     h+='</div>';
-    h+='<div style="height:18px"></div></main>';
+    h+='<div style="height:18px"></div>';
     return h;
   }
   if(CALT[QC.sec]){
     h+=caHTML(p,QC.sec);
     h+='</div>';
     h+='<button class="btn ghost" data-act="calc-src" style="margin-top:8px">📚 المصادر وطريقة الحساب</button>';
-    h+='<div style="height:18px"></div></main>';
+    h+='<div style="height:18px"></div>';
     return h;
   }
   if(QC.sec==='masonry'){
@@ -5564,8 +5529,11 @@ function viewCalc(p){
   h+='<div class="card" id="calc-out"></div>';
   h+='<button class="btn" data-act="calc-add" data-id="'+(p?p.id:'')+'">ضيفها كبند في المشروع</button>';
   h+='<button class="btn ghost" data-act="calc-src" style="margin-top:8px">📚 المصادر وطريقة الحساب</button>';
-  h+='<div style="height:18px"></div></main>';
+  h+='<div style="height:18px"></div>';
   return h;
+}
+function viewCalc(p){
+  return topbar('حاسبة الكميات',p?p.name:'',{back:true})+'<main class="main">'+calcBodyHTML(p)+'</main>';
 }
 function qcSources(){
   var h='<div class="tiny muted" style="line-height:1.9;margin-bottom:10px">كل رقم في الحاسبة له مصدر مكتوب تحته. دي المراجع كاملة بلينكاتها:</div>';
