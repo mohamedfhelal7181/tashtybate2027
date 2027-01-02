@@ -589,6 +589,17 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
       return next().then(envOkParse);
     }).catch(function(e){if(e&&e.status===404)return null;throw e});
   };
+  V.putFileChunk=function(fid,n,b64){
+    return api('PATCH','files/'+fid+'/c/'+n,{fields:{d:{stringValue:b64}}});
+  };
+  V.getFileChunk=function(fid,n){
+    return api('GET','files/'+fid+'/c/'+n+'?mask.fieldPaths=d').then(function(j){
+      return (j&&j.fields&&j.fields.d&&j.fields.d.stringValue)||'';
+    }).catch(function(e){if(e&&e.status===404)return '';throw e});
+  };
+  V.delFileChunk=function(fid,n){
+    return api('DELETE','files/'+fid+'/c/'+n).catch(function(){});
+  };
   V.info=function(){
     if(!V.signedIn())return Promise.reject({status:'nosignin'});
     return api('GET','vaults/'+V.uid+'?mask.fieldPaths=env,parts,len').then(function(doc){
@@ -904,7 +915,7 @@ function byId(arr,id){for(var i=0;i<arr.length;i++)if(arr[i].id===id)return arr[
 var S=null;
 
 function emptyState(){
-  return {v:1,projects:[],items:[],tasks:[],payments:[],expenses:[],plans:[],points:[],dues:[],photos:[],daily:[],prices:[],tpl:{},rlog:[],itemDel:[]};
+  return {v:1,projects:[],items:[],tasks:[],payments:[],expenses:[],plans:[],points:[],dues:[],photos:[],daily:[],prices:[],tpl:{},rlog:[],itemDel:[],files:[],filesDel:[]};
 }
 
 function demoState(){
@@ -1493,6 +1504,7 @@ function go(hash){
 }
 function render(resetScroll){
   applyTheme();
+  try{setTimeout(function(){try{ttsRefreshStates()}catch(e){}},80)}catch(e){}
   if(!S.rlog)S.rlog=[];
   if(CLIENT)return;
   if(ENV.quickLock&&!A.unlocked){renderLock();return}
@@ -2429,7 +2441,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٠٧:٣٠ م';
+var BUILD_STAMP='٠٨:٤٥ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -2606,7 +2618,7 @@ function viewProjects(){
 /* ============ 2) داخل المشروع ============ */
 function viewProject(p,tab){
   var c=contractOf(p.id),paid=paidOf(p.id),cost=costOf(p.id),prof=c-cost;
-  var TABS=[['items','البنود'],['pricing','التسعير'],['tasks','المراحل'],['daily','تقرير المكتب'],['log','سجل التقارير'],['mats','أسعار الخامات'],['payments','الدفعات'],['photos','الصور'],['expenses','المصروفات'],['plans','المخططات'],['points','النقاط']];
+  var TABS=[['items','البنود'],['files','الملفات'],['pricing','التسعير'],['tasks','المراحل'],['daily','تقرير المكتب'],['log','سجل التقارير'],['mats','أسعار الخامات'],['payments','الدفعات'],['photos','الصور'],['expenses','المصروفات'],['plans','المخططات'],['points','النقاط']];
   var h=topbar(p.name,(p.client||'بدون عميل')+(p.type?' · '+p.type:''),{
     back:true,
     right:'<button class="icon-btn" data-act="edit-project" data-id="'+p.id+'" aria-label="تعديل المشروع">'+IC.edit+'</button>'
@@ -2631,7 +2643,8 @@ function viewProject(p,tab){
   h+='<div class="tabs">'+TABS.map(function(t){
     return '<button class="'+(tab===t[0]?'on':'')+'" data-act="tab" data-tab="'+t[0]+'">'+t[1]+'</button>';
   }).join('')+'</div>';
-  if(tab==='pricing')h+=tabPricing(p);
+  if(tab==='files')h+=tabFiles(p);
+  else if(tab==='pricing')h+=tabPricing(p);
   else if(tab==='tasks')h+=tabTasks(p);
   else if(tab==='daily')h+=tabDaily(p);
   else if(tab==='log')h+=tabLog(p);
@@ -2759,6 +2772,110 @@ function taskRow(t){
       (t.showClient?'':'<span class="chip gray">غير ظاهر للعميل</span>')+
       (t.photos?'<span class="chip b">فيها صور</span>':'')+'</div>'+
     '</div><div class="row-end"><div class="amt">'+fmt(t.cost)+' <small>ج.م</small></div></div></div>';
+}
+
+
+/* ===== ملفات المشروع: البيانات في الخزنة، البايتات أجزاء 700 كيلو على Firestore ===== */
+var FMAX=15*1024*1024, FCHUNK=700*1024, FWARN=5*1024*1024;
+var FDB=null;
+function fdbOpen(){
+  return new Promise(function(res,rej){
+    if(FDB)return res(FDB);
+    try{
+      var r=indexedDB.open('tashyibat-files',1);
+      r.onupgradeneeded=function(e){var db=e.target.result;if(!db.objectStoreNames.contains('f'))db.createObjectStore('f',{keyPath:'id'})};
+      r.onsuccess=function(e){FDB=e.target.result;res(FDB)};
+      r.onerror=function(){rej(r.error)};
+    }catch(e){rej(e)}
+  });
+}
+function fLocalGet(id){return fdbOpen().then(function(db){return new Promise(function(res){try{var q=db.transaction('f','readonly').objectStore('f').get(id);q.onsuccess=function(){res(q.result?q.result.b:null)};q.onerror=function(){res(null)}}catch(e){res(null)}})}).catch(function(){return null})}
+function fLocalPut(id,b){return fdbOpen().then(function(db){return new Promise(function(res){try{var tr=db.transaction('f','readwrite');tr.objectStore('f').put({id:id,b:b,at:Date.now()});tr.oncomplete=function(){res(true)};tr.onerror=function(){res(false)}}catch(e){res(false)}})}).catch(function(){return false})}
+function fSize(n){n=num(n);if(n>=1048576)return (Math.round(n/104857.6)/10)+' ميجا';return Math.max(1,Math.round(n/1024))+' كيلو'}
+function fFilesOf(pid){return (S.files||[]).filter(function(f){return f&&f.projectId===pid})}
+function fExt(n){var m=String(n||'').split('.');return m.length>1?m.pop().toLowerCase():''}
+function fIsPdf(f){return /pdf/i.test(f.type||'')||fExt(f.name)==='pdf'}
+function fHash(buf){
+  if(!(window.crypto&&crypto.subtle))return Promise.resolve('h'+buf.byteLength+'_'+Date.now().toString(36));
+  return crypto.subtle.digest('SHA-256',buf).then(function(d){
+    var b=new Uint8Array(d),s='';for(var i=0;i<b.length;i++)s+=('0'+b[i].toString(16)).slice(-2);return s;
+  });
+}
+function fB64(buf){var u=new Uint8Array(buf),s='';for(var i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
+function fFromB64(str){var bin=atob(str),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
+function fUpload(f,blob,onProg){
+  var n=Math.ceil(blob.size/FCHUNK),i=0;
+  f.chunks=n;
+  return new Promise(function(res,rej){
+    (function step(){
+      if(i>=n)return res(n);
+      var part=blob.slice(i*FCHUNK,(i+1)*FCHUNK);
+      part.arrayBuffer().then(function(buf){
+        return CLOUDV.putFileChunk(f.id,i+1,fB64(buf));
+      }).then(function(){i++;if(onProg)onProg(i,n);step()}).catch(rej);
+    })();
+  });
+}
+function fDownload(f,onProg){
+  var n=num(f.chunks)||Math.ceil(num(f.size)/FCHUNK),i=1,parts=[];
+  return new Promise(function(res,rej){
+    (function step(){
+      if(i>n){
+        var blob=new Blob(parts,{type:f.type||'application/octet-stream'});
+        fLocalPut(f.id,blob);
+        return res(blob);
+      }
+      CLOUDV.getFileChunk(f.id,i).then(function(b64){
+        if(!b64)throw new Error('empty');
+        parts.push(fFromB64(b64));i++;if(onProg)onProg(i-1,n);step();
+      }).catch(rej);
+    })();
+  });
+}
+function fSaveBlob(blob,name){
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){try{a.remove()}catch(e){}},1500);
+  setTimeout(function(){try{URL.revokeObjectURL(url)}catch(e){}},180000);
+  return url;
+}
+function fStateText(f){
+  if(!f)return;
+  fLocalGet(f.id).then(function(b){
+    var tries=0;
+    (function paint(){
+      var cur=document.getElementById('fst-'+f.id);
+      if(!cur){ if(tries++<8)setTimeout(paint,250); return; }
+      cur.innerHTML=b?'<b style="color:#0f766e">محفوظ على الجهاز</b>':'<b style="color:#b45309">محتاج نت عشان يتنزّل</b>';
+    })();
+  });
+}
+function tabFiles(p){
+  var fs=fFilesOf(p.id);
+  var del=(S.filesDel||[]).filter(function(d){return d.f&&d.f.projectId===p.id});
+  var h=head('ملفات المشروع','إضافة ملف','file-add');
+  h+='<input type="file" id="file-input" multiple accept=".pdf,.dwg,.dxf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx" style="display:none">';
+  h+='<div class="tiny muted" style="margin:-2px 2px 10px;line-height:1.9">PDF بيفتح جوه التطبيق. DWG وغيره بينزل على الجهاز ويتفتح في برنامج التصميم. الحد ١٥ ميجا للملف.</div>';
+  if(!fs.length)h+='<div class="card">'+emptyBox('لا توجد ملفات','ارفع لوحات PDF أو DWG للمشروع')+'</div>';
+  else h+='<div class="card tight">'+fs.map(function(f){
+    var nm=esc(f.name||'ملف'),sz=fSize(f.size),dt=f.at?esc(fmtDate(new Date(f.at).toISOString().slice(0,10))):'';
+    var ext=(fExt(f.name)||'ملف').toUpperCase();
+    return '<div class="row" style="align-items:flex-start"><div class="row-main">'+
+      '<div class="row-title" style="font-size:13.5px">'+nm+'</div>'+
+      '<div class="row-sub tiny">'+ext+' · '+sz+(dt?' · '+dt:'')+'</div>'+
+      '<div class="tiny" id="fst-'+f.id+'" style="margin-top:3px">…</div>'+
+      '</div><div class="row-end" style="gap:5px;flex-wrap:wrap;justify-content:flex-end">'+
+      '<button class="btn sm ghost" data-act="file-open" data-id="'+f.id+'" style="padding:6px 9px;font-size:11.5px">'+(fIsPdf(f)?'افتح':'نزّل الملف')+'</button>'+
+      '<button class="btn sm ghost" data-act="file-del" data-id="'+f.id+'" style="padding:6px 9px;font-size:11.5px;color:#b42318">حذف</button>'+
+      '</div></div>';
+  }).join('')+'</div>';
+  if(del.length)h+='<div class="card tight"><div class="tiny muted" style="margin-bottom:6px">ملفات محذوفة ('+del.length+')</div>'+del.map(function(d){
+    return '<div class="row"><div class="row-main"><div class="row-title" style="font-size:13px">'+esc(d.f.name||'')+'</div>'+
+      '<div class="row-sub tiny">'+fSize(d.f.size)+'</div></div><div class="row-end">'+
+      '<button class="btn sm ghost" data-act="file-restore" data-id="'+d.id+'" style="padding:6px 10px;font-size:12px">رجّع</button></div></div>';
+  }).join('')+'</div>';
+  setTimeout(function(){fs.forEach(function(f){fStateText(f)});},120);
+  return h;
 }
 
 function tabTasks(p){
@@ -3499,7 +3616,7 @@ function viewReport(){
       '<button class="btn sm ghost" data-act="daily-wa" data-id="'+p.id+'" style="flex:1">'+IC.phone+' واتساب</button>'+
       '</div>'+
       '<div style="height:8px"></div>'+
-      '<button class="btn ghost" data-act="speak" data-key="office" data-read="#office-text" data-id="'+p.id+'">🔊 اسمع التقرير</button>'+
+      ttsBar('office','#office-text',p.id)+
       '<div style="height:8px"></div>'+
       '<button class="btn ghost" data-act="go-daily" data-id="'+p.id+'">افتح تقرير المكتب جوه المشروع (تعديل بيانات اليوم)</button>'+
       '<div id="office-text" style="display:none">'+esc(dailyText(p,rec,true))+'</div>'+
@@ -3529,7 +3646,7 @@ function viewReport(){
       '<button class="btn sm ghost" data-act="send-wa" style="flex:1">'+IC.phone+' واتساب</button>'+
       '</div>'+
       '<div style="height:8px"></div>'+
-      '<button class="btn ghost" data-act="speak" data-key="client" data-read="#report-text" data-id="'+p.id+'">🔊 اسمع التقرير</button>'+
+      ttsBar('client','#report-text',p.id)+
       '<div class="sec-head" style="margin-top:14px"><h2>الرسالة</h2><span class="sh-sub">التي تُرسل للعميل</span></div>'+
       '<div class="report" id="report-text">'+esc(reportText(p))+'</div>'+
       '<div style="height:10px"></div>'+
@@ -3973,6 +4090,222 @@ function ttsChunks(t){
   });
   return fin;
 }
+var TTSDB=null;
+function ttsDBOpen(){
+  return new Promise(function(res,rej){
+    if(TTSDB)return res(TTSDB);
+    try{
+      var r=indexedDB.open('tashyibat-audio',1);
+      r.onupgradeneeded=function(e){var db=e.target.result;if(!db.objectStoreNames.contains('c'))db.createObjectStore('c',{keyPath:'k'})};
+      r.onsuccess=function(e){TTSDB=e.target.result;res(TTSDB)};
+      r.onerror=function(){rej(r.error)};
+    }catch(e){rej(e)}
+  });
+}
+function ttsHash(t){var h=5381,x=String(t||'');for(var i=0;i<x.length;i++){h=((h<<5)+h+x.charCodeAt(i))|0}return 'v1_'+x.length+'_'+(h>>>0).toString(36)}
+function ttsBlobGet(k){
+  return ttsDBOpen().then(function(db){return new Promise(function(res){
+    try{var q=db.transaction('c','readonly').objectStore('c').get(k);
+      q.onsuccess=function(){res(q.result?q.result.b:null)};q.onerror=function(){res(null)};
+    }catch(e){res(null)}
+  })}).catch(function(){return null});
+}
+function ttsBlobPut(k,b){
+  return ttsDBOpen().then(function(db){return new Promise(function(res){
+    try{var tr=db.transaction('c','readwrite');tr.objectStore('c').put({k:k,b:b,at:Date.now()});
+      tr.oncomplete=function(){res(true)};tr.onerror=function(){res(false)};
+    }catch(e){res(false)}
+  })}).catch(function(){return false});
+}
+function ttsFetchBlob(txt){
+  var k=ttsHash(txt);
+  return ttsBlobGet(k).then(function(b){
+    if(b&&b.size>200)return {blob:b,cached:true};
+    return fetch(ttsUrl(txt),{mode:'cors',cache:'default'}).then(function(r){
+      if(!r.ok)throw new Error('http '+r.status);
+      return r.blob();
+    }).then(function(bl){
+      if(!bl||bl.size<200)throw new Error('empty');
+      ttsBlobPut(k,bl);
+      return {blob:bl,cached:false};
+    });
+  });
+}
+function ttsTextOf(sel){var e=document.querySelector(sel);return e?(e.innerText||e.textContent||''):''}
+function ttsChunksOf(sel){var t=ttsTextOf(sel);return ttsChunks(voiceSafe(t)||t)}
+function ttsAllCached(chunks){return Promise.all(chunks.map(function(t){return ttsBlobGet(ttsHash(t))})).then(function(rs){return rs.filter(Boolean).length})}
+function ttsStateText(key,sel){
+  var el=document.getElementById('ttsst-'+key);if(!el)return;
+  var chunks=ttsChunksOf(sel);
+  if(!chunks.length){el.textContent='';return}
+  ttsAllCached(chunks).then(function(n){
+    var cur=document.getElementById('ttsst-'+key);if(!cur)return;
+    if(n>=chunks.length)cur.innerHTML='<b style="color:#0f766e">محفوظ ✓ يشتغل من غير نت</b>';
+    else if(n>0)cur.innerHTML='<b style="color:#b45309">محفوظ جزء من الصوت ('+arNum(n)+' من '+arNum(chunks.length)+')</b>';
+    else cur.innerHTML='<b style="color:#b45309">لسه محتاج نت</b>';
+  });
+}
+function ttsRefreshStates(){
+  var els=document.querySelectorAll('[id^="ttsst-"]');
+  for(var i=0;i<els.length;i++){
+    var key=els[i].id.replace('ttsst-','');
+    var sel=els[i].getAttribute('data-sel');
+    if(sel)ttsStateText(key,sel);
+  }
+}
+function ttsBar(key,sel,pid){
+  return '<button class="btn ghost" data-act="speak" data-key="'+key+'" data-read="'+sel+'" data-id="'+(pid||'')+'">🔊 اسمع التقرير</button>'+
+    '<div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">'+
+      '<button class="btn sm ghost" data-act="tts-save" data-key="'+key+'" data-read="'+sel+'" style="flex:0 0 auto;font-size:12.5px;padding:8px 12px">💾 حفظ الصوت</button>'+
+      '<button class="btn sm ghost" data-act="tts-mp3" data-key="'+key+'" data-read="'+sel+'" data-id="'+(pid||'')+'" style="flex:0 0 auto;font-size:12.5px;padding:8px 12px">⬇️ تنزيل التقرير صوت (mp3)</button>'+
+      '<div class="tiny muted" id="ttsst-'+key+'" data-sel="'+sel+'" style="flex:1;line-height:1.7;min-width:120px">…</div>'+
+      '<div class="tiny" id="audnow-'+key+'" style="flex:0 0 auto;font-weight:800;color:#0f766e"></div>'+
+    '</div>';
+}
+var AUD_KEYS={};AUD_KEYS['d0']=1;AUD_KEYS['d1']=1;AUD_KEYS['d2']=1;AUD_KEYS['d3']=1;AUD_KEYS['d4']=1;AUD_KEYS['d5']=1;AUD_KEYS['d6']=1;AUD_KEYS['d7']=1;AUD_KEYS['d8']=1;AUD_KEYS['d9']=1;AUD_KEYS['it_v1_35_sdcs5x']=1;AUD_KEYS['it_v1_36_14uv5rd']=1;AUD_KEYS['it_v1_38_g6k1pb']=1;AUD_KEYS['it_v1_38_o3o5kz']=1;AUD_KEYS['it_v1_39_1j9qhqh']=1;AUD_KEYS['it_v1_39_1xabsvq']=1;AUD_KEYS['it_v1_39_zxxi8i']=1;AUD_KEYS['it_v1_40_1imuk5y']=1;AUD_KEYS['it_v1_40_b5bjun']=1;AUD_KEYS['it_v1_40_hu5qx']=1;AUD_KEYS['it_v1_40_n1ye2o']=1;AUD_KEYS['it_v1_41_1sd1ner']=1;AUD_KEYS['it_v1_41_1xwe3ho']=1;AUD_KEYS['it_v1_41_p7nz6m']=1;AUD_KEYS['it_v1_42_1aj5p6d']=1;AUD_KEYS['it_v1_42_1l5d1up']=1;AUD_KEYS['it_v1_42_1xn4pl7']=1;AUD_KEYS['it_v1_42_21zi0f']=1;AUD_KEYS['it_v1_42_37bmvs']=1;AUD_KEYS['it_v1_42_ey7g4v']=1;AUD_KEYS['it_v1_42_xvj0iq']=1;AUD_KEYS['it_v1_43_1wm7np1']=1;AUD_KEYS['it_v1_43_jt0j0y']=1;AUD_KEYS['it_v1_44_1c1ujjf']=1;AUD_KEYS['it_v1_44_1uk1y7i']=1;AUD_KEYS['it_v1_44_gjl5lk']=1;AUD_KEYS['it_v1_44_gxaghg']=1;AUD_KEYS['it_v1_44_zg78w2']=1;AUD_KEYS['it_v1_44_zx4f3o']=1;AUD_KEYS['it_v1_45_11euktp']=1;AUD_KEYS['it_v1_45_1you8fa']=1;AUD_KEYS['it_v1_45_43kvtj']=1;AUD_KEYS['it_v1_45_5kfruz']=1;AUD_KEYS['it_v1_46_p6z47x']=1;AUD_KEYS['it_v1_46_p8sd1o']=1;AUD_KEYS['it_v1_46_ymzwx1']=1;AUD_KEYS['it_v1_47_1cnsiay']=1;AUD_KEYS['it_v1_47_1i9zl9p']=1;AUD_KEYS['it_v1_47_1v6zz1w']=1;AUD_KEYS['it_v1_47_7kpekc']=1;AUD_KEYS['it_v1_47_9kcikc']=1;AUD_KEYS['it_v1_47_lsdt1j']=1;AUD_KEYS['it_v1_48_11eacq9']=1;AUD_KEYS['it_v1_48_12hokfn']=1;AUD_KEYS['it_v1_48_15mqigm']=1;AUD_KEYS['it_v1_48_1ct946f']=1;AUD_KEYS['it_v1_48_1ypvm07']=1;AUD_KEYS['it_v1_48_3g585a']=1;AUD_KEYS['it_v1_49_1cejm7x']=1;AUD_KEYS['it_v1_49_1oo1tua']=1;AUD_KEYS['it_v1_49_u5dqep']=1;AUD_KEYS['it_v1_49_utva3x']=1;AUD_KEYS['it_v1_50_126kfqj']=1;AUD_KEYS['it_v1_50_1bhhr9o']=1;AUD_KEYS['it_v1_50_1flrbmo']=1;AUD_KEYS['it_v1_50_1hea7d8']=1;AUD_KEYS['it_v1_50_1vbhtxa']=1;AUD_KEYS['it_v1_50_6f9ol8']=1;AUD_KEYS['it_v1_50_80qqwb']=1;AUD_KEYS['it_v1_50_fh67qy']=1;AUD_KEYS['it_v1_50_rhltr0']=1;AUD_KEYS['it_v1_50_z632tq']=1;AUD_KEYS['it_v1_51_16ppadb']=1;AUD_KEYS['it_v1_51_1a17rs3']=1;AUD_KEYS['it_v1_51_1a3ie2m']=1;AUD_KEYS['it_v1_51_1kisamr']=1;AUD_KEYS['it_v1_51_1syy5vy']=1;AUD_KEYS['it_v1_51_vvxkqy']=1;AUD_KEYS['it_v1_51_y78612']=1;AUD_KEYS['it_v1_52_14gaobh']=1;AUD_KEYS['it_v1_52_1dezdrk']=1;AUD_KEYS['it_v1_52_1ispghh']=1;AUD_KEYS['it_v1_52_1jj0ps2']=1;AUD_KEYS['it_v1_52_782958']=1;AUD_KEYS['it_v1_52_veatqz']=1;AUD_KEYS['it_v1_53_13crq6f']=1;AUD_KEYS['it_v1_53_14bvnv1']=1;AUD_KEYS['it_v1_53_1l04ltr']=1;AUD_KEYS['it_v1_53_3lkc5h']=1;AUD_KEYS['it_v1_53_4ei4f8']=1;AUD_KEYS['it_v1_53_4jg7bb']=1;AUD_KEYS['it_v1_53_f29x95']=1;AUD_KEYS['it_v1_53_u4mt3o']=1;AUD_KEYS['it_v1_54_19k8zz0']=1;AUD_KEYS['it_v1_54_1auhdc0']=1;AUD_KEYS['it_v1_54_1dkkvod']=1;AUD_KEYS['it_v1_54_1h0zftt']=1;AUD_KEYS['it_v1_54_1j4tnqn']=1;AUD_KEYS['it_v1_54_1mbh6wn']=1;AUD_KEYS['it_v1_54_1woy73f']=1;AUD_KEYS['it_v1_54_71m35t']=1;AUD_KEYS['it_v1_54_kj0gid']=1;AUD_KEYS['it_v1_54_kp1syh']=1;AUD_KEYS['it_v1_54_l77aru']=1;AUD_KEYS['it_v1_54_mlgc0c']=1;AUD_KEYS['it_v1_55_199g8y2']=1;AUD_KEYS['it_v1_55_1gud2u3']=1;AUD_KEYS['it_v1_55_1jhkl2c']=1;AUD_KEYS['it_v1_55_24a61g']=1;AUD_KEYS['it_v1_55_8xe666']=1;AUD_KEYS['it_v1_55_ahebvl']=1;AUD_KEYS['it_v1_55_f3kvvx']=1;AUD_KEYS['it_v1_56_1ci6t6l']=1;AUD_KEYS['it_v1_56_1exjb4b']=1;AUD_KEYS['it_v1_56_1okioji']=1;AUD_KEYS['it_v1_56_6eirw8']=1;AUD_KEYS['it_v1_56_8s3ojl']=1;AUD_KEYS['it_v1_56_8zs7ho']=1;AUD_KEYS['it_v1_56_akur8']=1;AUD_KEYS['it_v1_56_q8qh44']=1;AUD_KEYS['it_v1_56_s2zso8']=1;AUD_KEYS['it_v1_57_1m4txn8']=1;AUD_KEYS['it_v1_57_1wr44us']=1;AUD_KEYS['it_v1_57_1ykdvzy']=1;AUD_KEYS['it_v1_57_4a24wr']=1;AUD_KEYS['it_v1_57_68c1lq']=1;AUD_KEYS['it_v1_57_ewz55b']=1;AUD_KEYS['it_v1_57_hhbjp9']=1;AUD_KEYS['it_v1_57_iezzar']=1;AUD_KEYS['it_v1_57_xz48kz']=1;AUD_KEYS['it_v1_58_16cppf8']=1;AUD_KEYS['it_v1_58_184z2s8']=1;AUD_KEYS['it_v1_58_1o2nv1g']=1;AUD_KEYS['it_v1_58_1s2m4mw']=1;AUD_KEYS['it_v1_58_1titxk5']=1;AUD_KEYS['it_v1_58_knkb1m']=1;AUD_KEYS['it_v1_58_tye7r9']=1;AUD_KEYS['it_v1_59_15tir85']=1;AUD_KEYS['it_v1_59_1b9nkq5']=1;AUD_KEYS['it_v1_59_1s47sen']=1;AUD_KEYS['it_v1_59_2ocmfb']=1;AUD_KEYS['it_v1_59_7y9z81']=1;AUD_KEYS['it_v1_60_1xy5vq']=1;AUD_KEYS['it_v1_60_5f9bnw']=1;AUD_KEYS['it_v1_60_fgl86e']=1;AUD_KEYS['it_v1_60_i8bi8o']=1;AUD_KEYS['it_v1_60_q49cjn']=1;AUD_KEYS['it_v1_60_w7zyf9']=1;AUD_KEYS['it_v1_61_1eyq32b']=1;AUD_KEYS['it_v1_61_a3pmbd']=1;AUD_KEYS['it_v1_61_iklmwu']=1;AUD_KEYS['it_v1_61_lvd6us']=1;AUD_KEYS['it_v1_61_nuaqdp']=1;AUD_KEYS['it_v1_62_17hylyn']=1;AUD_KEYS['it_v1_62_1an9l31']=1;AUD_KEYS['it_v1_62_ahepj3']=1;AUD_KEYS['it_v1_62_cbotgw']=1;AUD_KEYS['it_v1_62_cpd8ek']=1;AUD_KEYS['it_v1_62_wqcgqp']=1;AUD_KEYS['it_v1_63_1dbwm8h']=1;AUD_KEYS['it_v1_63_1jsuvw9']=1;AUD_KEYS['it_v1_63_2rh2l8']=1;AUD_KEYS['it_v1_63_iy2gkx']=1;AUD_KEYS['it_v1_63_k4d0yq']=1;AUD_KEYS['it_v1_64_1envffd']=1;AUD_KEYS['it_v1_64_1moc5lz']=1;AUD_KEYS['it_v1_64_1rskv7q']=1;AUD_KEYS['it_v1_64_6ga2lt']=1;AUD_KEYS['it_v1_64_esa7tx']=1;AUD_KEYS['it_v1_65_1336e9s']=1;AUD_KEYS['it_v1_65_17qglgr']=1;AUD_KEYS['it_v1_65_1e3e5lz']=1;AUD_KEYS['it_v1_65_1fz3a1g']=1;AUD_KEYS['it_v1_65_3a9j4i']=1;AUD_KEYS['it_v1_65_8n9d1']=1;AUD_KEYS['it_v1_66_14ckvdi']=1;AUD_KEYS['it_v1_66_dfw0uy']=1;AUD_KEYS['it_v1_67_155tfww']=1;AUD_KEYS['it_v1_67_17p1s2n']=1;AUD_KEYS['it_v1_67_1yljpv9']=1;AUD_KEYS['it_v1_67_3ol5fu']=1;AUD_KEYS['it_v1_67_eqtygg']=1;AUD_KEYS['it_v1_68_15zmu91']=1;AUD_KEYS['it_v1_69_1jrftrs']=1;AUD_KEYS['it_v1_69_1pf6gon']=1;AUD_KEYS['it_v1_69_fcf9aj']=1;AUD_KEYS['it_v1_69_fehqpz']=1;AUD_KEYS['it_v1_69_j7hqhj']=1;AUD_KEYS['it_v1_70_1ii2ag4']=1;AUD_KEYS['it_v1_70_1jw1xhf']=1;AUD_KEYS['it_v1_70_1kjdry5']=1;AUD_KEYS['it_v1_70_s3f0ft']=1;AUD_KEYS['it_v1_71_1pl0pmw']=1;AUD_KEYS['it_v1_71_wriqvv']=1;AUD_KEYS['it_v1_72_93dbgg']=1;AUD_KEYS['it_v1_73_q1b5mn']=1;AUD_KEYS['it_v1_75_gcf3as']=1;AUD_KEYS['it_v1_76_kv3vr6']=1;AUD_KEYS['it_v1_76_mvz31y']=1;AUD_KEYS['it_v1_77_32yfz3']=1;AUD_KEYS['it_v1_77_46vdr2']=1;AUD_KEYS['it_v1_79_7vqn8c']=1;AUD_KEYS['it_v1_84_bziz5r']=1;AUD_KEYS['it_v1_88_j0nsvs']=1;AUD_KEYS['n10']=1;AUD_KEYS['n100']=1;AUD_KEYS['n1000']=1;AUD_KEYS['n120']=1;AUD_KEYS['n1200']=1;AUD_KEYS['n150']=1;AUD_KEYS['n1500']=1;AUD_KEYS['n20']=1;AUD_KEYS['n200']=1;AUD_KEYS['n2000']=1;AUD_KEYS['n250']=1;AUD_KEYS['n30']=1;AUD_KEYS['n300']=1;AUD_KEYS['n350']=1;AUD_KEYS['n40']=1;AUD_KEYS['n400']=1;AUD_KEYS['n50']=1;AUD_KEYS['n500']=1;AUD_KEYS['n60']=1;AUD_KEYS['n600']=1;AUD_KEYS['n70']=1;AUD_KEYS['n700']=1;AUD_KEYS['n80']=1;AUD_KEYS['n800']=1;AUD_KEYS['n90']=1;AUD_KEYS['n900']=1;AUD_KEYS['sec_v1_10_192nlgi']=1;AUD_KEYS['sec_v1_14_13txu1p']=1;AUD_KEYS['sec_v1_14_167ebbl']=1;AUD_KEYS['sec_v1_17_nhepf8']=1;AUD_KEYS['sec_v1_18_j9dlj']=1;AUD_KEYS['sec_v1_19_11n830j']=1;AUD_KEYS['sec_v1_23_dmrpyj']=1;AUD_KEYS['sec_v1_26_10axi4g']=1;AUD_KEYS['sec_v1_27_g1ct3b']=1;AUD_KEYS['sec_v1_3_386yes']=1;AUD_KEYS['sec_v1_3_3872tw']=1;AUD_KEYS['sec_v1_4_zhmvmv']=1;AUD_KEYS['sec_v1_5_y52ldh']=1;AUD_KEYS['sec_v1_5_y5f22v']=1;AUD_KEYS['sec_v1_5_yb67cj']=1;AUD_KEYS['sec_v1_5_yb7qzo']=1;AUD_KEYS['sec_v1_5_ynvqkp']=1;AUD_KEYS['sec_v1_5_ynzkns']=1;AUD_KEYS['sec_v1_6_1ssor89']=1;AUD_KEYS['sec_v1_6_6prukw']=1;AUD_KEYS['sec_v1_9_1i1tg2b']=1;AUD_KEYS['v1_13_115zw37']=1;AUD_KEYS['v1_13_1nufzx1']=1;AUD_KEYS['v1_29_6vyjf8']=1;AUD_KEYS['v1_6_1nk6u45']=1;AUD_KEYS['v1_8_1opf2qv']=1;var AUD_NUMS=[10,20,30,40,50,60,70,80,90,100,120,150,200,250,300,350,400,500,600,700,800,900,1000,1200,1500,2000];
+
+var AUD={playing:false,seq:0,audio:null,list:[],i:0,skipped:0,key:''};
+function audHas(k){return !!AUD_KEYS[k]}
+function audUrl(k){return 'audio/'+k+'.mp3'}
+function audOnline(){try{return navigator.onLine!==false}catch(e){return true}}
+function audNumKeys(q){
+  q=Math.round(num(q)||0);
+  if(q<=0)return [];
+  if(q<=2000&&AUD_NUMS.indexOf(q)>=0)return ['n'+q];
+  var out=[],s=String(q);
+  for(var i=0;i<s.length;i++)out.push('d'+s.charAt(i));
+  return out;
+}
+function audScript(p){
+  var list=[];
+  if(p&&p.name)list.push({t:String(p.name),net:1});
+  var its=itemsOf(p.id)||[];
+  var secs=[],map={};
+  its.forEach(function(it){var s=it.sec||'';if(!map[s]){map[s]=[];secs.push(s)}map[s].push(it)});
+  secs.forEach(function(s){
+    if(s)list.push({t:String(s)});
+    map[s].forEach(function(it){
+      var t=String(it.name||'');
+      if(it.dz)t+='. '+String(it.dz);
+      list.push({t:t});
+      var q=Math.round(num(it.qty)||0);
+      if(q>0)list.push({num:q});
+    });
+  });
+  return list;
+}
+function audPaint(txt){
+  var els=document.querySelectorAll('[id^="audnow-"]');
+  for(var i=0;i<els.length;i++)els[i].textContent=txt||'';
+}
+function audStop(){
+  AUD.seq++;AUD.playing=false;AUD.list=[];AUD.i=0;
+  if(AUD.audio){try{AUD.audio.pause()}catch(e){};try{AUD.audio.onended=null;AUD.audio.onerror=null;AUD.audio.removeAttribute('src')}catch(e){}}
+  if(AUD.cur){try{URL.revokeObjectURL(AUD.cur)}catch(e){};AUD.cur=null}
+  audPaint('');
+  ttsStop();
+}
+function audPlay(list){
+  audStop();
+  AUD.list=list;AUD.i=0;AUD.playing=true;AUD.seq++;AUD.skipped=0;
+  audNext();
+}
+function audNext(){
+  if(!AUD.playing)return;
+  if(AUD.i>=AUD.list.length){
+    var sk=AUD.skipped;
+    AUD.playing=false;audPaint('');
+    if(sk)toast('فيه '+sk+' جزء محتاج نت ومقدرناش نقريه');
+    return;
+  }
+  var e=AUD.list[AUD.i];
+  var mySeq=AUD.seq;
+  function next(){if(mySeq!==AUD.seq)return;AUD.i++;audNext()}
+  if(e.num!=null){
+    var ks=audNumKeys(e.num);
+    if(ks.length&&ks.every(audHas)){
+      AUD.list.splice.apply(AUD.list,[AUD.i,1].concat(ks.map(function(k){return {key:k}})));
+      return audNext();
+    }
+    if(audOnline()){e.t=String(e.num)}
+    else{AUD.skipped++;return next()}
+  }
+  var key=e.key||(e.t?ttsHash(e.t):'');
+  var a=AUD.audio||(AUD.audio=new Audio());
+  a.onended=next;
+  if(key&&audHas(key)){
+    if(AUD.cur){try{URL.revokeObjectURL(AUD.cur)}catch(e){};AUD.cur=null}
+    a.src=audUrl(key);a.onerror=function(){if(mySeq!==AUD.seq)return;AUD.skipped++;next()};
+    var pr=null;try{pr=a.play()}catch(err){}
+    if(pr&&pr.catch)pr.catch(function(){});
+    audPaint('الصوت المحفوظ');
+    return;
+  }
+  if(!e.t||!audOnline()){AUD.skipped++;return next()}
+  audPaint('صوت النت');
+  ttsFetchBlob(e.t).then(function(res){
+    if(mySeq!==AUD.seq||!AUD.playing)return;
+    if(AUD.cur){try{URL.revokeObjectURL(AUD.cur)}catch(err){};AUD.cur=null}
+    var url;try{url=URL.createObjectURL(res.blob);AUD.cur=url}catch(err){url=ttsUrl(e.t)}
+    a.src=url;a.onerror=function(){if(mySeq!==AUD.seq)return;AUD.skipped++;next()};
+    var pr=null;try{pr=a.play()}catch(err){}
+    if(pr&&pr.catch)pr.catch(function(){});
+  }).catch(function(){if(mySeq!==AUD.seq)return;AUD.skipped++;next()});
+}
+function audSpeakProject(p){
+  var list=audScript(p);
+  if(!list.length){toast('مفيش بنود تتقرا');return}
+  if(!audOnline())list.unshift({t:'الملاحظات مش هتتقرا من غير نت'});
+  audPlay(list);
+}
+function ttsFileName(p){
+  var n=String((p&&p.name)||'تقرير').replace(/[\\\/:*?"<>|]+/g,' ').trim().slice(0,60)||'تقرير';
+  var d=new Date();
+  var ds=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+  return n+' — '+ds+'.mp3';
+}
+function ttsBuildMp3(sel,onProg){
+  var chunks=ttsChunksOf(sel),parts=[],bad=0;
+  return chunks.reduce(function(chain,txt,i){
+    return chain.then(function(){
+      return ttsFetchBlob(txt).then(function(res){
+        return res.blob.slice(0,3).arrayBuffer().then(function(ab){
+          var b=new Uint8Array(ab);
+          var isMp3=(b[0]===0xFF)||(b[0]===0x49&&b[1]===0x44&&b[2]===0x33);
+          if(isMp3)parts.push(res.blob);else bad++;
+          if(onProg)onProg(i+1,chunks.length);
+        });
+      }).catch(function(){bad++;if(onProg)onProg(i+1,chunks.length)});
+    });
+  },Promise.resolve()).then(function(){
+    return {blob:new Blob(parts,{type:'audio/mpeg'}),parts:parts.length,bad:bad,total:chunks.length};
+  });
+}
+function ttsDownloadMp3(sel,key,pid){
+  var st=document.getElementById('ttsst-'+key);
+  var chunks=ttsChunksOf(sel);
+  if(!chunks.length){toast('مفيش نص');return}
+  if(st)st.innerHTML='<b style="color:#0f766e">بيتجمّع الصوت… '+arNum(0)+' من '+arNum(chunks.length)+'</b>';
+  ttsBuildMp3(sel,function(done,total){
+    if(st)st.innerHTML='<b style="color:#0f766e">بيتجمّع الصوت… '+arNum(done)+' من '+arNum(total)+'</b>';
+  }).then(function(res){
+    if(!res.parts){
+      if(st)st.innerHTML='<b style="color:#b42318">مقدرتش أجمّع الصوت — جرّب تاني ومعاك نت</b>';
+      toast('مفيش جزء اتحمّل — جرّب تاني');return;
+    }
+    var p=pid?byId(S.projects,pid):null;
+    var name=ttsFileName(p);
+    var url=URL.createObjectURL(res.blob);
+    var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();
+    setTimeout(function(){try{a.remove()}catch(e){}},1500);
+    setTimeout(function(){try{URL.revokeObjectURL(url)}catch(e){}},120000);
+    if(st)st.innerHTML='<b style="color:#0f766e">الصوت محفوظ على الجهاز ✓ — الملف: '+esc(name)+'</b>';
+    if(res.bad){
+      toast('اتنزّل الملف — و'+res.bad+' جزء ناقص من '+res.total+' (جرّب تاني وهيكمّل)');
+    } else toast('اتنزّل ملف الصوت: '+name);
+    try{ttsStateText(key,sel)}catch(e){}
+  }).catch(function(){toast('حصلت مشكلة في تجميع الصوت')});
+}
 function ttsUrl(txt){
   /* استُبدل مسار جوجل الميت (كان بيرجع 404) بمسار بيرجّع mp3 من غير مفتاح — والصوت بيتشغّل من غير CORS */
   return 'https://code.responsivevoice.org/getvoice.php?t='+encodeURIComponent(txt)+'&tl=ar&sv=g1&vn=&c=mp3';
@@ -3993,16 +4326,31 @@ function ttsNext(){
   if(!TTS.playing)return;
   if(TTS.i>=TTS.chunks.length){var k=TTS.key;TTS.key='';TTS.playing=false;ttsPaint();return}
   var txt=TTS.chunks[TTS.i];
-  var url=TTS.urls[txt]||(TTS.urls[txt]=ttsUrl(txt));
   var a=TTS.audio||(TTS.audio=new Audio());
   try{a.pause()}catch(e){}
-  a.src=url;
-  a.onended=function(){TTS.i++;ttsNext()};
-  a.onerror=function(){ttsFailed()};
-  var pr=null;
-  try{pr=a.play()}catch(e){ttsFailed();return}
-  if(pr&&pr.catch)pr.catch(function(){ttsFailed()});
-  ttsPaint();
+  if(TTS.curUrl){try{URL.revokeObjectURL(TTS.curUrl)}catch(e){};TTS.curUrl=null}
+  TTS.seq=(TTS.seq||0)+1;
+  var mySeq=TTS.seq;
+  ttsFetchBlob(txt).then(function(res){
+    if(mySeq!==TTS.seq||!TTS.playing)return;
+    var url;
+    try{url=URL.createObjectURL(res.blob);TTS.curUrl=url}catch(e){url=ttsUrl(txt)}
+    a.src=url;
+    a.onended=function(){TTS.i++;ttsNext()};
+    a.onerror=function(){ttsFailed()};
+    var pr=null;
+    try{pr=a.play()}catch(e){ttsFailed();return}
+    if(pr&&pr.catch)pr.catch(function(){ttsFailed()});
+    ttsPaint();
+  }).catch(function(){
+    if(mySeq!==TTS.seq||!TTS.playing)return;
+    if(TTS.i<TTS.chunks.length-1){
+      TTS.skipped=(TTS.skipped||0)+1;
+      if(TTS.skipped===1)toast('جزء محتاج نت — كمّلنا اللي بعده');
+      TTS.i++;ttsNext();return;
+    }
+    ttsFailed();
+  });
 }
 function ttsFailed(){
   var k=TTS.key,txt=SPK.last&&SPK.last.text?SPK.last.text:'';
@@ -4813,7 +5161,7 @@ function tabDaily(p){
      (String(p.phone||'').trim()?'<button class="btn sm ghost" data-act="daily-client-wa" data-id="'+p.id+'" style="flex:1">'+IC.phone+' واتساب</button>':'')+
      '</div>';
   h+='<div style="height:8px"></div>';
-  h+='<button class="btn ghost" data-act="speak" data-key="daily" data-read="#dy-prev" data-id="'+p.id+'">🔊 اسمع التقرير</button>';
+  h+=ttsBar('daily','#dy-prev',p.id);
   h+='<div class="sec-head"><h2>النص اللي هيتبعت</h2><span class="sh-sub">هذا ما سيقرأه المكتب</span></div>';
   h+='<div class="sec-head"><h2>التقرير</h2></div>';
   h+=switchRow('dy-prices','إظهار الأسعار في تقرير المكتب','مقفول = يخرج تقرير المكتب بالكميات فقط بدون مبالغ. تقرير العميل لا أسعار فيه على الإطلاق في الحالتين.',!!rec.showPrices);
@@ -5124,6 +5472,13 @@ function mergeStates(L,R){
     if(li&&num(li.upd||0)>num(t.at||0)){delete _td[k];}});
   out.itemDel=Object.keys(_td).map(function(k){return _td[k]});
   out.items=(out.items||[]).filter(function(x){return !x||!x.id||!_td[x.id]});
+  var _ft={};(Array.isArray(out.filesDel)?out.filesDel:[]).concat(Array.isArray(R&&R.filesDel)?R.filesDel:[]).forEach(function(t){
+    if(!t||!t.id)return;var c=_ft[t.id];if(!c||num(t.at)>num(c.at))_ft[t.id]=t;});
+  var _fl={};(out.files||[]).forEach(function(x){if(x&&x.id)_fl[x.id]=x});
+  Object.keys(_ft).forEach(function(k){var t=_ft[k],li=_fl[k];
+    if(li&&num(li.upd||0)>num(t.at||0))delete _ft[k];});
+  out.filesDel=Object.keys(_ft).map(function(k){return _ft[k]});
+  out.files=(out.files||[]).filter(function(x){return !x||!x.id||!_ft[x.id]});
   var dl=Array.isArray(out.daily)?out.daily:[],dr=Array.isArray(R&&R.daily)?R.daily:[];
   var didx={};dl.forEach(function(x){if(x&&x.projectId)didx[x.projectId+'|'+x.date]=x});
   dr.forEach(function(x){if(!x||!x.projectId)return;var k=x.projectId+'|'+x.date;if(!didx[k]){dl.push(x);didx[k]=x}});
@@ -5391,7 +5746,7 @@ var TPL_TYPES=[
   {k:'bld',n:'عمارة',ch:'ع',floors:true},
   {k:'land',n:'أرض أو لاندسكيب',ch:'أ',floors:false}
 ];
-var TPL_LIB=[{"s":"سباكة","sp":"تأسيس وفينش، والخارجي بند لوحده (الخزان والبيارة والحديقة والمسبح)","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس تغذية مياه","u":"","dz":"مواسير مية سخنة وباردة من الخزان لكل نقطة، والمحابس الرئيسية والفرعية.","g":"internal","ph":"تأسيس"},{"n":"تأسيس صرف","u":"","dz":"مواسير صرف بميولها لكل حوض وقاعدة وأرضية، والجاليتراب والسيفونات.","g":"internal","ph":"تأسيس"},{"n":"تأسيس بيارة وغرفة تفتيش","u":"","dz":"بيارة أو غرفة تفتيش وغطاها، ووصل الصرف على العمومي.","g":"internal","ph":"تأسيس"},{"n":"تأسيس خزان ومضخة","u":"","dz":"خزان أرضي وعلوي ومضخة الرفع والمواسير اللي بينهم.","g":"internal","ph":"تأسيس"},{"n":"تأسيس اختبار ضغط","u":"","dz":"كبس المواسير بالمياه قبل ما تتقفل، ومحضر استلام بكبس.","g":"internal","ph":"تأسيس"},{"n":"خارجي روف","u":"","dz":"مزراب ومواسير تصريف السطح (روف درين) وربطها بالصرف.","g":"external","ph":"تأسيس"},{"n":"خارجي جاردن","u":"","dz":"نقاط مية للحنفية والري، ومحبس مستقل للحديقة.","g":"external","ph":"تأسيس"},{"n":"خارجي حمام سباحة","u":"","dz":"تغذية وتعويض وتصريف المسبح ووصلات غرفة المعدات.","g":"external","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش أطقم الحمامات","u":"","dz":"قاعدة وحوض ودش أو بانيو، معلق ولا أرضي، لكل حمام.","g":"internal","ph":"فينش"},{"n":"فينش خلاطات","u":"","dz":"خلاط الحوض وخلاط الدش (مدفون أو ظاهر) والشطاف.","g":"internal","ph":"فينش"},{"n":"فينش مطبخ","u":"","dz":"مجلى ستانلس وخلاط، وتوصيل الغسالة وغسالة الأطباق.","g":"internal","ph":"فينش"},{"n":"فينش سخان","u":"","dz":"تركيب السخان الكهربائي أو المركزي وتوصيله وتجربته.","g":"internal","ph":"فينش"},{"n":"فينش إكسسوار ومحابس","u":"","dz":"المحابس النهائية والصفايات وإكسسوار الحمام.","g":"internal","ph":"فينش"},{"n":"فينش تجربة نهائية","u":"","dz":"تجربة كل نقطة مية وصرف والتأكد إن مفيش رشح.","g":"internal","ph":"فينش"}]}]},{"s":"كهرباء","sp":"تأسيس وفينش، والخارجي بند لوحده (الواجهة والجاردن والبوابة والمصعد). وفيه بند تأسيس كهربا الموتور اللي اتنقل من قسم الستاير.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس نقطة إنارة","u":"","dz":"ماسورة وعلبة وسلك من اللوحة لمكان الكشاف أو النجفة.","g":"internal","ph":"تأسيس"},{"n":"تأسيس بريزة عادية","u":"","dz":"نقطة بريزة للاستخدام العادي بارتفاعها الصح في كل أوضة.","g":"internal","ph":"تأسيس"},{"n":"تأسيس بريزة تكييف أو سخان","u":"","dz":"نقطة بسلك أتخن وخط مستقل من اللوحة.","g":"internal","ph":"تأسيس"},{"n":"تأسيس لوحة توزيع","u":"","dz":"لوحة رئيسية وفرعية بالقواطع وقاطع التسريب الأرضي.","g":"internal","ph":"تأسيس"},{"n":"تأسيس تأريض","u":"","dz":"أقطاب تأريض وربطها باللوحة.","g":"internal","ph":"تأسيس"},{"n":"تأسيس تيار خفيف","u":"","dz":"نقط نت وتليفون ودش وإنتركم وكاميرات، كل واحدة لوحدها.","g":"internal","ph":"تأسيس"},{"n":"تأسيس تخديد وردم","u":"","dz":"تكسير الجُمل لتعدية المواسير وردمها بعدين.","g":"internal","ph":"تأسيس"},{"n":"تأسيس كهربا للموتور","u":"","dz":"نقطة كهربا في مكان الموتور لو الستارة موتور.","g":"internal","ph":"تأسيس"},{"n":"خارجي بوابة وشتر ومصعد","u":"","dz":"تغذية موتور البوابة والشتر والمصعد.","g":"external","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش مفاتيح وبرايز","u":"","dz":"تركيب الوشوش والمفاتيح والبرايز بعد الدهان.","g":"internal","ph":"فينش"},{"n":"فينش وحدات إنارة","u":"","dz":"سبوت وكشاف ونجفة وإضاءة مخفية، ومين بيورد ومين بيركب.","g":"internal","ph":"فينش"},{"n":"فينش لوحة نهائية","u":"","dz":"ترقيم القواطع وتجربة كل دايرة لوحدها.","g":"internal","ph":"فينش"},{"n":"فينش أجهزة ثابتة","u":"","dz":"التوصيل النهائي للسخان والشفاط والتكييف والإنتركم.","g":"internal","ph":"فينش"},{"n":"خارجي واجهة وجاردن","u":"","dz":"كشافات حائط وأعمدة حديقة وكابلات في مواسير مدفونة.","g":"external","ph":"فينش"},{"n":"خارجي كاميرا وإنتركم","u":"","dz":"نقاط الكاميرات والإنتركم على السور والمدخل.","g":"external","ph":"فينش"}]}]},{"s":"محارة","sp":"تأسيس (طرطشة وبؤج وأوتار وتخشين) وفينش (الضهارة والاستلام). الداخلي والخارجي بندين منفصلين عند كل المصادر.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس طرطشة","u":"","dz":"رشة مونة على الطوب والخرسانة عشان المحارة تتمسك.","g":"internal","ph":"تأسيس"},{"n":"تأسيس بؤج وأوتار","u":"","dz":"بؤج بالمونة وأوتار تضبط استقامة الحيطة ومناسيبها.","g":"internal","ph":"تأسيس"},{"n":"تأسيس تخشين","u":"","dz":"الطبقة الأولى من المونة وردم الشنايش والفواصل بين الطوب والخرسانة.","g":"internal","ph":"تأسيس"},{"n":"تأسيس أركان وحواف","u":"","dz":"زوايا ألومنيوم وشبك على الأركان والوصلات والفتحات.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش ضهارة حوائط","u":"","dz":"الوش النهائي بالمونة ومسحه بالقدة والاستقامة.","g":"internal","ph":"فينش"},{"n":"فينش أسقف","u":"","dz":"محارة السقف وضبط منسوبه قبل الجبس أو الدهان.","g":"internal","ph":"فينش"},{"n":"فينش معالجة شروخ","u":"","dz":"تكسير وردم أي شرخ أو فاصل وتشبيكه.","g":"internal","ph":"فينش"},{"n":"فينش استلام","u":"","dz":"مراجعة الاستقامة والزوايا والمناسيب والتأشير على الملاحظات.","g":"internal","ph":"فينش"},{"n":"خارجي واجهات","u":"","dz":"محارة الواجهة بخلطة أقوى ومقاومة للشمس والرطوبة.","g":"external","ph":"فينش"},{"n":"خارجي سور ومدخل","u":"","dz":"محارة السور ومدخل العربية والدرج الخارجي.","g":"external","ph":"فينش"},{"n":"خارجي روف وبارابيت","u":"","dz":"محارة السطح والبرابيت وحواف السقف.","g":"external","ph":"فينش"},{"n":"خارجي أسقف مكشوفة","u":"","dz":"تشطيب سقف البلكونة أو السطح من تحت.","g":"external","ph":"فينش"}]}]},{"s":"بلاط ورخام","sp":"تأسيس (المونة والمنسوب والعزل اللي تحت البلاط) وفينش (التركيب والوزرة والجلي). الداخلي والخارجي منفصلين.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس مونة ومنسوب","u":"","dz":"مونة الأسمنت وتحديد المنسوب النهائي لكل أوضة.","g":"internal","ph":"تأسيس"},{"n":"تأسيس عزل تحت البلاط","u":"","dz":"عزل الحمامات والمطبخ والشرفات تحت البلاط مع اختبار غمر.","g":"internal","ph":"تأسيس"},{"n":"تأسيس لاصق","u":"","dz":"لاصق أسمنتي للأرضيات الكبيرة أو الرخام بدل المونة.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش ريسبشن","u":"","dz":"بورسلين أو رخام في الريسبشن والصالات.","g":"internal","ph":"فينش"},{"n":"فينش أوض وماستر","u":"","dz":"بورسلين أو باركيه في الأوض والماستر.","g":"internal","ph":"فينش"},{"n":"فينش حمامات","u":"","dz":"سيراميك أرضية مانع للانزلاق، وتكسية الحوائط بالارتفاع المطلوب.","g":"internal","ph":"فينش"},{"n":"فينش مطبخ","u":"","dz":"أرضية المطبخ وبريق الحوائط.","g":"internal","ph":"فينش"},{"n":"فينش وزرة","u":"","dz":"وزرة رخام أو بورسلين على محيط الحيطة.","g":"internal","ph":"فينش"},{"n":"فينش درج","u":"","dz":"قائمة ونائمة رخام أو جرانيت للدرج الداخلي.","g":"internal","ph":"فينش"},{"n":"فينش عتبات","u":"","dz":"عتبات رخام للأبواب والشبابيك.","g":"internal","ph":"فينش"},{"n":"فينش جلي وتلميع","u":"","dz":"جلي الرخام وتلميعه بعد التركيب.","g":"internal","ph":"فينش"},{"n":"خارجي تراس وبلكونة","u":"","dz":"بلاط مقاوم للانزلاق للتراس والبلكونة.","g":"external","ph":"فينش"},{"n":"خارجي حوش ومدخل","u":"","dz":"إنترلوك أو بلاط للحوش ومدخل العربية.","g":"external","ph":"فينش"},{"n":"خارجي روف","u":"","dz":"بلاط حماية فوق عزل السطح.","g":"external","ph":"فينش"},{"n":"خارجي واجهة","u":"","dz":"تكسية الواجهة بحجر أو بورسلين خارجي.","g":"external","ph":"فينش"},{"n":"خارجي حواف المسبح","u":"","dz":"كوبنج ستون أو حواف على حرف المسبح.","g":"external","ph":"فينش"}]}]},{"s":"دهانات","sp":"تأسيس (معجون وسنفرة وبطانة) وفينش (البلاستيك واللون). الداخلي والخارجي منفصلين، ودهان الحديد بند لوحده.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس معجون","u":"","dz":"معجون على أكتر من سكينة وتسويته على المحارة.","g":"internal","ph":"تأسيس"},{"n":"تأسيس سنفرة","u":"","dz":"صنفرة المعجون وتنضيف الحيطة من التراب.","g":"internal","ph":"تأسيس"},{"n":"تأسيس بطانة وسيلر","u":"","dz":"وش بطانة أو سيلر يقفل مسام المحارة قبل اللون.","g":"internal","ph":"تأسيس"},{"n":"تأسيس معالجة رطوبة","u":"","dz":"معالجة بقع الرطوبة والشروخ قبل الدهان.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش بلاستيك حوائط","u":"","dz":"بلاستيك باللون المتفق عليه لكل أوضة، بما فيها الريسبشن والماستر.","g":"internal","ph":"فينش"},{"n":"فينش أسقف","u":"","dz":"دهان الأسقف العادية أو الجبس بورد بلون أبيض مطفي.","g":"internal","ph":"فينش"},{"n":"فينش مطبخ وحمام","u":"","dz":"دهان زيتي أو مقاوم للرطوبة قابل للغسيل.","g":"internal","ph":"فينش"},{"n":"فينش أبواب ونجارة","u":"","dz":"دهان الأبواب والحلوق والشبابيك لاكيه أو زيت.","g":"internal","ph":"فينش"},{"n":"فينش حديد","u":"","dz":"دهان الدرابزين والبوابات بمانع صدأ ووجه نهائي.","g":"internal","ph":"فينش"},{"n":"فينش ديكور","u":"","dz":"دهان ديكوري أو ورق حائط أو ترخيم.","g":"internal","ph":"فينش"},{"n":"خارجي واجهة","u":"","dz":"أكريليك خارجي مقاوم للشمس والمطر.","g":"external","ph":"فينش"},{"n":"خارجي رشة أو محبب","u":"","dz":"دهان محبب أو رشة على الواجهة أو السور.","g":"external","ph":"فينش"},{"n":"خارجي سور وبوابة حديد","u":"","dz":"مانع صدأ ووجهين على السور والبوابة الحديد.","g":"external","ph":"فينش"},{"n":"خارجي أسقف مكشوفة","u":"","dz":"دهان سقف البلكونة أو السطح من تحت.","g":"external","ph":"فينش"}]}]},{"s":"هدم وتجهيز الموقع","sp":"قسم كله تحضيري، ملوش «فينش» — بيتكتب في أول المقايسة وبيبقى أساسي في التجديد.","mains":[{"n":"بنود القسم","subs":[{"n":"تكسير بلاط","u":"","dz":"تكسير البلاط القديم ورفع المونة اللي تحته.","g":"internal","ph":"none"},{"n":"تكسير حوائط","u":"","dz":"هدم حوائط أو فتح فتحات جديدة وتعديل المعماري.","g":"internal","ph":"none"},{"n":"فك نجارة وصحي","u":"","dz":"فك الأبواب والشبابيك والأطقم القديمة.","g":"internal","ph":"none"},{"n":"نقل مخلفات","u":"","dz":"تعبئة الردم ونقله لبره الموقع لمرمي معتمد.","g":"internal","ph":"none"},{"n":"حماية","u":"","dz":"تغطية الأرضيات والأبواب والشبابيك اللي هتفضل وحماية الرخام.","g":"internal","ph":"none"},{"n":"تشوين","u":"","dz":"مكان لتخزين الخامات وتطليعها للأدوار.","g":"internal","ph":"none"},{"n":"سقالات","u":"","dz":"سقالة داخلية أو خارجية للارتفاعات.","g":"internal","ph":"none"},{"n":"مية وكهربا مؤقتة","u":"","dz":"نقطة مؤقتة للشغل طول مدة المشروع.","g":"internal","ph":"none"}]}]},{"s":"مباني","sp":"تأسيس (الطوب والأعتاب والحلوق والدفن) وفينش (الاستلام والمعالجة). الخارجي: السور وغرفة السطح.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس حوائط طوب","u":"","dz":"مباني طوب أو بلوك بسماكاته للأوض والحمامات.","g":"internal","ph":"تأسيس"},{"n":"تأسيس قواطع","u":"","dz":"قواطع خفيفة تقسم أوضة أو تعمل حمام زيادة.","g":"internal","ph":"تأسيس"},{"n":"تأسيس أعتاب","u":"","dz":"أعتاب خرسانة فوق الأبواب والشبابيك.","g":"internal","ph":"تأسيس"},{"n":"تأسيس حلوق","u":"","dz":"حلوق خشب أو معدن تتثبت في الفتحات قبل المحارة.","g":"internal","ph":"تأسيس"},{"n":"تأسيس دفن حوائط","u":"","dz":"دفن المواسير والعلب في الحيطة وردمها بالمونة.","g":"internal","ph":"تأسيس"},{"n":"خارجي سور ومدخل","u":"","dz":"مباني السور والبوابة وغرفة السطح.","g":"external","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش استلام مباني","u":"","dz":"مراجعة الاستقامة والمناسيب والزوايا قبل المحارة.","g":"internal","ph":"فينش"}]}]},{"s":"عزل","sp":"تأسيس (قبل البلاط وقبل الدفن) وفينش (الاختبار والحماية). الخارجي: الروف والأساسات والخزان والمسبح.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس حمامات ومطبخ","u":"","dz":"عزل مرن على الأرضية وعلى الحيطة لارتفاع معين.","g":"internal","ph":"تأسيس"},{"n":"تأسيس شرفات وتراس","u":"","dz":"عزل الشرفات والتراس قبل البلاط.","g":"internal","ph":"تأسيس"},{"n":"تأسيس خزان مية","u":"","dz":"عزل الخزان من الداخل بمادة معتمدة لمية الشرب.","g":"internal","ph":"تأسيس"},{"n":"خارجي روف","u":"","dz":"عزل السطح مائي وحراري مع الميول لمخارج الصرف.","g":"external","ph":"تأسيس"},{"n":"خارجي أساسات","u":"","dz":"عزل الأساسات والحوائط الساندة بالبيتومين.","g":"external","ph":"تأسيس"},{"n":"خارجي خزان أرضي","u":"","dz":"عزل الخزان الأرضي من بره.","g":"external","ph":"تأسيس"},{"n":"خارجي حمام سباحة","u":"","dz":"عزل جسم المسبح قبل الموزاييك.","g":"external","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش اختبار غمر","u":"","dz":"غمر الأرضية بالمية ومتابعة أي رشح في الدور اللي تحت.","g":"internal","ph":"فينش"},{"n":"فينش حماية العزل","u":"","dz":"مونة حماية أو بلاط فوق العزل عشان مايتخربش.","g":"internal","ph":"فينش"}]}]},{"s":"جبس بورد وأسقف","sp":"تأسيس (الهيكل والتعليق والتقوية) وفينش (الألواح والمعجنة والكرانيش). الخارجي: سقف البلكونة والأوت دور. وفيه بند تأسيس بيت الستارة اللي اتنقل من قسم الستاير.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس هيكل وتعليق","u":"","dz":"أومجا ومعلقات وشنيور على السقف الخرساني.","g":"internal","ph":"تأسيس"},{"n":"تأسيس تقوية الفتحات","u":"","dz":"تقوية عند فتحات الإنارة والتكييف والرشاشات.","g":"internal","ph":"تأسيس"},{"n":"تأسيس قواطع جبس","u":"","dz":"حوائط جبس بورد خفيفة مع الصوف العازل.","g":"internal","ph":"تأسيس"},{"n":"تأسيس بيت الستارة","u":"","dz":"بيت أو علبة في السقف أو الحيطة تستخبى فيها الستارة.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش سقف مستوي","u":"","dz":"ألواح جبس بورد ومسامير وشرايط ومسح.","g":"internal","ph":"فينش"},{"n":"فينش بيت نور","u":"","dz":"بيت نور يستخبى فيه شريط الليد.","g":"internal","ph":"فينش"},{"n":"فينش سمنت بورد","u":"","dz":"سمنت بورد في الحمامات والمطبخ بدل الجبس العادي.","g":"internal","ph":"فينش"},{"n":"فينش كرانيش","u":"","dz":"كرانيش جبس أو بديل عند التقاء الحيطة بالسقف.","g":"internal","ph":"فينش"},{"n":"فينش معجنة ومسح","u":"","dz":"معجنة الألواح والشرايط ومسحها للدهان.","g":"internal","ph":"فينش"},{"n":"فينش شخشيخة","u":"","dz":"شخشيخة أو منور جبس للتهوية والإضاءة.","g":"internal","ph":"فينش"},{"n":"خارجي سقف بلكونة","u":"","dz":"جبس مقاوم للرطوبة لسقف البلكونة أو الأوت دور.","g":"external","ph":"فينش"}]}]},{"s":"نجارة (أبواب وخزائن ومطبخ)","sp":"تأسيس (الحلوق والفتحات) وفينش (الدرف والخزائن والإكسسوار).","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس حلوق","u":"","dz":"حلوق الأبواب والشبابيك وتثبيتها في الفتحة قبل المحارة.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش أبواب داخلية","u":"","dz":"أبواب الأوض والحمامات بالكالون والمفصلات.","g":"internal","ph":"فينش"},{"n":"فينش باب الشقة","u":"","dz":"باب مصفح أو خشب بكالون أمان.","g":"internal","ph":"فينش"},{"n":"فينش خزائن","u":"","dz":"دولاب جوه الحيط أو خزائن على المقاس.","g":"internal","ph":"فينش"},{"n":"فينش مطبخ","u":"","dz":"وحدات مطبخ علوي وسفلي على الرسم.","g":"internal","ph":"فينش"},{"n":"فينش سطح مطبخ","u":"","dz":"جرانيت أو كوارتز بالحلوق وفتحات الحوض والبوتاجاز.","g":"internal","ph":"فينش"},{"n":"فينش وحدة حمام ومرايا","u":"","dz":"وحدة الحوض والمرايا وخشبها.","g":"internal","ph":"فينش"},{"n":"فينش إكسسوار","u":"","dz":"مفصلات وأدراج ومقابض ومصدات.","g":"internal","ph":"فينش"}]}]},{"s":"ألوميتال وزجاج","sp":"تأسيس (رفع المقاسات والتثبيت) وفينش (الشبابيك والشيش). الشتر بقى قسم لوحده.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس رفع مقاسات","u":"","dz":"رفع مقاس كل فتحة بعد المحارة وقبل التصنيع.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش شبابيك","u":"","dz":"شبابيك ألوميتال أو UPVC بزجاج عادي أو دبل.","g":"internal","ph":"فينش"},{"n":"فينش أبواب بلكونة","u":"","dz":"أبواب سحاب أو مفصلي بزجاج سيكوريت.","g":"internal","ph":"فينش"},{"n":"فينش واجهات زجاج","u":"","dz":"واجهة ألوميتال وزجاج للمحلات والمكاتب.","g":"internal","ph":"فينش"},{"n":"فينش شيش حصيرة","u":"","dz":"شيش حصيرة يدوي أو موتور على الشبابيك.","g":"internal","ph":"فينش"},{"n":"فينش سلك","u":"","dz":"سلك مانع للحشرات على الشبابيك.","g":"internal","ph":"فينش"},{"n":"فينش شاور بوكس","u":"","dz":"كابينة شاور زجاج للحمام.","g":"internal","ph":"فينش"}]}]},{"s":"شتر","sp":"تأسيس (العلبة والمجاري) وفينش (تركيب الشتر والموتور). كهربا الموتور بقت بند في قسم الكهرباء.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس علبة ومجاري","u":"","dz":"العلبة والمجاري تتثبت قبل المحارة والدهان عشان تطلع مدمجة.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش شتر ألوميتال","u":"","dz":"شتر ألوميتال شرائح، يدوي أو موتور، على الشبابيك.","g":"internal","ph":"فينش"},{"n":"فينش شتر صاج","u":"","dz":"شتر صاج سحاب للمحلات والجراج.","g":"internal","ph":"فينش"},{"n":"فينش موتور وتحكم","u":"","dz":"الموتور والريموت أو مفتاح الحيطة.","g":"internal","ph":"فينش"},{"n":"فينش تجربة","u":"","dz":"تجربة فتح وقفل كاملة والتأكد إن الحركة سلسة.","g":"internal","ph":"فينش"},{"n":"خارجي مدخل وجراج","u":"","dz":"شتر خارجي لمدخل العربية أو بوابة المحل.","g":"external","ph":"فينش"}]}]},{"s":"تكييف","sp":"تأسيس (نحاس وصرف وكهربا وفتحات قبل المحارة) وفينش (تركيب الوحدات والتجربة). الخارجي: قاعدة الوحدة.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس نحاس","u":"","dz":"مواسير نحاس معزولة من الوحدة الداخلية للخارجية.","g":"internal","ph":"تأسيس"},{"n":"تأسيس صرف","u":"","dz":"ماسورة تصريف المية بميولها لمكان الصرف.","g":"internal","ph":"تأسيس"},{"n":"تأسيس تغذية كهربا","u":"","dz":"نقطة كهربا مخصوصة لكل تكييف.","g":"internal","ph":"تأسيس"},{"n":"تأسيس دكت وفتحات","u":"","dz":"دكت وفتحات التكييف لو مركزي أو مخفي.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش وحدة داخلية","u":"","dz":"تركيب الوحدة الداخلية (سبليت أو مخفي) وتوصيلها.","g":"internal","ph":"فينش"},{"n":"فينش وحدة خارجية","u":"","dz":"تركيب الوحدة الخارجية على قاعدة أو حامل.","g":"internal","ph":"فينش"},{"n":"فينش شحن وتجربة","u":"","dz":"شحن الفريون وتجربة التبريد والصرف.","g":"internal","ph":"فينش"},{"n":"خارجي قاعدة الوحدة","u":"","dz":"قاعدة أو حامل خارجي بعيد عن الشمس.","g":"external","ph":"فينش"}]}]},{"s":"ستاير","sp":"بقى فيه بنود التركيب بس — بيت الستارة اتنقل جبس بورد، وكهربا الموتور اتنقلت كهرباء.","mains":[{"n":"فينش","subs":[{"n":"فينش قضيب وترابيس","u":"","dz":"قضيب أو ترابيس على المقاس.","g":"internal","ph":"فينش"},{"n":"فينش ستارة قماش","u":"","dz":"ستارة قماش ببطانة أو بدون بالطول المطلوب.","g":"internal","ph":"فينش"},{"n":"فينش شيش ورول","u":"","dz":"شيش أو رول أو فينيشن بلایند على الشبابيك.","g":"internal","ph":"فينش"},{"n":"فينش موتور وتحكم","u":"","dz":"موتور وريموت أو تحكم من السمارت هوم.","g":"internal","ph":"فينش"}]}]},{"s":"سمارت هوم","sp":"تأسيس (سلك وشبكة ونقاط) وفينش (البرمجة والربط).","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس شبكة وكابلات","u":"","dz":"كابل شبكة ونقاط لكل جهاز، سلكي أو وايرلس.","g":"internal","ph":"تأسيس"},{"n":"تأسيس لوحة تحكم","u":"","dz":"مكان لوحة التحكم أو المفاتيح وعلبها.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش إضاءة ذكية","u":"","dz":"مفاتيح وديمر وسيناريوهات إضاءة.","g":"internal","ph":"فينش"},{"n":"فينش ستاير وتكييف","u":"","dz":"ربط الستاير الموتور والتكييف بالتحكم.","g":"internal","ph":"فينش"},{"n":"فينش كاميرات وأمان","u":"","dz":"كاميرات وحساسات وإنتركم على التطبيق.","g":"internal","ph":"فينش"},{"n":"فينش قفل ذكي","u":"","dz":"قفل باب بالبصمة أو الكود.","g":"internal","ph":"فينش"},{"n":"فينش صوتيات","u":"","dz":"سبيكرز وصوت في أكتر من أوضة.","g":"internal","ph":"فينش"},{"n":"فينش برمجة","u":"","dz":"برمجة المشاهد والسيناريوهات وتدريب العميل.","g":"internal","ph":"فينش"}]}]},{"s":"واجهات وتشطيب خارجي","sp":"تأسيس (شبك وتخشين قبل التكسية) وفينش (التكسية والدهان). كله خارجي.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس شبك ومونة","u":"","dz":"شبك وتخشين على الواجهة قبل التكسية.","g":"external","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش حجر أو بديل حجر","u":"","dz":"تكسية الواجهة بحجر طبيعي أو بديل.","g":"external","ph":"فينش"},{"n":"فينش كلادينج أو GRC","u":"","dz":"ألواح ألومنيال أو GRC على الواجهة.","g":"external","ph":"فينش"},{"n":"فينش بروفايل ودهان","u":"","dz":"بروفايل ودهان خارجي على الواجهة.","g":"external","ph":"فينش"},{"n":"فينش مدخل ومظلة","u":"","dz":"مظلة مدخل وبوابة وسور.","g":"external","ph":"فينش"},{"n":"فينش درابزين وبلكونات","u":"","dz":"درابزين حديد أو زجاج للبلكونات والدرج الخارجي.","g":"external","ph":"فينش"}]}]},{"s":"زراعة ولاندسكيب (جاردن)","sp":"تأسيس (تربة وري وكهربا) وفينش (زراعة وممرات وإنارة). كله خارجي.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس تربة زراعية","u":"","dz":"تربة حلوة وكمبوست مع دمك وردم.","g":"external","ph":"تأسيس"},{"n":"تأسيس شبكة ري","u":"","dz":"مواسير ورشاشات أو تنقيط بمحابس وخزان ومضخة.","g":"external","ph":"تأسيس"},{"n":"تأسيس كهربا خارجية","u":"","dz":"كابل إنارة في مواسير مدفونة للحديقة.","g":"external","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش نجيل","u":"","dz":"نجيل طبيعي رول أو نجيل صناعي.","g":"external","ph":"فينش"},{"n":"فينش شجر ونخيل","u":"","dz":"نخيل وشجر ظل وشجيرات مع جورها.","g":"external","ph":"فينش"},{"n":"فينش إنترلوك وممرات","u":"","dz":"ممرات إنترلوك أو بازلت وبردورات.","g":"external","ph":"فينش"},{"n":"فينش برجولا","u":"","dz":"برجولا خشب أو حديد مع تغطية.","g":"external","ph":"فينش"},{"n":"فينش إنارة حديقة","u":"","dz":"أعمدة وكشافات حديقة ومقابس خارجية.","g":"external","ph":"فينش"},{"n":"فينش شلال ونافورة","u":"","dz":"شلال أو نافورة في الحديقة.","g":"external","ph":"فينش"}]}]},{"s":"حمام سباحة وشلالات","sp":"تأسيس (حفر وخرسانة وعزل ومواسير وغرفة معدات) وفينش (موزاييك ومعدات وتشغيل). كله خارجي.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس حفر وخرسانة","u":"","dz":"حفر وخرسانة جسم المسبح بالتسليح.","g":"external","ph":"تأسيس"},{"n":"تأسيس عزل","u":"","dz":"عزل جسم المسبح من الداخل قبل الموزاييك.","g":"external","ph":"تأسيس"},{"n":"تأسيس مواسير","u":"","dz":"مواسير السحب والرجوع والأوفر فلو والسكيمر.","g":"external","ph":"تأسيس"},{"n":"تأسيس غرفة معدات","u":"","dz":"غرفة المضخة والفلتر والسخان والكلور.","g":"external","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش موزاييك","u":"","dz":"موزاييك أو بورسلين مخصص للمسابح.","g":"external","ph":"فينش"},{"n":"فينش سكيمر أو أوفر فلو","u":"","dz":"حوض السكيمر أو مجرى الأوفر فلو وخزان الموازنة.","g":"external","ph":"فينش"},{"n":"فينش معدات","u":"","dz":"مضخة وفلتر رملي وتعقيم وتسخين.","g":"external","ph":"فينش"},{"n":"فينش إضاءة وسلّم","u":"","dz":"إضاءة تحت المية وسلّم ستانلس.","g":"external","ph":"فينش"},{"n":"فينش شلال وجاكوزي","u":"","dz":"شلال أو جاكوزي أو مسبح أطفال.","g":"external","ph":"فينش"},{"n":"فينش تجربة وتشغيل","u":"","dz":"تجربة التدوير والتعقيم وتسليم المية.","g":"external","ph":"فينش"}]}]},{"s":"مصعد","sp":"تأسيس (بئر المصعد والكهربا والتهوية) وفينش (الكابينة والأبواب والتشغيل).","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس بئر المصعد","u":"","dz":"بئر المصعد بمقاساته والخرسانة والجدران.","g":"internal","ph":"تأسيس"},{"n":"تأسيس كهربا وتهوية","u":"","dz":"تغذية كهربا مخصوصة وإضاءة وتهوية البئر.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش كابينة","u":"","dz":"كابينة المصعد وتشطيبها ستانلس أو خشب.","g":"internal","ph":"فينش"},{"n":"فينش أبواب","u":"","dz":"أبواب الأدوار والأبواب الأوتوماتيك.","g":"internal","ph":"فينش"},{"n":"فينش تحكم","u":"","dz":"لوحة التحكم والأزرار والإنقاذ التلقائي.","g":"internal","ph":"فينش"},{"n":"فينش اختبار وتسليم","u":"","dz":"اختبار الحمل والسلامة وترخيص التشغيل.","g":"internal","ph":"فينش"}]}]},{"s":"إدارة الموقع (أعمال مساندة)","sp":"مصاريف ثابتة بتتحسب مرة (تجهيز وفك) ومصاريف بتزيد مع مدة المشروع (إشراف وأمن وإيجارات). ملهاش «تأسيس/فينش».","mains":[{"n":"بنود القسم","subs":[{"n":"إشراف ومهندس","u":"","dz":"مهندس أو مشرف مقيم على المشروع.","g":"internal","ph":"none"},{"n":"مكتب موقع","u":"","dz":"مكتب أو كابينة للمهندس والعمال.","g":"internal","ph":"none"},{"n":"أمن وحراسة","u":"","dz":"حراسة الموقع طول مدة الشغل.","g":"internal","ph":"none"},{"n":"سلامة","u":"","dz":"مهمات سلامة ولافتات وتأمين ضد الحريق.","g":"internal","ph":"none"},{"n":"مية وكهربا مؤقتة","u":"","dz":"توصيل وعداد واستهلاك طول المشروع.","g":"internal","ph":"none"},{"n":"سقالات وونش","u":"","dz":"سقالة وونش أو رافعة للأدوار العالية.","g":"internal","ph":"none"},{"n":"تشوين ونقل","u":"","dz":"مكان تشوين وتطليع خامات للأدوار.","g":"internal","ph":"none"},{"n":"نظافة دورية","u":"","dz":"تنضيف الموقع أول بأول.","g":"internal","ph":"none"},{"n":"تصاريح ورسوم","u":"","dz":"تصاريح ورسوم الكمبوند أو الحي.","g":"internal","ph":"none"},{"n":"تأمينات وضمانات","u":"","dz":"تأمين أعمال وضمان ومحتجز.","g":"internal","ph":"none"},{"n":"مخططات وملفات","u":"","dz":"مخططات كما نُفذت وملف تشغيل وصيانة.","g":"internal","ph":"none"}]}]},{"s":"تسليم","sp":"قسم نهائي، ملهوش تأسيس/فينش.","mains":[{"n":"بنود القسم","subs":[{"n":"نظافة نهائية","u":"","dz":"تنضيف شامل قبل الاستلام.","g":"internal","ph":"none"},{"n":"قايمة ملاحظات","u":"","dz":"مرور مع العميل وتسجيل الملاحظات.","g":"internal","ph":"none"},{"n":"تصحيح ملاحظات","u":"","dz":"تنفيذ الملاحظات وإعادة الاستلام.","g":"internal","ph":"none"},{"n":"تسليم مفتاح","u":"","dz":"تسليم المفاتيح والكتالوجات والضمانات.","g":"internal","ph":"none"},{"n":"تشغيل وتدريب","u":"","dz":"شرح الأجهزة والأنظمة للعميل.","g":"internal","ph":"none"}]}]}];var TPL_VER=278;
+var TPL_LIB=[{"s":"سباكة","sp":"تأسيس وفينش، والخارجي بند لوحده (الخزان والبيارة والحديقة والمسبح)","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس تغذية مياه","u":"","dz":"مواسير مية سخنة وباردة من الخزان لكل نقطة، والمحابس الرئيسية والفرعية.","g":"internal","ph":"تأسيس"},{"n":"تأسيس صرف","u":"","dz":"مواسير صرف بميولها لكل حوض وقاعدة وأرضية، والجاليتراب والسيفونات.","g":"internal","ph":"تأسيس"},{"n":"تأسيس بيارة وغرفة تفتيش","u":"","dz":"بيارة أو غرفة تفتيش وغطاها، ووصل الصرف على العمومي.","g":"internal","ph":"تأسيس"},{"n":"تأسيس خزان ومضخة","u":"","dz":"خزان أرضي وعلوي ومضخة الرفع والمواسير اللي بينهم.","g":"internal","ph":"تأسيس"},{"n":"تأسيس اختبار ضغط","u":"","dz":"كبس المواسير بالمياه قبل ما تتقفل، ومحضر استلام بكبس.","g":"internal","ph":"تأسيس"},{"n":"خارجي روف","u":"","dz":"مزراب ومواسير تصريف السطح (روف درين) وربطها بالصرف.","g":"external","ph":"تأسيس"},{"n":"خارجي جاردن","u":"","dz":"نقاط مية للحنفية والري، ومحبس مستقل للحديقة.","g":"external","ph":"تأسيس"},{"n":"خارجي حمام سباحة","u":"","dz":"تغذية وتعويض وتصريف المسبح ووصلات غرفة المعدات.","g":"external","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش أطقم الحمامات","u":"","dz":"قاعدة وحوض ودش أو بانيو، معلق ولا أرضي، لكل حمام.","g":"internal","ph":"فينش"},{"n":"فينش خلاطات","u":"","dz":"خلاط الحوض وخلاط الدش (مدفون أو ظاهر) والشطاف.","g":"internal","ph":"فينش"},{"n":"فينش مطبخ","u":"","dz":"مجلى ستانلس وخلاط، وتوصيل الغسالة وغسالة الأطباق.","g":"internal","ph":"فينش"},{"n":"فينش سخان","u":"","dz":"تركيب السخان الكهربائي أو المركزي وتوصيله وتجربته.","g":"internal","ph":"فينش"},{"n":"فينش إكسسوار ومحابس","u":"","dz":"المحابس النهائية والصفايات وإكسسوار الحمام.","g":"internal","ph":"فينش"},{"n":"فينش تجربة نهائية","u":"","dz":"تجربة كل نقطة مية وصرف والتأكد إن مفيش رشح.","g":"internal","ph":"فينش"}]}]},{"s":"كهرباء","sp":"تأسيس وفينش، والخارجي بند لوحده (الواجهة والجاردن والبوابة والمصعد). وفيه بند تأسيس كهربا الموتور اللي اتنقل من قسم الستاير.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس نقطة إنارة","u":"","dz":"ماسورة وعلبة وسلك من اللوحة لمكان الكشاف أو النجفة.","g":"internal","ph":"تأسيس"},{"n":"تأسيس بريزة عادية","u":"","dz":"نقطة بريزة للاستخدام العادي بارتفاعها الصح في كل أوضة.","g":"internal","ph":"تأسيس"},{"n":"تأسيس بريزة تكييف أو سخان","u":"","dz":"نقطة بسلك أتخن وخط مستقل من اللوحة.","g":"internal","ph":"تأسيس"},{"n":"تأسيس لوحة توزيع","u":"","dz":"لوحة رئيسية وفرعية بالقواطع وقاطع التسريب الأرضي.","g":"internal","ph":"تأسيس"},{"n":"تأسيس تأريض","u":"","dz":"أقطاب تأريض وربطها باللوحة.","g":"internal","ph":"تأسيس"},{"n":"تأسيس تيار خفيف","u":"","dz":"نقط نت وتليفون ودش وإنتركم وكاميرات، كل واحدة لوحدها.","g":"internal","ph":"تأسيس"},{"n":"تأسيس تخديد وردم","u":"","dz":"تكسير الجُمل لتعدية المواسير وردمها بعدين.","g":"internal","ph":"تأسيس"},{"n":"تأسيس كهربا للموتور","u":"","dz":"نقطة كهربا في مكان الموتور لو الستارة موتور.","g":"internal","ph":"تأسيس"},{"n":"خارجي بوابة وشتر ومصعد","u":"","dz":"تغذية موتور البوابة والشتر والمصعد.","g":"external","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش مفاتيح وبرايز","u":"","dz":"تركيب الوشوش والمفاتيح والبرايز بعد الدهان.","g":"internal","ph":"فينش"},{"n":"فينش وحدات إنارة","u":"","dz":"سبوت وكشاف ونجفة وإضاءة مخفية، ومين بيورد ومين بيركب.","g":"internal","ph":"فينش"},{"n":"فينش لوحة نهائية","u":"","dz":"ترقيم القواطع وتجربة كل دايرة لوحدها.","g":"internal","ph":"فينش"},{"n":"فينش أجهزة ثابتة","u":"","dz":"التوصيل النهائي للسخان والشفاط والتكييف والإنتركم.","g":"internal","ph":"فينش"},{"n":"خارجي واجهة وجاردن","u":"","dz":"كشافات حائط وأعمدة حديقة وكابلات في مواسير مدفونة.","g":"external","ph":"فينش"},{"n":"خارجي كاميرا وإنتركم","u":"","dz":"نقاط الكاميرات والإنتركم على السور والمدخل.","g":"external","ph":"فينش"}]}]},{"s":"محارة","sp":"تأسيس (طرطشة وبؤج وأوتار وتخشين) وفينش (الضهارة والاستلام). الداخلي والخارجي بندين منفصلين عند كل المصادر.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس طرطشة","u":"","dz":"رشة مونة على الطوب والخرسانة عشان المحارة تتمسك.","g":"internal","ph":"تأسيس"},{"n":"تأسيس بؤج وأوتار","u":"","dz":"بؤج بالمونة وأوتار تضبط استقامة الحيطة ومناسيبها.","g":"internal","ph":"تأسيس"},{"n":"تأسيس تخشين","u":"","dz":"الطبقة الأولى من المونة وردم الشنايش والفواصل بين الطوب والخرسانة.","g":"internal","ph":"تأسيس"},{"n":"تأسيس أركان وحواف","u":"","dz":"زوايا ألومنيوم وشبك على الأركان والوصلات والفتحات.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش ضهارة حوائط","u":"","dz":"الوش النهائي بالمونة ومسحه بالقدة والاستقامة.","g":"internal","ph":"فينش"},{"n":"فينش أسقف","u":"","dz":"محارة السقف وضبط منسوبه قبل الجبس أو الدهان.","g":"internal","ph":"فينش"},{"n":"فينش معالجة شروخ","u":"","dz":"تكسير وردم أي شرخ أو فاصل وتشبيكه.","g":"internal","ph":"فينش"},{"n":"فينش استلام","u":"","dz":"مراجعة الاستقامة والزوايا والمناسيب والتأشير على الملاحظات.","g":"internal","ph":"فينش"},{"n":"خارجي واجهات","u":"","dz":"محارة الواجهة بخلطة أقوى ومقاومة للشمس والرطوبة.","g":"external","ph":"فينش"},{"n":"خارجي سور ومدخل","u":"","dz":"محارة السور ومدخل العربية والدرج الخارجي.","g":"external","ph":"فينش"},{"n":"خارجي روف وبارابيت","u":"","dz":"محارة السطح والبرابيت وحواف السقف.","g":"external","ph":"فينش"},{"n":"خارجي أسقف مكشوفة","u":"","dz":"تشطيب سقف البلكونة أو السطح من تحت.","g":"external","ph":"فينش"}]}]},{"s":"بلاط ورخام","sp":"تأسيس (المونة والمنسوب والعزل اللي تحت البلاط) وفينش (التركيب والوزرة والجلي). الداخلي والخارجي منفصلين.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس مونة ومنسوب","u":"","dz":"مونة الأسمنت وتحديد المنسوب النهائي لكل أوضة.","g":"internal","ph":"تأسيس"},{"n":"تأسيس عزل تحت البلاط","u":"","dz":"عزل الحمامات والمطبخ والشرفات تحت البلاط مع اختبار غمر.","g":"internal","ph":"تأسيس"},{"n":"تأسيس لاصق","u":"","dz":"لاصق أسمنتي للأرضيات الكبيرة أو الرخام بدل المونة.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش ريسبشن","u":"","dz":"بورسلين أو رخام في الريسبشن والصالات.","g":"internal","ph":"فينش"},{"n":"فينش أوض وماستر","u":"","dz":"بورسلين أو باركيه في الأوض والماستر.","g":"internal","ph":"فينش"},{"n":"فينش حمامات","u":"","dz":"سيراميك أرضية مانع للانزلاق، وتكسية الحوائط بالارتفاع المطلوب.","g":"internal","ph":"فينش"},{"n":"فينش مطبخ","u":"","dz":"أرضية المطبخ وبريق الحوائط.","g":"internal","ph":"فينش"},{"n":"فينش وزرة","u":"","dz":"وزرة رخام أو بورسلين على محيط الحيطة.","g":"internal","ph":"فينش"},{"n":"فينش درج","u":"","dz":"قائمة ونائمة رخام أو جرانيت للدرج الداخلي.","g":"internal","ph":"فينش"},{"n":"فينش عتبات","u":"","dz":"عتبات رخام للأبواب والشبابيك.","g":"internal","ph":"فينش"},{"n":"فينش جلي وتلميع","u":"","dz":"جلي الرخام وتلميعه بعد التركيب.","g":"internal","ph":"فينش"},{"n":"خارجي تراس وبلكونة","u":"","dz":"بلاط مقاوم للانزلاق للتراس والبلكونة.","g":"external","ph":"فينش"},{"n":"خارجي حوش ومدخل","u":"","dz":"إنترلوك أو بلاط للحوش ومدخل العربية.","g":"external","ph":"فينش"},{"n":"خارجي روف","u":"","dz":"بلاط حماية فوق عزل السطح.","g":"external","ph":"فينش"},{"n":"خارجي واجهة","u":"","dz":"تكسية الواجهة بحجر أو بورسلين خارجي.","g":"external","ph":"فينش"},{"n":"خارجي حواف المسبح","u":"","dz":"كوبنج ستون أو حواف على حرف المسبح.","g":"external","ph":"فينش"}]}]},{"s":"دهانات","sp":"تأسيس (معجون وسنفرة وبطانة) وفينش (البلاستيك واللون). الداخلي والخارجي منفصلين، ودهان الحديد بند لوحده.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس معجون","u":"","dz":"معجون على أكتر من سكينة وتسويته على المحارة.","g":"internal","ph":"تأسيس"},{"n":"تأسيس سنفرة","u":"","dz":"صنفرة المعجون وتنضيف الحيطة من التراب.","g":"internal","ph":"تأسيس"},{"n":"تأسيس بطانة وسيلر","u":"","dz":"وش بطانة أو سيلر يقفل مسام المحارة قبل اللون.","g":"internal","ph":"تأسيس"},{"n":"تأسيس معالجة رطوبة","u":"","dz":"معالجة بقع الرطوبة والشروخ قبل الدهان.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش بلاستيك حوائط","u":"","dz":"بلاستيك باللون المتفق عليه لكل أوضة، بما فيها الريسبشن والماستر.","g":"internal","ph":"فينش"},{"n":"فينش أسقف","u":"","dz":"دهان الأسقف العادية أو الجبس بورد بلون أبيض مطفي.","g":"internal","ph":"فينش"},{"n":"فينش مطبخ وحمام","u":"","dz":"دهان زيتي أو مقاوم للرطوبة قابل للغسيل.","g":"internal","ph":"فينش"},{"n":"فينش أبواب ونجارة","u":"","dz":"دهان الأبواب والحلوق والشبابيك لاكيه أو زيت.","g":"internal","ph":"فينش"},{"n":"فينش حديد","u":"","dz":"دهان الدرابزين والبوابات بمانع صدأ ووجه نهائي.","g":"internal","ph":"فينش"},{"n":"فينش ديكور","u":"","dz":"دهان ديكوري أو ورق حائط أو ترخيم.","g":"internal","ph":"فينش"},{"n":"خارجي واجهة","u":"","dz":"أكريليك خارجي مقاوم للشمس والمطر.","g":"external","ph":"فينش"},{"n":"خارجي رشة أو محبب","u":"","dz":"دهان محبب أو رشة على الواجهة أو السور.","g":"external","ph":"فينش"},{"n":"خارجي سور وبوابة حديد","u":"","dz":"مانع صدأ ووجهين على السور والبوابة الحديد.","g":"external","ph":"فينش"},{"n":"خارجي أسقف مكشوفة","u":"","dz":"دهان سقف البلكونة أو السطح من تحت.","g":"external","ph":"فينش"}]}]},{"s":"هدم وتجهيز الموقع","sp":"قسم كله تحضيري، ملوش «فينش» — بيتكتب في أول المقايسة وبيبقى أساسي في التجديد.","mains":[{"n":"بنود القسم","subs":[{"n":"تكسير بلاط","u":"","dz":"تكسير البلاط القديم ورفع المونة اللي تحته.","g":"internal","ph":"none"},{"n":"تكسير حوائط","u":"","dz":"هدم حوائط أو فتح فتحات جديدة وتعديل المعماري.","g":"internal","ph":"none"},{"n":"فك نجارة وصحي","u":"","dz":"فك الأبواب والشبابيك والأطقم القديمة.","g":"internal","ph":"none"},{"n":"نقل مخلفات","u":"","dz":"تعبئة الردم ونقله لبره الموقع لمرمي معتمد.","g":"internal","ph":"none"},{"n":"حماية","u":"","dz":"تغطية الأرضيات والأبواب والشبابيك اللي هتفضل وحماية الرخام.","g":"internal","ph":"none"},{"n":"تشوين","u":"","dz":"مكان لتخزين الخامات وتطليعها للأدوار.","g":"internal","ph":"none"},{"n":"سقالات","u":"","dz":"سقالة داخلية أو خارجية للارتفاعات.","g":"internal","ph":"none"},{"n":"مية وكهربا مؤقتة","u":"","dz":"نقطة مؤقتة للشغل طول مدة المشروع.","g":"internal","ph":"none"}]}]},{"s":"مباني","sp":"تأسيس (الطوب والأعتاب والحلوق والدفن) وفينش (الاستلام والمعالجة). الخارجي: السور وغرفة السطح.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس حوائط طوب","u":"","dz":"مباني طوب أو بلوك بسماكاته للأوض والحمامات.","g":"internal","ph":"تأسيس"},{"n":"تأسيس قواطع","u":"","dz":"قواطع خفيفة تقسم أوضة أو تعمل حمام زيادة.","g":"internal","ph":"تأسيس"},{"n":"تأسيس أعتاب","u":"","dz":"أعتاب خرسانة فوق الأبواب والشبابيك.","g":"internal","ph":"تأسيس"},{"n":"تأسيس حلوق","u":"","dz":"حلوق خشب أو معدن تتثبت في الفتحات قبل المحارة.","g":"internal","ph":"تأسيس"},{"n":"تأسيس دفن حوائط","u":"","dz":"دفن المواسير والعلب في الحيطة وردمها بالمونة.","g":"internal","ph":"تأسيس"},{"n":"خارجي سور ومدخل","u":"","dz":"مباني السور والبوابة وغرفة السطح.","g":"external","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش استلام مباني","u":"","dz":"مراجعة الاستقامة والمناسيب والزوايا قبل المحارة.","g":"internal","ph":"فينش"}]}]},{"s":"عزل","sp":"تأسيس (قبل البلاط وقبل الدفن) وفينش (الاختبار والحماية). الخارجي: الروف والأساسات والخزان والمسبح.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس حمامات ومطبخ","u":"","dz":"عزل مرن على الأرضية وعلى الحيطة لارتفاع معين.","g":"internal","ph":"تأسيس"},{"n":"تأسيس شرفات وتراس","u":"","dz":"عزل الشرفات والتراس قبل البلاط.","g":"internal","ph":"تأسيس"},{"n":"تأسيس خزان مية","u":"","dz":"عزل الخزان من الداخل بمادة معتمدة لمية الشرب.","g":"internal","ph":"تأسيس"},{"n":"خارجي روف","u":"","dz":"عزل السطح مائي وحراري مع الميول لمخارج الصرف.","g":"external","ph":"تأسيس"},{"n":"خارجي أساسات","u":"","dz":"عزل الأساسات والحوائط الساندة بالبيتومين.","g":"external","ph":"تأسيس"},{"n":"خارجي خزان أرضي","u":"","dz":"عزل الخزان الأرضي من بره.","g":"external","ph":"تأسيس"},{"n":"خارجي حمام سباحة","u":"","dz":"عزل جسم المسبح قبل الموزاييك.","g":"external","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش اختبار غمر","u":"","dz":"غمر الأرضية بالمية ومتابعة أي رشح في الدور اللي تحت.","g":"internal","ph":"فينش"},{"n":"فينش حماية العزل","u":"","dz":"مونة حماية أو بلاط فوق العزل عشان مايتخربش.","g":"internal","ph":"فينش"}]}]},{"s":"جبس بورد وأسقف","sp":"تأسيس (الهيكل والتعليق والتقوية) وفينش (الألواح والمعجنة والكرانيش). الخارجي: سقف البلكونة والأوت دور. وفيه بند تأسيس بيت الستارة اللي اتنقل من قسم الستاير.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس هيكل وتعليق","u":"","dz":"أومجا ومعلقات وشنيور على السقف الخرساني.","g":"internal","ph":"تأسيس"},{"n":"تأسيس تقوية الفتحات","u":"","dz":"تقوية عند فتحات الإنارة والتكييف والرشاشات.","g":"internal","ph":"تأسيس"},{"n":"تأسيس قواطع جبس","u":"","dz":"حوائط جبس بورد خفيفة مع الصوف العازل.","g":"internal","ph":"تأسيس"},{"n":"تأسيس بيت الستارة","u":"","dz":"بيت أو علبة في السقف أو الحيطة تستخبى فيها الستارة.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش سقف مستوي","u":"","dz":"ألواح جبس بورد ومسامير وشرايط ومسح.","g":"internal","ph":"فينش"},{"n":"فينش بيت نور","u":"","dz":"بيت نور يستخبى فيه شريط الليد.","g":"internal","ph":"فينش"},{"n":"فينش سمنت بورد","u":"","dz":"سمنت بورد في الحمامات والمطبخ بدل الجبس العادي.","g":"internal","ph":"فينش"},{"n":"فينش كرانيش","u":"","dz":"كرانيش جبس أو بديل عند التقاء الحيطة بالسقف.","g":"internal","ph":"فينش"},{"n":"فينش معجنة ومسح","u":"","dz":"معجنة الألواح والشرايط ومسحها للدهان.","g":"internal","ph":"فينش"},{"n":"فينش شخشيخة","u":"","dz":"شخشيخة أو منور جبس للتهوية والإضاءة.","g":"internal","ph":"فينش"},{"n":"خارجي سقف بلكونة","u":"","dz":"جبس مقاوم للرطوبة لسقف البلكونة أو الأوت دور.","g":"external","ph":"فينش"}]}]},{"s":"نجارة (أبواب وخزائن ومطبخ)","sp":"تأسيس (الحلوق والفتحات) وفينش (الدرف والخزائن والإكسسوار).","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس حلوق","u":"","dz":"حلوق الأبواب والشبابيك وتثبيتها في الفتحة قبل المحارة.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش أبواب داخلية","u":"","dz":"أبواب الأوض والحمامات بالكالون والمفصلات.","g":"internal","ph":"فينش"},{"n":"فينش باب الشقة","u":"","dz":"باب مصفح أو خشب بكالون أمان.","g":"internal","ph":"فينش"},{"n":"فينش خزائن","u":"","dz":"دولاب جوه الحيط أو خزائن على المقاس.","g":"internal","ph":"فينش"},{"n":"فينش مطبخ","u":"","dz":"وحدات مطبخ علوي وسفلي على الرسم.","g":"internal","ph":"فينش"},{"n":"فينش سطح مطبخ","u":"","dz":"جرانيت أو كوارتز بالحلوق وفتحات الحوض والبوتاجاز.","g":"internal","ph":"فينش"},{"n":"فينش وحدة حمام ومرايا","u":"","dz":"وحدة الحوض والمرايا وخشبها.","g":"internal","ph":"فينش"},{"n":"فينش إكسسوار","u":"","dz":"مفصلات وأدراج ومقابض ومصدات.","g":"internal","ph":"فينش"}]}]},{"s":"ألوميتال وزجاج","sp":"تأسيس (رفع المقاسات والتثبيت) وفينش (الشبابيك والشيش). الشتر بقى قسم لوحده.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس رفع مقاسات","u":"","dz":"رفع مقاس كل فتحة بعد المحارة وقبل التصنيع.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش شبابيك","u":"","dz":"شبابيك ألوميتال أو UPVC بزجاج عادي أو دبل.","g":"internal","ph":"فينش"},{"n":"فينش أبواب بلكونة","u":"","dz":"أبواب سحاب أو مفصلي بزجاج سيكوريت.","g":"internal","ph":"فينش"},{"n":"فينش واجهات زجاج","u":"","dz":"واجهة ألوميتال وزجاج للمحلات والمكاتب.","g":"internal","ph":"فينش"},{"n":"فينش شيش حصيرة","u":"","dz":"شيش حصيرة يدوي أو موتور على الشبابيك.","g":"internal","ph":"فينش"},{"n":"فينش سلك","u":"","dz":"سلك مانع للحشرات على الشبابيك.","g":"internal","ph":"فينش"},{"n":"فينش شاور بوكس","u":"","dz":"كابينة شاور زجاج للحمام.","g":"internal","ph":"فينش"}]}]},{"s":"شتر","sp":"تأسيس (العلبة والمجاري) وفينش (تركيب الشتر والموتور). كهربا الموتور بقت بند في قسم الكهرباء.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس علبة ومجاري","u":"","dz":"العلبة والمجاري تتثبت قبل المحارة والدهان عشان تطلع مدمجة.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش شتر ألوميتال","u":"","dz":"شتر ألوميتال شرائح، يدوي أو موتور، على الشبابيك.","g":"internal","ph":"فينش"},{"n":"فينش شتر صاج","u":"","dz":"شتر صاج سحاب للمحلات والجراج.","g":"internal","ph":"فينش"},{"n":"فينش موتور وتحكم","u":"","dz":"الموتور والريموت أو مفتاح الحيطة.","g":"internal","ph":"فينش"},{"n":"فينش تجربة","u":"","dz":"تجربة فتح وقفل كاملة والتأكد إن الحركة سلسة.","g":"internal","ph":"فينش"},{"n":"خارجي مدخل وجراج","u":"","dz":"شتر خارجي لمدخل العربية أو بوابة المحل.","g":"external","ph":"فينش"}]}]},{"s":"تكييف","sp":"تأسيس (نحاس وصرف وكهربا وفتحات قبل المحارة) وفينش (تركيب الوحدات والتجربة). الخارجي: قاعدة الوحدة.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس نحاس","u":"","dz":"مواسير نحاس معزولة من الوحدة الداخلية للخارجية.","g":"internal","ph":"تأسيس"},{"n":"تأسيس صرف","u":"","dz":"ماسورة تصريف المية بميولها لمكان الصرف.","g":"internal","ph":"تأسيس"},{"n":"تأسيس تغذية كهربا","u":"","dz":"نقطة كهربا مخصوصة لكل تكييف.","g":"internal","ph":"تأسيس"},{"n":"تأسيس دكت وفتحات","u":"","dz":"دكت وفتحات التكييف لو مركزي أو مخفي.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش وحدة داخلية","u":"","dz":"تركيب الوحدة الداخلية (سبليت أو مخفي) وتوصيلها.","g":"internal","ph":"فينش"},{"n":"فينش وحدة خارجية","u":"","dz":"تركيب الوحدة الخارجية على قاعدة أو حامل.","g":"internal","ph":"فينش"},{"n":"فينش شحن وتجربة","u":"","dz":"شحن الفريون وتجربة التبريد والصرف.","g":"internal","ph":"فينش"},{"n":"خارجي قاعدة الوحدة","u":"","dz":"قاعدة أو حامل خارجي بعيد عن الشمس.","g":"external","ph":"فينش"}]}]},{"s":"ستاير","sp":"بقى فيه بنود التركيب بس — بيت الستارة اتنقل جبس بورد، وكهربا الموتور اتنقلت كهرباء.","mains":[{"n":"فينش","subs":[{"n":"فينش قضيب وترابيس","u":"","dz":"قضيب أو ترابيس على المقاس.","g":"internal","ph":"فينش"},{"n":"فينش ستارة قماش","u":"","dz":"ستارة قماش ببطانة أو بدون بالطول المطلوب.","g":"internal","ph":"فينش"},{"n":"فينش شيش ورول","u":"","dz":"شيش أو رول أو فينيشن بلایند على الشبابيك.","g":"internal","ph":"فينش"},{"n":"فينش موتور وتحكم","u":"","dz":"موتور وريموت أو تحكم من السمارت هوم.","g":"internal","ph":"فينش"}]}]},{"s":"سمارت هوم","sp":"تأسيس (سلك وشبكة ونقاط) وفينش (البرمجة والربط).","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس شبكة وكابلات","u":"","dz":"كابل شبكة ونقاط لكل جهاز، سلكي أو وايرلس.","g":"internal","ph":"تأسيس"},{"n":"تأسيس لوحة تحكم","u":"","dz":"مكان لوحة التحكم أو المفاتيح وعلبها.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش إضاءة ذكية","u":"","dz":"مفاتيح وديمر وسيناريوهات إضاءة.","g":"internal","ph":"فينش"},{"n":"فينش ستاير وتكييف","u":"","dz":"ربط الستاير الموتور والتكييف بالتحكم.","g":"internal","ph":"فينش"},{"n":"فينش كاميرات وأمان","u":"","dz":"كاميرات وحساسات وإنتركم على التطبيق.","g":"internal","ph":"فينش"},{"n":"فينش قفل ذكي","u":"","dz":"قفل باب بالبصمة أو الكود.","g":"internal","ph":"فينش"},{"n":"فينش صوتيات","u":"","dz":"سبيكرز وصوت في أكتر من أوضة.","g":"internal","ph":"فينش"},{"n":"فينش برمجة","u":"","dz":"برمجة المشاهد والسيناريوهات وتدريب العميل.","g":"internal","ph":"فينش"}]}]},{"s":"واجهات وتشطيب خارجي","sp":"تأسيس (شبك وتخشين قبل التكسية) وفينش (التكسية والدهان). كله خارجي.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس شبك ومونة","u":"","dz":"شبك وتخشين على الواجهة قبل التكسية.","g":"external","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش حجر أو بديل حجر","u":"","dz":"تكسية الواجهة بحجر طبيعي أو بديل.","g":"external","ph":"فينش"},{"n":"فينش كلادينج أو GRC","u":"","dz":"ألواح ألومنيال أو GRC على الواجهة.","g":"external","ph":"فينش"},{"n":"فينش بروفايل ودهان","u":"","dz":"بروفايل ودهان خارجي على الواجهة.","g":"external","ph":"فينش"},{"n":"فينش مدخل ومظلة","u":"","dz":"مظلة مدخل وبوابة وسور.","g":"external","ph":"فينش"},{"n":"فينش درابزين وبلكونات","u":"","dz":"درابزين حديد أو زجاج للبلكونات والدرج الخارجي.","g":"external","ph":"فينش"}]}]},{"s":"زراعة ولاندسكيب (جاردن)","sp":"تأسيس (تربة وري وكهربا) وفينش (زراعة وممرات وإنارة). كله خارجي.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس تربة زراعية","u":"","dz":"تربة حلوة وكمبوست مع دمك وردم.","g":"external","ph":"تأسيس"},{"n":"تأسيس شبكة ري","u":"","dz":"مواسير ورشاشات أو تنقيط بمحابس وخزان ومضخة.","g":"external","ph":"تأسيس"},{"n":"تأسيس كهربا خارجية","u":"","dz":"كابل إنارة في مواسير مدفونة للحديقة.","g":"external","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش نجيل","u":"","dz":"نجيل طبيعي رول أو نجيل صناعي.","g":"external","ph":"فينش"},{"n":"فينش شجر ونخيل","u":"","dz":"نخيل وشجر ظل وشجيرات مع جورها.","g":"external","ph":"فينش"},{"n":"فينش إنترلوك وممرات","u":"","dz":"ممرات إنترلوك أو بازلت وبردورات.","g":"external","ph":"فينش"},{"n":"فينش برجولا","u":"","dz":"برجولا خشب أو حديد مع تغطية.","g":"external","ph":"فينش"},{"n":"فينش إنارة حديقة","u":"","dz":"أعمدة وكشافات حديقة ومقابس خارجية.","g":"external","ph":"فينش"},{"n":"فينش شلال ونافورة","u":"","dz":"شلال أو نافورة في الحديقة.","g":"external","ph":"فينش"}]}]},{"s":"حمام سباحة وشلالات","sp":"تأسيس (حفر وخرسانة وعزل ومواسير وغرفة معدات) وفينش (موزاييك ومعدات وتشغيل). كله خارجي.","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس حفر وخرسانة","u":"","dz":"حفر وخرسانة جسم المسبح بالتسليح.","g":"external","ph":"تأسيس"},{"n":"تأسيس عزل","u":"","dz":"عزل جسم المسبح من الداخل قبل الموزاييك.","g":"external","ph":"تأسيس"},{"n":"تأسيس مواسير","u":"","dz":"مواسير السحب والرجوع والأوفر فلو والسكيمر.","g":"external","ph":"تأسيس"},{"n":"تأسيس غرفة معدات","u":"","dz":"غرفة المضخة والفلتر والسخان والكلور.","g":"external","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش موزاييك","u":"","dz":"موزاييك أو بورسلين مخصص للمسابح.","g":"external","ph":"فينش"},{"n":"فينش سكيمر أو أوفر فلو","u":"","dz":"حوض السكيمر أو مجرى الأوفر فلو وخزان الموازنة.","g":"external","ph":"فينش"},{"n":"فينش معدات","u":"","dz":"مضخة وفلتر رملي وتعقيم وتسخين.","g":"external","ph":"فينش"},{"n":"فينش إضاءة وسلّم","u":"","dz":"إضاءة تحت المية وسلّم ستانلس.","g":"external","ph":"فينش"},{"n":"فينش شلال وجاكوزي","u":"","dz":"شلال أو جاكوزي أو مسبح أطفال.","g":"external","ph":"فينش"},{"n":"فينش تجربة وتشغيل","u":"","dz":"تجربة التدوير والتعقيم وتسليم المية.","g":"external","ph":"فينش"}]}]},{"s":"مصعد","sp":"تأسيس (بئر المصعد والكهربا والتهوية) وفينش (الكابينة والأبواب والتشغيل).","mains":[{"n":"تأسيس","subs":[{"n":"تأسيس بئر المصعد","u":"","dz":"بئر المصعد بمقاساته والخرسانة والجدران.","g":"internal","ph":"تأسيس"},{"n":"تأسيس كهربا وتهوية","u":"","dz":"تغذية كهربا مخصوصة وإضاءة وتهوية البئر.","g":"internal","ph":"تأسيس"}]},{"n":"فينش","subs":[{"n":"فينش كابينة","u":"","dz":"كابينة المصعد وتشطيبها ستانلس أو خشب.","g":"internal","ph":"فينش"},{"n":"فينش أبواب","u":"","dz":"أبواب الأدوار والأبواب الأوتوماتيك.","g":"internal","ph":"فينش"},{"n":"فينش تحكم","u":"","dz":"لوحة التحكم والأزرار والإنقاذ التلقائي.","g":"internal","ph":"فينش"},{"n":"فينش اختبار وتسليم","u":"","dz":"اختبار الحمل والسلامة وترخيص التشغيل.","g":"internal","ph":"فينش"}]}]},{"s":"إدارة الموقع (أعمال مساندة)","sp":"مصاريف ثابتة بتتحسب مرة (تجهيز وفك) ومصاريف بتزيد مع مدة المشروع (إشراف وأمن وإيجارات). ملهاش «تأسيس/فينش».","mains":[{"n":"بنود القسم","subs":[{"n":"إشراف ومهندس","u":"","dz":"مهندس أو مشرف مقيم على المشروع.","g":"internal","ph":"none"},{"n":"مكتب موقع","u":"","dz":"مكتب أو كابينة للمهندس والعمال.","g":"internal","ph":"none"},{"n":"أمن وحراسة","u":"","dz":"حراسة الموقع طول مدة الشغل.","g":"internal","ph":"none"},{"n":"سلامة","u":"","dz":"مهمات سلامة ولافتات وتأمين ضد الحريق.","g":"internal","ph":"none"},{"n":"مية وكهربا مؤقتة","u":"","dz":"توصيل وعداد واستهلاك طول المشروع.","g":"internal","ph":"none"},{"n":"سقالات وونش","u":"","dz":"سقالة وونش أو رافعة للأدوار العالية.","g":"internal","ph":"none"},{"n":"تشوين ونقل","u":"","dz":"مكان تشوين وتطليع خامات للأدوار.","g":"internal","ph":"none"},{"n":"نظافة دورية","u":"","dz":"تنضيف الموقع أول بأول.","g":"internal","ph":"none"},{"n":"تصاريح ورسوم","u":"","dz":"تصاريح ورسوم الكمبوند أو الحي.","g":"internal","ph":"none"},{"n":"تأمينات وضمانات","u":"","dz":"تأمين أعمال وضمان ومحتجز.","g":"internal","ph":"none"},{"n":"مخططات وملفات","u":"","dz":"مخططات كما نُفذت وملف تشغيل وصيانة.","g":"internal","ph":"none"}]}]},{"s":"تسليم","sp":"قسم نهائي، ملهوش تأسيس/فينش.","mains":[{"n":"بنود القسم","subs":[{"n":"نظافة نهائية","u":"","dz":"تنضيف شامل قبل الاستلام.","g":"internal","ph":"none"},{"n":"قايمة ملاحظات","u":"","dz":"مرور مع العميل وتسجيل الملاحظات.","g":"internal","ph":"none"},{"n":"تصحيح ملاحظات","u":"","dz":"تنفيذ الملاحظات وإعادة الاستلام.","g":"internal","ph":"none"},{"n":"تسليم مفتاح","u":"","dz":"تسليم المفاتيح والكتالوجات والضمانات.","g":"internal","ph":"none"},{"n":"تشغيل وتدريب","u":"","dz":"شرح الأجهزة والأنظمة للعميل.","g":"internal","ph":"none"}]}]}];var TPL_VER=282;
 var TPL_RULES={
   apt:{secs:null,
        dropMains:['تكييف دكت','فاير سيستم']},
@@ -7839,6 +8194,44 @@ function sendWhatsApp(p){
   copyText(txt,'الرسالة اتنسخت أيضاً — لو واتساب مافتحش الصقها');
 }
 
+document.addEventListener('change',function(e){
+  var t=e.target;
+  if(!t||t.id!=='file-input')return;
+  var fs=[].slice.call(t.files||[]);
+  if(!fs.length)return;
+  var p=null;
+  try{var r=parseHash();p=r&&r.screen==='project'?byId(S.projects,r.id):null}catch(err){}
+  if(!p){toast('افتح المشروع الأول');return}
+  fs.forEach(function(file){
+    if(file.size>FMAX){toast('«'+file.name+'» أكبر من الحد — أقصى حجم ١٥ ميجا');return}
+    var go=function(){
+      var fr=new FileReader();
+      fr.onload=function(){
+        var buf=fr.result;
+        fHash(buf).then(function(hash){
+          var dup=(S.files||[]).filter(function(x){return x&&x.projectId===p.id&&x.hash===hash})[0];
+          if(dup){toast('الملف ده موجود بالفعل: '+dup.name);return}
+          var rec={id:uid('fl'),projectId:p.id,name:file.name,size:file.size,type:file.type||fExt(file.name),hash:hash,at:Date.now(),by:(window.CLOUDV&&CLOUDV.nameOf&&CLOUDV.nameOf())||'',chunks:0};
+          S.files.push(rec);
+          fLocalPut(rec.id,new Blob([buf],{type:rec.type}));
+          save();render(true);
+          toast('بيرفع الملف…');
+          fUpload(rec,new Blob([buf],{type:rec.type}),function(i,n){
+            var el=document.getElementById('fst-'+rec.id);
+            if(el)el.textContent='بيرفع '+arNum(i)+' من '+arNum(n);
+          }).then(function(){save();toast('الملف اترفع واتحفظ على الجهاز');render(true)})
+            .catch(function(){toast('الرفع محتاج نت — الملف محفوظ على الجهاز وهينرفع لما النت يرجع')});
+        });
+      };
+      fr.readAsArrayBuffer(file);
+    };
+    if(file.size>FWARN&&/Mobi|Android|iPhone/i.test(navigator.userAgent||'')){
+      openSheet('ملف كبير',
+        '<div class="tiny" style="line-height:2">«'+esc(file.name)+'» حجمه '+fSize(file.size)+'. رفعه على بيانات الموبايل هياخد وقت. تحب تكمّل؟</div>',
+        function(){closeSheet();go();return true},'ارفع','إلغاء');
+    }else go();
+  });
+},true);
 document.addEventListener('click',function(e){
   if(CLIENT)return;
   if(DR.dd&&!e.target.closest('.dnamewrap')&&!e.target.closest('.ddmenu')){DR.dd=null;render(false);return}
@@ -7855,6 +8248,37 @@ document.addEventListener('click',function(e){
     return;
   }
   if(act==='read-big'){readBig();return}
+  if(act==='tts-mp3'){
+    ttsDownloadMp3(t.getAttribute('data-read')||'',t.getAttribute('data-key')||'',t.getAttribute('data-id')||'');
+    return;
+  }
+  if(act==='tts-save'){
+    var _sk=t.getAttribute('data-key')||'',_ss=t.getAttribute('data-read')||'';
+    var _ch=ttsChunksOf(_ss);
+    if(!_ch.length){toast('مفيش نص');return}
+    var _st=document.getElementById('ttsst-'+_sk);
+    var _done=0,_fail=0,_lbl=t.innerHTML;
+    t.innerHTML='⏳ بيحفظ…';t.setAttribute('disabled','1');
+    (function _step(i){
+      if(i>=_ch.length){
+        t.innerHTML=_lbl;t.removeAttribute('disabled');
+        if(_st)_st.innerHTML=_fail?('<b style="color:#b45309">محفوظ '+arNum(_done)+' من '+arNum(_ch.length)+' — الباقي محتاج نت</b>'):'<b style="color:#0f766e">محفوظ ✓ يشتغل من غير نت</b>';
+        toast(_fail?('اتحفظ '+_done+' من '+_ch.length+' جزء'):'الصوت اتحفظ — هيشتغل من غير نت');
+        return;
+      }
+      if(_st)_st.textContent='بيحفظ '+arNum(i+1)+' من '+arNum(_ch.length);
+      ttsFetchBlob(_ch[i]).then(function(){_done++}).catch(function(){_fail++}).then(function(){_step(i+1)});
+    })(0);
+    return;
+  }
+  if(act==='speak'){
+    var _pid0=t.getAttribute('data-id')||DR.pid||'';
+    var _p0=_pid0?byId(S.projects,_pid0):null;
+    if(_p0&&t.getAttribute('data-read')&&!CLIENT){
+      if(AUD.playing){audStop();return}
+      audSpeakProject(_p0);return;
+    }
+  }
   if(act==='speak'){
     var sk=t.getAttribute('data-key')||'daily',sp=byId(S.projects,t.getAttribute('data-id')||DR.pid),stxt='';
     var sel=t.getAttribute('data-read')||'';
@@ -8130,6 +8554,65 @@ document.addEventListener('click',function(e){
   if(act==='edit-project'){projectForm(byId(S.projects,id));return}
   if(act==='add-item'){itemForm(r.id,null);return}
   if(act==='edit-item'){itemForm(r.id,byId(S.items,id));return}
+  if(act==='file-add'){
+    var _fi=document.getElementById('file-input');
+    if(_fi){_fi.value='';_fi.click()}
+    return;
+  }
+  if(act==='file-open'){
+    var _fo=byId(S.files,id);
+    if(!_fo){toast('الملف مش موجود');return}
+    var _rowEl=document.getElementById('fst-'+_fo.id);
+    fLocalGet(_fo.id).then(function(b){
+      if(b)return b;
+      if(!audOnline()){toast('الملف محتاج نت عشان يتنزّل');return null}
+      if(_rowEl)_rowEl.textContent='بينزل…';
+      return fDownload(_fo,function(i,n){if(_rowEl)_rowEl.textContent='بينزل '+arNum(i)+' من '+arNum(n)});
+    }).then(function(b){
+      if(!b)return;
+      fStateText(_fo);
+      if(fIsPdf(_fo)){
+        var u=URL.createObjectURL(b);
+        try{window.open(u,'_blank')}catch(e){}
+        setTimeout(function(){try{URL.revokeObjectURL(u)}catch(e){}},300000);
+        toast('الملف اتفتح');
+      }else{
+        fSaveBlob(b,_fo.name||'ملف');
+        toast('الملف نزل على الجهاز — افتحه من الملفات في برنامج التصميم');
+      }
+    }).catch(function(){toast('مقدرناش ننزّل الملف — اتأكد من النت');if(_rowEl)_rowEl.textContent='';});
+    return;
+  }
+  if(act==='file-del'){
+    var _fd=byId(S.files,id);
+    if(!_fd)return;
+    openSheet('حذف ملف',
+      '<div class="card tight" style="line-height:1.9"><div style="font-weight:800">'+esc(_fd.name||'')+'</div>'+
+      '<div class="tiny muted">'+fSize(_fd.size)+'</div>'+
+      '<div class="tiny" style="margin-top:8px">الملف هيتشال من القائمة ويروح «محذوف»، وتقدر ترجّعه في أي وقت.</div></div>'+
+      '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="flex:1;background:#b42318" data-act="file-del-yes" data-id="'+_fd.id+'">حذف</button>'+
+      '<button class="btn soft" style="flex:1" data-act="close-sheet">إلغاء</button></div>');
+    return;
+  }
+  if(act==='file-del-yes'){
+    var _fx=byId(S.files,id);
+    if(_fx){
+      var _ix=(S.files||[]).indexOf(_fx);
+      S.filesDel=S.filesDel||[];
+      S.filesDel.push({id:_fx.id,f:JSON.parse(JSON.stringify(_fx)),idx:_ix,at:Date.now()});
+      S.files.splice(_ix,1);save();closeSheet();render(true);toast('الملف راح «محذوف»');
+    }
+    return;
+  }
+  if(act==='file-restore'){
+    var _dr2=(S.filesDel||[]).filter(function(x){return x.id===id})[0];
+    if(_dr2){
+      S.files.splice(Math.max(0,Math.min(num(_dr2.idx),S.files.length)),0,JSON.parse(JSON.stringify(_dr2.f)));
+      S.filesDel=(S.filesDel||[]).filter(function(x){return x.id!==id});
+      save();render(true);toast('رجّع الملف');
+    }
+    return;
+  }
   if(act==='item-del'){var _di=byId(S.items,id);if(!_di)return;
     openSheet('إزالة بند',
       '<div class="card tight" style="line-height:1.9"><div style="font-weight:800">'+esc(_di.name)+'</div>'+
